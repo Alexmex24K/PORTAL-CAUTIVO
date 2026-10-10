@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📶</text></svg>">
+<title>WiFi Invitados</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="card">
+    <img src="assets/logo.svg" class="logo" alt="Logo" width="110" height="110" decoding="async">
+    <h1><span class="marca-nombre">PORTAL</span><span class="marca-wifi">WIFI</span></h1>
+
+    <!-- Estado inicial: consultando si este dispositivo ya se conectó antes -->
+    <p id="estado-cargando" class="subtitulo oculto">Verificando tu conexión...</p>
+
+    <!-- Formulario completo: primera vez de este dispositivo (o pasaron más de 24h) -->
+    <!-- Visible de entrada, no oculto: si el script tarda en arrancar —el
+         WebView de iOS puede demorarlo quince segundos— la persona igual ve
+         el formulario. El botón nace deshabilitado, así que no se puede
+         enviar nada hasta que el script valide. Si /check devuelve otra cosa
+         (bloqueado, cooldown, ya conectado), verificarEstado lo reemplaza. -->
+    <form id="form-registro">
+        
+
+        <div class="fila-cedula">
+            <!-- El <select> sigue acá, oculto a la vista pero vivo: es el que
+                 guarda el valor y el que dispara los "change" que escucha el
+                 resto del archivo. Encima va un selector propio, porque el
+                 desplegable nativo lo dibuja el sistema operativo y no se le
+                 puede animar nada. Si el JavaScript no llegara a cargar, el
+                 select vuelve a mostrarse solo (ver la regla .sin-js). -->
+            <select id="input-nacionalidad" aria-label="Tipo de documento">
+                <option value="V">V</option>
+                <option value="E">E</option>
+                <option value="J">J</option>
+                <option value="G">G</option>
+                <option value="P">P</option>
+            </select>
+
+            <div id="selector-documento" class="selector-doc oculto">
+                <button
+                    type="button"
+                    id="doc-boton"
+                    class="doc-boton"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-label="Tipo de documento">
+                    <span id="doc-valor">V</span>
+                    <span class="doc-flecha" aria-hidden="true"></span>
+                </button>
+                <ul id="doc-lista" class="doc-lista oculto" role="listbox" aria-label="Tipo de documento"></ul>
+            </div>
+            <input
+                type="text"
+                id="input-cedula"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="9"
+                placeholder="Número de cédula"
+                required>
+        </div>
+        <p id="ayuda-cedula" class="ayuda">El documento V lleva 7 u 8 dígitos.</p>
+
+        <!-- Nombre de la empresa u organismo. Aparece sólo al elegir un
+             documento que no es de una persona (J, G, P): al registro civil se
+             le puede pedir el nombre de una cédula, pero no el de una empresa,
+             así que ese dato sólo lo tiene quien está registrándose. -->
+        <div id="fila-nombre-entidad" class="oculto">
+            <input
+                type="text"
+                id="input-nombre-entidad"
+                maxlength="120"
+                autocomplete="organization"
+                placeholder="Nombre asociado al documento"
+                aria-label="Nombre asociado al documento"
+            />
+            <p class="ayuda" id="ayuda-nombre-entidad">Escribí el nombre de la empresa u organismo.</p>
+        </div>
+
+        <input
+            type="tel"
+            id="input-telefono"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength="11"
+            placeholder="Teléfono"
+            required>
+        <p id="ayuda-telefono" class="ayuda">Ingresá los 11 dígitos, sin espacios ni guiones.</p>
+
+        <button type="submit" id="btn-registrar" disabled>Conectarme</button>
+    </form>
+
+    <!-- MAC ya registrado dentro de las últimas 24h: no se vuelve a pedir nada -->
+    <div id="panel-conocido" class="oculto">
+        <p class="subtitulo">Ya te registraste antes. Tocá el botón para navegar 30 minutos más.</p>
+        <button type="button" id="btn-reconectar">Conectarme</button>
+    </div>
+
+    <!-- Conectado. Se muestra unos segundos y después el teléfono se va solo a
+         la dirección que estaba pidiendo cuando lo interceptó el portal. Es la
+         pantalla que ve quien se registra cuando no hay publicidad cargada; si
+         la hay, en su lugar va la promoción. -->
+    <div id="panel-conectado" class="oculto">
+        <p class="subtitulo conectado-titulo">¡Listo! Ya tenés internet.</p>
+        <p class="subtitulo">Tenés 30 minutos de navegación.</p>
+    </div>
+
+    <!-- Recién expulsado por agotar sus 30 minutos: cooldown de reconexión -->
+    <div id="panel-cooldown" class="oculto">
+        <p class="subtitulo">Se agotó tu tiempo de navegación.</p>
+        <p class="subtitulo">Podés reconectarte en <span id="cooldown-segundos">5</span> segundos...</p>
+    </div>
+
+    <div id="panel-bloqueado" class="oculto">
+        <p class="bloqueado-titulo">Usuario Bloqueado</p>
+        <p class="subtitulo">Hablar con el administrador para solucionar el problema.</p>
+    </div>
+
+    <p id="mensaje" class="mensaje" aria-live="polite"></p>
+
+    <div class="footer">©[RAZÓN SOCIAL]</div>
+
+    <!-- Aviso de privacidad (1.26.0). Discreto a propósito: letra
+         chica y gris claro, al pie. Abre la política en una ventana dentro de
+         la misma página, no en una pestaña: el navegador del portal cautivo
+         no abre pestañas y, antes de registrarse, no hay internet. -->
+    <p class="legal">Al conectarte aceptás la <a href="#privacidad">política de privacidad y uso de datos</a>.</p>
+</div>
+
+<!-- Política de privacidad. Se abre y se cierra sólo con HTML y CSS (el
+     enlace #privacidad y la regla :target), sin esperar al JavaScript: en el
+     iPhone el script puede tardar quince segundos en arrancar y la ventana
+     tiene que abrir igual. Para cambiar el texto, editar este bloque y subir
+     la versión (y la fecha de "Vigente desde"). -->
+<div id="privacidad" class="modal-legal" role="dialog" aria-modal="true" aria-labelledby="privacidad-titulo">
+    <div class="modal-legal-caja">
+        <div class="modal-legal-cabecera">
+            <p id="privacidad-titulo" class="modal-legal-titulo">Política de privacidad y uso de datos</p>
+            <a href="#" class="modal-legal-cerrar" aria-label="Cerrar">&times;</a>
+        </div>
+        <div class="modal-legal-texto">
+            <p class="modal-legal-empresa">
+                <strong>[RAZÓN SOCIAL]</strong> · RIF [RIF]<br>
+                [DIRECCIÓN]<br>
+                Vigente desde el [FECHA]
+            </p>
+
+            <h2>1. Responsable</h2>
+            <p>El servicio de WiFi para clientes lo presta [RAZÓN SOCIAL], que es la responsable de los datos que se recogen al conectarse.</p>
+
+            <h2>2. Qué datos recogemos</h2>
+            <ul>
+                <li>Documento de identidad (cédula, RIF o pasaporte).</li>
+                <li>Número de teléfono.</li>
+                <li>Nombre completo, o el de la empresa u organismo en el caso de documentos J, G y P.</li>
+                <li>Datos del equipo: dirección MAC, dirección IP y nombre del dispositivo.</li>
+                <li>Fecha, hora y duración de cada conexión.</li>
+                <li>La publicidad mostrada en el portal y el tiempo que se vio.</li>
+            </ul>
+            <p>Para completar el nombre, el número de cédula se consulta en un servicio externo de verificación de identidad. A ese servicio sólo se le envía el número de documento.</p>
+
+            <h2>3. Para qué los usamos</h2>
+            <ul>
+                <li>Dar acceso a la red y administrar el tiempo y la velocidad de navegación.</li>
+                <li>Cuidar la seguridad de la red y evitar usos indebidos o abusivos.</li>
+                <li>Elaborar estadísticas internas de uso del servicio.</li>
+                <li>Conocer mejor a nuestros clientes para mejorar el servicio y las ofertas de [RAZÓN SOCIAL].</li>
+                <li>Atender requerimientos de las autoridades competentes, cuando la ley lo exija.</li>
+            </ul>
+
+            <h2>4. Quién los usa</h2>
+            <p>Los datos se usan de forma interna en [RAZÓN SOCIAL], en todas las tiendas de su franquicia. No se venden ni se ceden a terceros, salvo al servicio de verificación mencionado en el punto 2 y a las autoridades cuando la ley lo exija.</p>
+
+            <h2>5. Cómo los protegemos</h2>
+            <p>Los datos se guardan en servidores propios de [RAZÓN SOCIAL], con acceso restringido al personal autorizado mediante usuario y contraseña, y con copias de respaldo.</p>
+
+            <h2>6. Cuánto tiempo los conservamos</h2>
+            <p>Mientras sean necesarios para los fines descritos. Los registros de actividad se depuran de forma periódica.</p>
+
+            <h2>7. Sus derechos</h2>
+            <p>Conforme al artículo 28 de la Constitución de la República Bolivariana de Venezuela, usted puede conocer qué datos suyos tenemos y para qué, y pedir que se actualicen, se corrijan o se eliminen. Para hacerlo, acérquese con su documento de identidad a cualquier tienda de [RAZÓN SOCIAL] o a la dirección indicada arriba.</p>
+
+            <h2>8. Aceptación</h2>
+            <p>Al tocar «Conectarme» y usar la red WiFi, usted declara haber leído esta política y acepta que sus datos se usen como aquí se describe. Si no está de acuerdo, le pedimos no conectarse.</p>
+
+            <h2>9. Cambios</h2>
+            <p>[RAZÓN SOCIAL] puede actualizar esta política. La versión vigente es siempre la que se publica en este portal.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Se le pide el nombre a la persona.
+     Solo aparece cuando el registro civil no resolvió esa cédula después de
+     varios intentos: para casi todos los clientes, esta ventana no existe. -->
+<div id="panel-nombre" class="modal-nombre oculto">
+    <form id="form-nombre" class="modal-nombre-caja">
+        <p class="modal-nombre-titulo">Necesitamos tu nombre</p>
+        <p class="modal-nombre-texto">
+            No pudimos encontrar tus datos con esa cédula. Escribí tu nombre completo
+            para activar el acceso.
+        </p>
+        <input
+            type="text"
+            id="input-nombre"
+            autocomplete="name"
+            autocapitalize="words"
+            maxlength="120"
+            placeholder="Nombres y apellidos"
+            required>
+        <p id="ayuda-nombre" class="ayuda">Al menos 3 palabras, de 3 letras o más cada una.</p>
+        <button type="submit" id="btn-nombre" disabled>Continuar</button>
+    </form>
+</div>
+
+<!-- Pantalla de promoción: reemplaza a pantalla completa el mensaje "Conectado"
+     mientras haya una promoción activa cargada desde el panel de administración. -->
+<div id="panel-promo" class="panel-promo oculto">
+    <img id="promo-img" class="promo-media oculto" alt="Promoción">
+    <video id="promo-video" class="promo-media oculto" muted playsinline></video>
+    <p class="promo-conectando">Ya tenés internet</p>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

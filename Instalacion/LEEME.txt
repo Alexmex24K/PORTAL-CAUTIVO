@@ -1,0 +1,299 @@
+=====================================================
+ Instalacion - Sistema de Registro WiFi (la empresa)
+=====================================================
+
+QUE ES ESTA CARPETA
+---------------------
+
+Todo lo necesario para poner en marcha el sistema en el servidor Linux
+(SUSE Linux Enterprise Server u openSUSE Leap) y para sacarlo si hiciera
+falta:
+
+    INSTALAR-PORTALWIFI      Acceso directo: doble clic e instala.
+    DESINSTALAR-PORTALWIFI   Acceso directo: doble clic y desinstala/limpia.
+    instalar.sh            Lo que hace el trabajo de instalar.
+    desinstalar.sh         Limpia una instalacion cortada por la mitad, o
+                           desinstala todo.
+    mikrotik-hex-s.rsc     Configuracion del router. NO se aplica sola: hay
+                           que cargarla en el MikroTik (ver mas abajo).
+    sistema/               El sistema en si (backend, panel, portal).
+
+NO son instaladores de Windows (.exe) - el servidor real donde corre este
+sistema es Linux. Estos scripts se ejecutan DENTRO del servidor, no en esta
+PC de pruebas.
+
+
+COMO SE ARMA EL PAQUETE (esto se hace en la PC de Windows)
+------------------------------------------------------------
+
+La carpeta que se lleva al servidor no es esta tal cual: hay que generarla,
+porque el sistema tiene que ir adentro (en "sistema/") y sin las librerias
+ni los datos locales.
+
+En la PC de pruebas, clic derecho sobre:
+
+    Crear paquete de instalacion.ps1   ->   "Ejecutar con PowerShell"
+
+Deja lista la carpeta a copiar al pendrive en:
+
+    Escritorio\PORTALWIFI-paquete\PORTALWIFI
+
+Son unos 3 MB. Lo que NO se copia (y no hace falta, o directamente no debe
+salir de la PC): las librerias de Node, lo ya compilado, el historial de
+git, el archivo .env con las claves de esta PC, el certificado de esta PC y
+los ZIP de logs con datos de clientes reales.
+
+
+COMO INSTALAR (con escritorio GNOME, haciendo clic)
+-----------------------------------------------------
+
+1. Copiar la carpeta PORTALWIFI del pendrive a /opt del servidor.
+   Se puede hacer desde "Archivos" (el explorador de GNOME), arrastrando
+   la carpeta. Si pide permisos de administrador, hacerlo desde la
+   terminal:
+
+       sudo cp -r /run/media/$USER/NOMBRE_PENDRIVE/PORTALWIFI /opt/
+       sudo chown -R $USER:$USER /opt/PORTALWIFI
+
+   IMPORTANTE: no ejecutarlo desde el pendrive. Los pendrives con formato
+   de Windows no guardan el permiso de ejecucion, y ademas el sistema
+   quedaria dependiendo de que nadie lo desenchufe.
+
+2. Entrar a la carpeta /opt/PORTALWIFI con "Archivos".
+
+3. Hacer clic derecho sobre "INSTALAR-PORTALWIFI" y elegir
+   "Permitir ejecucion" (o "Allow Launching").
+
+   ESTE PASO ES OBLIGATORIO LA PRIMERA VEZ. GNOME no ejecuta accesos
+   directos que vengan de afuera hasta que uno los marca como confiables;
+   es una proteccion suya. Si no se hace, al hacer doble clic solo se abre
+   el archivo como texto.
+
+4. Doble clic en "INSTALAR-PORTALWIFI". Se abre una terminal y empieza a
+   preguntar lo que necesita.
+
+Para desinstalar o limpiar, lo mismo con "DESINSTALAR-PORTALWIFI".
+
+Al terminar la instalacion queda un acceso "Panel PORTALWIFI" en el menu de
+aplicaciones (y en el escritorio) que abre el panel en el navegador.
+
+Nota: los accesos directos esperan que la carpeta este en /opt/PORTALWIFI. Si
+se instala en otra ruta, hay que corregir la linea "Exec=" de los dos
+archivos .desktop, o usar el metodo por terminal de mas abajo.
+
+
+COMO INSTALAR (por terminal)
+------------------------------
+
+1. Copiar la carpeta del paquete al servidor Linux. Desde Windows se puede
+   con scp (viene incluido en Windows 10/11):
+
+       scp -r "%USERPROFILE%\Desktop\PORTALWIFI-paquete\PORTALWIFI" usuario@IP_DEL_SERVIDOR:/opt/
+
+2. Conectarse al servidor por SSH:
+
+       ssh usuario@IP_DEL_SERVIDOR
+
+3. Entrar a la carpeta y correr el instalador:
+
+       cd /opt/PORTALWIFI
+       chmod +x instalar.sh
+       ./instalar.sh
+
+No hay que editar ningun archivo ni escribir codigo: el instalador va
+preguntando lo que necesita (usuario y contraseña del panel, datos de UniFi,
+zona horaria, minutos de sesion, velocidad) y arma la configuracion solo.
+Lo que aparece entre corchetes es el valor sugerido: con Enter se acepta.
+
+Las contraseñas de la base de datos y de las sesiones NO se preguntan: se
+generan solas, aleatorias. No hay que recordarlas.
+
+El script, en 10 pasos:
+- Instala Docker (y lo deja arrancando solo al encender el servidor).
+- Instala el plugin docker compose si falta.
+- Instala Node.js y npm (hacen falta para compilar el panel).
+- Pregunta la configuracion y escribe el .env.
+- Genera el certificado HTTPS autofirmado.
+- Abre los puertos en el firewall.
+- Compila el panel de administracion.
+- Levanta todos los servicios.
+- Corrige los permisos de la carpeta Logs.
+- Deja el portal cautivo configurado en el controlador UniFi.
+
+Sobre el ultimo paso: hay dos ajustes del controlador que rompen el portal
+cautivo SIN dar ningun error (ni en el telefono, ni en el controlador, ni en
+los logs del servidor). El sintoma es que el cliente se conecta al WiFi y no
+pasa nada:
+
+  - "usar nombre de host": manda a los invitados a un NOMBRE en vez de a la
+    IP, y ese nombre tiene que resolver por DNS dentro de la red de invitados.
+    Si no resuelve, el telefono no llega a ningun lado.
+
+  - "portal seguro / redirigir por HTTPS": con certificado autofirmado, el
+    mini-navegador de portal cautivo de Android y iOS no ofrece la opcion de
+    "continuar igual" que si da un navegador normal. Falla y listo.
+
+Los dos vienen activados de fabrica en algunas versiones. El instalador los
+apaga y despues relee la configuracion del controlador para confirmar que
+quedaron aplicados.
+
+Si el controlador todavia no existe o no tiene usuario administrador, este
+paso avisa y sigue: el sistema queda funcionando y alcanza con volver a correr
+el instalador mas tarde.
+
+Es seguro correrlo mas de una vez: no repite pasos ya hechos y pregunta antes
+de rehacer la configuracion.
+
+
+EL ROUTER MIKROTIK
+--------------------
+
+El instalador NO puede configurar el router: esta en otra red y con otras
+credenciales. Pero sin el, los invitados no tienen una red donde conectarse y
+el portal no le aparece a nadie. Es el paso que va PRIMERO despues de instalar.
+
+El archivo mikrotik-hex-s.rsc deja el hEX S listo: red de invitados aislada en
+su propia VLAN, portal alcanzable, y todo lo demas cerrado.
+
+ANTES de aplicarlo:
+
+  1. El router tiene que estar con la configuracion DE FABRICA puesta. Si se
+     reseteo con "No Default Configuration", el script no sirve.
+
+  2. Hacer el respaldo, desde Winbox -> New Terminal:
+         /export file=backup-antes-de-portalwifi
+
+  3. Abrir el .rsc con un editor de texto y revisar los valores del principio
+     (estan todos juntos, arriba de todo):
+         - la IP del servidor
+         - la MAC de la tarjeta de red del servidor CONECTADA AL ROUTER
+           (si el servidor tiene varias placas, es un error facil de cometer)
+         - si la salida a internet es por IP fija o por DHCP
+
+  4. Conectarse por ether3, ether4 o ether5 — NO por ether2, que es el puerto
+     que el script reconfigura para el punto de acceso.
+
+  5. Tener el AP desconectado de ether2 durante la primera prueba.
+
+PARA APLICARLO:
+
+  Winbox -> Files -> arrastrar mikrotik-hex-s.rsc a esa ventana.
+  Despues, en New Terminal:
+
+      /import mikrotik-hex-s.rsc
+
+  Se ve cada comando con su resultado. Si alguno falla, se nota — cosa que no
+  pasa al pegar el contenido a mano, donde el error se pierde entre la salida.
+
+El archivo tiene adentro el detalle de que hace cada parte, la lista de
+verificacion paso a paso, y los limites de capacidad de este router.
+
+
+COMPROBAR QUE EL PORTAL FUNCIONA
+----------------------------------
+
+Despues de instalar y de configurar el router, desde el servidor:
+
+    cd /opt/PORTALWIFI/sistema
+    ./scripts/validar-portal.sh
+
+Hace 21 comprobaciones: servicios, que el portal se sirva por HTTP y no por
+HTTPS (si no, Android e iOS no pueden abrirlo), los recursos de la pagina, la
+redireccion de UniFi, y una simulacion de como llega cada sistema operativo
+(Android, iOS y Windows) con su sonda de conectividad real.
+
+Termina diciendo que cosas NO puede comprobar solo y hay que probar con un
+telefono.
+
+
+CONTROLADOR DE UNIFI
+----------------------
+
+El instalador pregunta donde vive el controlador (lo que realmente le da
+internet a cada cliente):
+
+  1) Instalarlo en este mismo servidor  -> se agrega como un servicio mas,
+     con su panel en https://IP_DEL_SERVIDOR:8443
+  2) Ya tengo uno en otro lado          -> se piden sus datos
+  3) Todavia no lo tengo                -> se completa despues
+
+Si se elige la opcion 1, quedan dos cosas manuales que ningun script puede
+hacer: crear el usuario administrador en el asistente propio de UniFi, y
+migrar el punto de acceso, que sigue adoptado por el controlador anterior
+(ver sistema/docs/unifi-setup.md). El instalador lo recuerda al terminar.
+
+
+COMO DESINSTALAR O LIMPIAR
+----------------------------
+
+       cd /opt/PORTALWIFI
+       chmod +x desinstalar.sh
+       ./desinstalar.sh
+
+Muestra que hay instalado y ofrece tres opciones:
+
+  1) Detener el sistema
+     Apaga los contenedores. No borra nada.
+
+  2) Limpiar una instalacion incompleta
+     Para cuando la instalacion se corto por la mitad y hay que volver a
+     empezar. Borra contenedores, imagenes y archivos compilados, pero
+     CONSERVA los datos de los clientes y la configuracion.
+
+  3) Desinstalar todo
+     Borra el sistema completo, incluidos los datos de los clientes.
+
+La opcion 3 borra datos personales (cedulas, telefonos, historial) y no tiene
+vuelta atras, asi que antes de hacer nada:
+  - Muestra exactamente que se va a borrar y que se conserva.
+  - Ofrece hacer una copia de seguridad (base de datos + configuracion +
+    logs archivados) en la carpeta personal del usuario.
+  - Exige ESCRIBIR "BORRAR TODO". No alcanza con apretar Enter.
+
+Los ZIP de logs archivados (carpeta Logs) NO se borran junto con el resto:
+son el registro historico y se pregunta por ellos aparte, con su propia
+confirmacion escrita.
+
+Lo que el desinstalador NO toca, porque puede estar en uso por otra cosa del
+servidor: Docker, Node.js, las reglas del firewall y el codigo fuente. Al
+terminar deja indicados los comandos para quitar el firewall a mano.
+
+
+SI USAS SUSE LINUX ENTERPRISE (SLES)
+--------------------------------------
+
+A diferencia de openSUSE Leap, en SLES los paquetes estan repartidos en
+"modulos" que hay que activar, y el servidor tiene que estar REGISTRADO en
+SUSE para poder descargarlos.
+
+El instalador detecta SLES solo y activa los dos modulos que necesita:
+
+    sle-module-containers      (Docker)
+    sle-module-web-scripting   (Node.js)
+
+Si el servidor no esta registrado, esa activacion falla y el instalador se
+detiene mostrando los comandos exactos para hacerlo a mano. Para registrarlo
+hace falta el codigo de suscripcion de SUSE:
+
+    sudo SUSEConnect -r TU_CODIGO_DE_REGISTRO
+    sudo SUSEConnect --status-text      (para ver que quedo activo)
+
+Se puede comprobar antes de instalar, para no llevarse la sorpresa a mitad
+de camino:
+
+    sudo SUSEConnect --status-text
+
+
+SI ALGO FALLA
+---------------
+
+Cada paso del instalador guarda su salida completa en un archivo de registro
+(/tmp/portalwifi-instalacion-FECHA.log). Si un paso falla, el script muestra las
+ultimas lineas de ese registro y se detiene, sin dejar nada a medias.
+
+El instalador no hace nada oculto: cada paso es el mismo comando documentado
+en sistema/docs/instalacion.md, que tiene el detalle completo para
+diagnosticar a mano.
+
+Para problemas despues de instalado (el sistema no arranca, hay que restaurar
+un respaldo, etc.), ver sistema/docs/recuperacion.md.

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Instalar PORTALWIFI
+Name[es]=Instalar PORTALWIFI
+Comment=Instala el sistema de registro WiFi en este servidor
+Comment[es]=Instala el sistema de registro WiFi en este servidor
+# Terminal=true hace que GNOME abra una consola: el instalador va haciendo
+# preguntas y muestra el avance, asi que necesita una ventana donde escribir.
+Terminal=true
+Exec=/opt/PORTALWIFI/instalar.sh
+Path=/opt/PORTALWIFI
+Icon=network-wireless
+Categories=System;Settings;
+Keywords=portalwifi;wifi;instalar;

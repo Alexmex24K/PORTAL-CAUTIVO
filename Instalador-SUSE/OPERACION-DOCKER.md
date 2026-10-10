@@ -1,0 +1,417 @@
+# PORTALWIFI — Operar Docker en el servidor
+
+**Cómo encender, apagar, reiniciar y comprobar que PORTALWIFI funciona, en openSUSE Leap.**
+
+En Linux Docker no tiene ventana: todo se hace desde la terminal. Esta guía tiene los comandos para el día a día, qué debería responder cada uno cuando todo está bien, y qué hacer cuando no.
+
+---
+
+## 0. Antes de cualquier comando
+
+**Como root**, y **parado en la carpeta del sistema**:
+
+```bash
+su -
+cd /opt/PORTALWIFI/sistema
+```
+
+Los comandos `docker compose` leen el archivo `docker-compose.yml` de la carpeta donde estás. Si los corrés desde otro lado responden `no configuration file provided: not found`, y no es que el sistema esté roto: estás en la carpeta equivocada.
+
+### Las dos capas
+
+Hay dos cosas distintas que se encienden y se apagan:
+
+| Capa | Qué es | Se maneja con |
+|---|---|---|
+| **El servicio Docker** | El programa que corre los contenedores. Si está apagado, no anda nada. | `systemctl` |
+| **Los contenedores de PORTALWIFI** | Las piezas del sistema, corriendo adentro de Docker. | `docker compose` |
+
+### Las piezas del sistema
+
+| Servicio | Qué hace | Si se cae |
+|---|---|---|
+| `postgres` | La base de datos: clientes, equipos, historial. | El backend no puede trabajar: nadie se registra. |
+| `redis` | Memoria rápida auxiliar. | El backend reporta error de salud. |
+| `backend` | La lógica: registra clientes, habla con UniFi y el MikroTik. | Ni el panel ni el portal responden. |
+| `nginx` | La puerta de entrada: sirve el panel y el portal, y pasa las consultas al backend. | No se puede entrar a nada desde afuera. |
+| `unifi`, `unifi-db` | El controlador UniFi, **solo si se instaló en este servidor**. | Los clientes se registran pero no les llega internet. |
+
+En la terminal los contenedores aparecen con el nombre completo: `portalwifi-backend-1`, `portalwifi-postgres-1`, etc.
+
+---
+
+## 1. Comprobación rápida: ¿funciona todo?
+
+Estos cinco comandos dicen en un minuto si el sistema está bien. Es lo primero que hay que hacer ante cualquier duda, y también después de un corte de luz, de un reinicio o de un cambio.
+
+```bash
+cd /opt/PORTALWIFI/sistema
+
+# 1. El servicio Docker está andando y arranca solo con el servidor
+systemctl is-active docker ; systemctl is-enabled docker
+
+# 2. Los contenedores están arriba
+docker compose ps --format "table {{.Service}}\t{{.Status}}"
+
+# 3. El backend y sus dependencias responden
+curl -sk https://localhost/api/health ; echo
+
+# 4. El panel y el portal responden
+curl -sk -o /dev/null -w "panel:  %{http_code}\n" https://localhost/
+curl -s  -o /dev/null -w "portal: %{http_code}\n" http://localhost/portal/
+
+# 5. Los clientes están en la base
+docker compose exec -T postgres psql -U wifi_portal -d wifi_portal -t -A \
+    -c "SELECT count(*) FROM wifi_clients;"
+```
+
+> **Si PORTALWIFI no usa los puertos 80 y 443** (porque otro programa ya los tenía), cambiá el número en los comandos del 4: por ejemplo `http://localhost:8088/portal/`. Los puertos en uso están en el `.env`:
+> ```bash
+> grep -E "^HTTPS?_PORT=" .env
+> ```
+
+### Lo que tiene que responder cuando todo está bien
+
+```
+active
+enabled
+
+SERVICE    STATUS
+backend    Up 3 hours
+nginx      Up 3 hours
+postgres   Up 3 hours (healthy)
+redis      Up 3 hours (healthy)
+
+{"status":"ok","checks":{"postgres":true,"redis":true}}
+
+panel:  200
+portal: 200
+
+801
+```
+
+| Si ves esto | Qué significa | Ir a |
+|---|---|---|
+| `inactive` en el 1 | Docker está apagado. | Punto 2 |
+| `disabled` en el 1 | Docker no arranca solo: después de un corte de luz queda todo caído. | Punto 2 |
+| Falta un servicio en el 2, o dice `Exited` | Ese contenedor está detenido. | Punto 3 |
+| `Restarting` en el 2 | Ese contenedor arranca y se cae una y otra vez. | Punto 4, ver su registro |
+| `"postgres":false` o `"redis":false` en el 3 | El backend anda pero no llega a esa pieza. | Punto 4 |
+| `Connection refused` en el 3 o el 4 | nginx no está escuchando. | Punto 3, y el registro de nginx |
+| `502` en el 4 | nginx anda pero el backend no le contesta. | Registro del backend |
+| El número del 5 es mucho menor que el esperado | **Algo raro con los datos. No toques nada** y revisá los respaldos. | Punto 9 |
+
+### Desde otra PC de la red
+
+La comprobación desde el propio servidor no prueba que se llegue desde afuera. Desde cualquier PC de la oficina, abrí en el navegador:
+
+```
+https://IP-DEL-SERVIDOR/
+```
+
+Si desde el servidor funciona y desde afuera no, casi siempre es el firewall (punto 8).
+
+---
+
+## 2. El servicio Docker
+
+```bash
+systemctl status docker       # cómo está, desde cuándo, y los últimos mensajes
+systemctl start docker        # encenderlo
+systemctl stop docker         # apagarlo (se apaga TODO PORTALWIFI)
+systemctl restart docker      # reiniciarlo (PORTALWIFI se corta unos segundos)
+systemctl enable docker       # que arranque solo con el servidor
+systemctl is-enabled docker   # ¿arranca solo?  debe decir: enabled
+```
+
+El instalador deja Docker con `enable`. Si alguna vez `is-enabled` dice `disabled`, corré `systemctl enable --now docker`: sin eso, cada corte de luz deja el WiFi caído hasta que alguien entre a encenderlo a mano.
+
+### Qué pasa cuando se reinicia el servidor
+
+1. El servidor arranca y levanta Docker, porque está `enabled`.
+2. Docker levanta solos los contenedores de PORTALWIFI, porque están configurados con `restart: unless-stopped`.
+3. En uno o dos minutos el sistema responde, sin que nadie haga nada.
+
+> **La trampa de `unless-stopped`**
+> Si detuviste los contenedores a mano con `docker compose stop`, Docker entiende que los querés apagados y **después de reiniciar el servidor siguen apagados**. Para que vuelvan a arrancar solos, levantalos una vez con `docker compose up -d`.
+
+---
+
+## 3. Los contenedores de PORTALWIFI
+
+Siempre desde `/opt/PORTALWIFI/sistema`.
+
+| Para | Comando | Detalle |
+|---|---|---|
+| Ver cómo están | `docker compose ps` | `Up` = andando. `(healthy)` = además pasó su propia prueba de salud. |
+| **Encender todo** | `docker compose up -d` | Levanta lo que falte. Si ya estaba todo arriba, no hace nada. Es el comando más seguro: ante la duda, este. |
+| Apagar todo | `docker compose stop` | Los detiene sin borrar nada. Ver la trampa del punto 2. |
+| Encender de nuevo lo apagado | `docker compose start` | Solo lo que se detuvo con `stop`. |
+| **Reiniciar todo** | `docker compose restart` | El WiFi se corta unos segundos. |
+| Reiniciar una sola pieza | `docker compose restart backend` | Igual con `nginx`, `postgres` o `redis`. |
+| Apagar y quitar los contenedores | `docker compose down` | Borra los contenedores, **no los datos**. Se vuelven a crear con `up -d`. |
+
+### `restart` NO lee los cambios del `.env`
+
+Es el error más común. `docker compose restart` reinicia el contenedor **con la configuración que ya tenía**. Si cambiaste algo en el `.env` (una contraseña, la dirección de UniFi, la del MikroTik), el cambio **no se aplica** con restart. Hay que usar:
+
+```bash
+docker compose up -d
+```
+
+que detecta qué cambió y recrea solo los contenedores afectados.
+
+### Qué reiniciar según el problema
+
+| Síntoma | Reiniciar |
+|---|---|
+| El panel responde lento o da errores, pero la base está bien | `docker compose restart backend` |
+| Cambiaste el certificado o la configuración de nginx | `docker compose restart nginx` |
+| El chequeo de salud dice `"redis":false` | `docker compose restart redis` y después `backend` |
+| No sabés qué pasa | `docker compose restart` (todo) |
+
+Reiniciar `postgres` es seguro, pero rara vez hace falta. Si la base tiene un problema de verdad, reiniciarla no lo arregla: primero mirá su registro (punto 4).
+
+---
+
+## 4. Ver los registros
+
+Cada contenedor guarda lo que va haciendo. Es la primera fuente para entender una falla.
+
+```bash
+docker compose logs --tail 100 backend      # las últimas 100 líneas del backend
+docker compose logs --tail 100 -f backend   # y quedarse mirando en vivo (Ctrl+C para salir)
+docker compose logs --tail 50 nginx
+docker compose logs --tail 50 postgres
+docker compose logs --tail 30               # de todos a la vez
+```
+
+> **Usá `--tail`, no `--since`.** En este sistema ya pasó que `docker compose logs --since 10m` no mostró líneas que sí estaban. `--tail` cuenta líneas y no falla.
+
+### Qué dice el backend cuando arranca bien
+
+```
+backend-1  | Ejecutando migraciones...
+backend-1  | {"level":30,...,"msg":"Migraciones completadas. 0 nueva(s) aplicada(s), 29 en total."}
+backend-1  | Verificando datos iniciales (usuario admin y settings)...
+backend-1  | {"level":30,...,"msg":"Usuario admin 'SISTEMAS' ya existe, no se recrea."}
+backend-1  | Iniciando servidor...
+```
+
+Las líneas con llaves `{...}` son normales: el backend escribe así sus mensajes. Lo que importa es el texto después de `"msg":`. En esas líneas, `"level":30` es un aviso normal, `40` es una advertencia y `50` es un **error**. Para ver solo los errores:
+
+```bash
+docker compose logs --tail 500 backend | grep '"level":50'
+```
+
+Si en vez de eso aparece un error y el contenedor se reinicia en bucle (`Restarting` en `docker compose ps`), la línea que explica el motivo está justo antes de `Iniciando servidor` o en su lugar.
+
+### Los registros no llenan el disco
+
+Cada pieza guarda como mucho 100 MB de registro (5 archivos de 20 MB) y va descartando lo más viejo. Está en el `docker-compose.yml`. No hace falta borrarlos a mano.
+
+---
+
+## 4 bis. La redirección del portal (si PORTALWIFI no tiene el puerto 80)
+
+Cuando el puerto 80 lo usa otro programa, un servicio del sistema desvía a PORTALWIFI solo lo que llega al 80 **desde la red del WiFi**. El resto de la red sigue llegando al otro programa. El detalle está en el MANUAL, punto 9.
+
+```bash
+portalwifi-redireccion-portal estado              # ¿está puesta?
+systemctl status portalwifi-redireccion-portal    # ¿el servicio arrancó bien?
+systemctl restart portalwifi-redireccion-portal   # volver a ponerla
+```
+
+Si el formulario del WiFi no aparece en los teléfonos, pero `http://IP:PUERTO/portal/` sí abre desde una PC, lo primero es comprobar que la redirección esté **PUESTA**.
+
+---
+
+## 5. Entrar a la base de datos
+
+Para consultas puntuales. **Solo lectura**: para cambiar datos está el panel.
+
+```bash
+# Cuántos clientes hay
+docker compose exec -T postgres psql -U wifi_portal -d wifi_portal \
+    -c "SELECT count(*) FROM wifi_clients;"
+
+# Sesiones activas en este momento
+docker compose exec -T postgres psql -U wifi_portal -d wifi_portal \
+    -c "SELECT count(*) FROM wifi_sessions WHERE status = 'active';"
+
+# Usuarios del panel
+docker compose exec -T postgres psql -U wifi_portal -d wifi_portal \
+    -c "SELECT username, role, is_active FROM users;"
+
+# ¿La base está lista?
+docker compose exec -T postgres pg_isready -h 127.0.0.1
+```
+
+`pg_isready` va con `-h 127.0.0.1` a propósito: cuando Postgres recién arranca por primera vez, un servidor temporal contesta "listo" por la otra vía y unos segundos después se apaga. Por `127.0.0.1` solo contesta el definitivo.
+
+### Una copia manual antes de tocar algo delicado
+
+```bash
+docker compose exec -T postgres pg_dump -U wifi_portal -d wifi_portal \
+    > /var/lib/portalwifi/respaldos/manual-$(date +%Y%m%d-%H%M).sql
+```
+
+Además de las copias automáticas de cada 4 horas. **Tiene cédulas y teléfonos**: no sale del servidor.
+
+---
+
+## 6. Cuánto consume
+
+```bash
+docker stats --no-stream        # CPU y memoria de cada contenedor, en este momento
+docker system df                # cuánto ocupa Docker en disco
+df -h /var                      # espacio libre donde vive Docker
+```
+
+Valores normales en reposo: el backend por debajo de 150 MB de memoria, Postgres por debajo de 100 MB. Si `/var` queda con menos del 10 % libre, hay que liberar espacio antes de que se llene: con el disco lleno, Postgres se detiene y el sistema entero cae.
+
+---
+
+## 7. Después de hacer un cambio
+
+| Cambiaste | Para que se aplique |
+|---|---|
+| El `.env` | `docker compose up -d` |
+| El código del backend | `docker compose up -d --build backend` |
+| El panel (`frontend/`) | `cd frontend && npm install && npm run build`. No hace falta reiniciar nada: nginx toma la carpeta compilada directamente. |
+| La configuración de nginx | Primero `docker compose exec nginx nginx -t` (tiene que decir `syntax is ok`), después `docker compose restart nginx`. |
+| El certificado | `docker compose restart nginx` |
+
+Después de cualquier cambio, la comprobación rápida del punto 1.
+
+---
+
+## 8. Problemas frecuentes
+
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| `Cannot connect to the Docker daemon` | El servicio Docker está apagado, o no sos root. | `su -` y `systemctl start docker` |
+| `no configuration file provided: not found` | No estás en la carpeta del sistema. | `cd /opt/PORTALWIFI/sistema` |
+| Un contenedor en `Restarting` sin parar | Arranca y se cae. | `docker compose logs --tail 50 NOMBRE`: la causa está al final. |
+| nginx se cae con `Permission denied` leyendo su configuración | SELinux (Leap 16) no deja a los contenedores leer las carpetas. | `chcon -R -t container_file_t /opt/PORTALWIFI/sistema` y `docker compose up -d` |
+| `Bind for 0.0.0.0:80 failed: port is already allocated` | Otro programa usa el puerto 80 o 443. | `ss -tlnp \| grep -E ':(80\|443) '` muestra cuál. Detenelo. |
+| Desde el servidor anda, desde otra PC no | El firewall no deja pasar. | `firewall-cmd --list-ports` tiene que incluir `80/tcp 443/tcp`. Si no: `firewall-cmd --permanent --add-port=80/tcp --add-port=443/tcp && firewall-cmd --reload` |
+| `"postgres":false` en el chequeo de salud | La base no está lista, o no arrancó. | `docker compose ps postgres` y `docker compose logs --tail 50 postgres` |
+| Postgres no arranca: `No space left on device` | Disco lleno. | `df -h /var`. Liberá espacio y `docker compose up -d`. |
+| Todo anda pero los clientes no ven el formulario del WiFi | La redirección del portal no está puesta, o es UniFi. | `portalwifi-redireccion-portal estado`; si está puesta, ver `docs/unifi-setup.md`, sección 3. |
+| Después de reiniciar el servidor, PORTALWIFI no arrancó | Docker no está `enabled`, o los contenedores se habían detenido con `stop`. | `systemctl enable --now docker` y `docker compose up -d` |
+| El portal no aparece, el servidor da todo verde, y en el log del MikroTik no hay `dhcp-guest assigned` (o hay `offering lease … without success`) | El AP se colgó: conectado por cable, pero sin pasar el tráfico del WiFi (pasó el 01-10-2026, 17:42-18:12). | Reiniciar el AP: UniFi → *Devices* → PORTALWIFI → *Restart*, o desenchufarlo 10 segundos (MANUAL.md, punto 9). |
+| Teléfonos "conectados sin internet", todo da verde y nginx no registra nada | Falta la ruta de vuelta hacia la red de invitados. | `portalwifi-red-wifi revisar` y, si falta, `portalwifi-red-wifi corregir` (MANUAL.md, punto 9). |
+| El servidor entero sin internet después de tocar la red del MikroTik | La placa del MikroTik tomó una ruta por defecto. | `portalwifi-red-wifi corregir`. No reinicia nada. |
+| Nadie entra al controlador UniFi (ni PORTALWIFI) después de restaurar una copia | El admin vino sin contraseña local. | `portalwifi-unifi-reparar` |
+| Un AP nuevo queda trabado en "Adoptando" (`two-phase-adoption: timed out` en el log de UniFi) | El controlador le da una dirección de reporte de adentro de Docker. | `portalwifi-unifi-reparar` (pone 192.168.88.254); si sigue, `mca-cli-op set-inform http://192.168.88.254:8080/inform` por SSH al AP (MANUAL.md, punto 8). |
+| Restaurar una copia de UniFi se queda en "restaurando" | Falta el permiso sobre `unifi_restore`. | `portalwifi-unifi-reparar` y volver a restaurar. |
+
+---
+
+## 8 bis. Versiones: actualizar y volver atrás
+
+El servidor guarda varias versiones de PORTALWIFI una al lado de la otra. `/opt/PORTALWIFI/sistema` apunta a la que está en uso, así que todos los comandos de esta guía siguen funcionando igual.
+
+```bash
+portalwifi versiones                 # cuáles hay y cuál está en uso
+portalwifi estado                    # comprobación rápida
+portalwifi volver-atras              # menú: elegís a qué versión volver (segundos)
+portalwifi volver-atras 1.8.0        # directo a una versión en particular
+portalwifi volver-atras --con-datos  # a la inmediatamente anterior y la base a
+                                   # como estaba antes de la actualización
+                                   # (se pierde lo que pasó desde entonces;
+                                   # pide escribir RESTAURAR)
+```
+
+Las versiones nuevas se publican desde la PC de desarrollo con `Publicar version.ps1` (carpeta `Versiones PORTALWIFI` del proyecto). Compila mientras la versión vieja sigue funcionando, copia la base, cambia y comprueba durante hasta 2 minutos.
+
+**Volver atrás es siempre manual.** Si la versión nueva no responde, el publicador avisa (*"quedó instalada pero NO responde bien"*) y la deja en uso: no cambia de versión por su cuenta. Hay que revisar (`portalwifi estado`, registros del backend) y decidir si volver con `portalwifi volver-atras`. Si falla antes de cambiar (al compilar o al copiar la base), la versión nueva se descarta y no se toca nada.
+
+El procedimiento completo está en `Versiones PORTALWIFI/LEEME.txt`.
+
+| Dónde | Qué hay |
+|---|---|
+| `/opt/PORTALWIFI/versiones/` | una carpeta por versión, y `historial.log` con cada cambio |
+| `/opt/PORTALWIFI/compartido/` | `.env`, certificado y registros: los mismos para todas las versiones |
+| `/var/lib/portalwifi/respaldos/antes-de-VERSION-*.sql` | la copia de la base tomada antes de cada actualización |
+
+---
+
+## 8 quater. Reinicio nocturno del AP y alertas
+
+Todas las noches a la 1:00 el **backend** reinicia los AP adoptados y comprueba que vuelvan (MANUAL.md, punto 12.2). No es un servicio aparte: si el backend está arriba, el reinicio se hace.
+
+```bash
+cd /opt/PORTALWIFI/sistema
+# ¿Qué pasó anoche?
+docker compose logs --tail 3000 backend | grep -i "reinicio nocturno\|volvió en línea"
+# Alertas graves abiertas ahora mismo
+docker compose exec -T postgres psql -U wifi_portal -d wifi_portal -c \
+  "SELECT created_at, tipo, titulo FROM notificaciones WHERE vigente AND gravedad = 'grave' ORDER BY created_at;"
+# Las últimas alertas y cómo se cerraron (sistema / usuario, y quién)
+docker compose exec -T postgres psql -U wifi_portal -d wifi_portal -c \
+  "SELECT created_at, tipo, gravedad, resuelta_at, resuelta_como, resuelta_por FROM notificaciones ORDER BY created_at DESC LIMIT 15;"
+```
+
+Lo normal en los registros, cada noche:
+
+```
+Reinicio nocturno de los AP: mandando la orden
+Reinicio nocturno de los AP: orden enviada, esperando a que vuelvan
+Reinicio nocturno: el AP volvió en línea        volvioEn: "2 min 20 s"
+Reinicio nocturno de los AP: terminado bien
+```
+
+Si en vez de eso aparece `estos AP NO volvieron en línea`, el AP no arrancó: revisar que esté enchufado y desenchufarlo 10 segundos. La alerta grave del panel se quita sola cuando vuelve.
+
+Un reinicio del servidor o una versión nueva entre la 1:00 y las 2:00 no hace que se saltee: el backend lo hace al volver. Después de las 2:00 ya no, para no cortar el WiFi con el local abierto.
+
+---
+
+## 8 ter. Copia de las copias fuera del servidor
+
+Las copias automáticas se llevan también a otra PC de la red (`\\192.168.1.39\sistemas\backup-portal-wifi`), cada 2 horas de 07:05 a 23:05. Quedan 5 diarias y 2 semanales, y cada archivo pasa 5 comprobaciones. No es un contenedor: la hace el servidor mismo, con `portalwifi-copia-externa.timer`.
+
+```bash
+portalwifi-copia-externa estado              # cómo salió la última vez, y cuándo corre la próxima
+portalwifi-copia-externa copiar              # hacerla ahora
+portalwifi-copia-externa probar              # ¿la otra PC responde y deja escribir?
+portalwifi-copia-externa configurar          # cambió la contraseña de la otra PC
+systemctl list-timers portalwifi-copia-externa.timer
+journalctl -u portalwifi-copia-externa --since today    # lo que dijo cada vez que corrió
+```
+
+Usa el backend para verificar cada archivo, así que **con PORTALWIFI detenido falla la comprobación 2**. Es a propósito: sin el verificador no hay forma de saber si la copia sirve.
+
+El detalle (qué se borra, cuándo avisa, cómo restaurar) está en `MANUAL.md`, punto 12.1.
+
+---
+
+## 9. Lo que NUNCA hay que hacer
+
+Estos comandos **borran los datos de los clientes** y no tienen vuelta atrás salvo restaurando un respaldo:
+
+| Comando | Por qué no |
+|---|---|
+| `docker compose down -v` | La `-v` borra los volúmenes: **la base de datos entera**. `down` sin `-v` sí es seguro. |
+| `docker volume prune` | Borra los volúmenes que ningún contenedor está usando. Con el sistema apagado, eso **incluye la base**. |
+| `docker system prune --volumes` | Lo mismo, junto con todo lo demás. |
+| `docker volume rm portalwifi_postgres_data` | Es la base de datos. |
+| `rm -rf /var/lib/docker` | Ahí adentro están todos los volúmenes. |
+
+Si un problema parece pedir alguno de estos comandos, **no es la solución**: hacé primero una copia manual (punto 5) y revisá `docs/recuperacion.md`.
+
+Tampoco conviene editar archivos **adentro** de un contenedor (con `docker compose exec ... sh`): los cambios se pierden la próxima vez que el contenedor se recrea. Los cambios van en los archivos de `/opt/PORTALWIFI/sistema`, y después se aplican como dice el punto 7.
+
+---
+
+## 10. Probar que sobrevive a un reinicio
+
+Vale la pena hacerlo una vez, con tiempo y fuera del horario de atención, para no enterarse el día de un corte de luz:
+
+```bash
+reboot
+```
+
+Cuando el servidor vuelva, esperá dos minutos, entrá como root y hacé la comprobación rápida del punto 1. Tiene que dar todo bien **sin haber encendido nada a mano**. Si hubo que encender algo, está en el punto 2.

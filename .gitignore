@@ -1,0 +1,34 @@
+# Captura de paquetes de una sesión de diagnóstico vieja — 512MB, no tiene
+# nada que hacer en un repositorio de código y puede contener tráfico de red
+# real capturado durante las pruebas.
+PktMon.etl
+*.etl
+
+# El paquete que se lleva al servidor se arma FUERA del repositorio
+# (Escritorio\PORTALWIFI-paquete), así que no hace falta ignorarlo acá.
+#
+# NO volver a poner una regla "/PORTALWIFI/": en Windows los nombres de carpeta
+# no distinguen mayúsculas, así que esa regla también alcanza a "portalwifi/" —
+# la carpeta del sistema— y deja fuera del control de versiones todo archivo
+# nuevo que se agregue ahí. Los ya versionados siguen apareciendo, así que el
+# problema no se nota hasta que falta algo en el servidor.
+
+# Basura habitual del sistema operativo / editores.
+Thumbs.db
+.DS_Store
+*.log
+
+# Lo que el vigilante y los lanzadores escriben mientras corren. Son archivos
+# que se reescriben solos, asi que versionarlos deja el repositorio sucio todo
+# el tiempo sin aportar nada.
+#
+# Va la carpeta ENTERA y no archivo por archivo a proposito: si alguna vez cae
+# aca un ZIP de la depuracion de registros, lleva cedulas y telefonos de
+# clientes reales y no puede salir del servidor. Mejor que la regla cubra de
+# mas y no de menos.
+/Logs/
+
+# Las copias de seguridad automáticas. Llevan cédulas y teléfonos de clientes
+# reales, igual que los ZIP de logs depurados: no pueden salir del servidor ni
+# por descuido. Va la carpeta entera y no archivo por archivo a propósito.
+/Respaldos/

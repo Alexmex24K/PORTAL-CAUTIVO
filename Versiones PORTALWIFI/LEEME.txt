@@ -1,0 +1,150 @@
+=====================================================================
+ PORTALWIFI - Versiones: como publicar un cambio y como volver atras
+=====================================================================
+
+LA IDEA
+---------
+
+Cada cambio al sistema se guarda con un numero de version (1.8.0, 1.8.1,
+1.9.0...). El servidor guarda varias versiones una al lado de la otra.
+Si una version nueva sale mal, se vuelve a la anterior con un comando,
+en segundos.
+
+VOLVER ATRAS ES SIEMPRE MANUAL. El sistema nunca cambia de version por
+su cuenta: si una version nueva no responde, AVISA y espera a que
+alguien decida.
+
+Los datos de clientes NO son parte de la version: estan en la base de
+datos, que es la misma para todas. Volver atras no borra a nadie.
+
+
+LOS ARCHIVOS DE ESTA CARPETA
+------------------------------
+
+  Publicar version.ps1   Manda una version guardada en git al servidor
+                         y la instala.
+  Volver atras.ps1       Vuelve el servidor a la version anterior (o a
+                         la que se indique).
+  LEEME.txt              Este archivo.
+
+Los dos piden la contrasena de root del servidor (192.168.1.204). No
+queda guardada en ningun lado.
+
+
+1. PUBLICAR UN CAMBIO
+-----------------------
+
+  a) Hacer el cambio en esta PC (carpeta portalwifi) y probarlo aca.
+
+  b) Guardarlo en git con su numero de version. Por ejemplo, 1.8.1:
+       - cambiar "version" en portalwifi/backend/package.json y en
+         portalwifi/frontend/package.json a "1.8.1"
+       - git add -A
+       - git commit -m "v1.8.1: lo que cambio"
+       - git tag -a v1.8.1 -m "PORTALWIFI 1.8.1"
+       - git push  y  git push --tags
+     (O pedirle a Claude: "comitea con numero de version 1.8.1".)
+
+  c) Clic derecho sobre "Publicar version.ps1" -> Ejecutar con PowerShell.
+     Sin nada mas, publica la ultima version guardada. Para una en
+     particular, desde una consola:  .\Publicar version.ps1 v1.8.1
+
+  Lo que pasa en el servidor, en orden:
+    1. prepara la version nueva
+    2. compila el panel         } mientras tanto, la version de siempre
+    3. compila el backend       } sigue atendiendo a los clientes
+    4. copia la base de datos
+    5. cambia a la version nueva y comprueba durante hasta 2 minutos que
+       respondan el backend, el panel y el portal
+
+  Si falla en los pasos 1 a 4, la version nueva se descarta y el sistema
+  queda como estaba: no se cambio nada.
+
+
+2. SI LA VERSION NUEVA NO RESPONDE
+------------------------------------
+
+Si en el paso 5 algo no responde, el publicador muestra:
+
+    ATENCION: la version X quedo instalada pero NO responde bien
+
+La version nueva QUEDA EN USO. No se vuelve atras sola. Hay que decidir:
+
+  - Revisar que pasa (entrando al servidor por SSH):
+        portalwifi estado
+        cd /opt/PORTALWIFI/sistema && docker compose logs --tail 100 backend
+
+  - Volver a la version anterior:
+        clic derecho sobre "Volver atras.ps1" -> Ejecutar con PowerShell
+    o en el servidor:
+        portalwifi volver-atras
+
+
+3. VOLVER ATRAS
+-----------------
+
+Desde esta PC: clic derecho sobre "Volver atras.ps1" -> Ejecutar con
+PowerShell. Desde el servidor (SSH): portalwifi volver-atras
+
+Las dos muestran un menu con las versiones instaladas:
+
+    Version en uso: 1.8.1
+    A cual queres volver?
+      1) 1.8.0                  instalada 29/09/2026 10:21   (la anterior)
+      2) anterior-2026-09-29    instalada 29/09/2026 10:20
+      0) cancelar
+    Numero [1]:
+
+Se elige el numero (Enter = la anterior), confirma con "s", y cambia.
+
+Otras formas:
+
+    portalwifi volver-atras 1.8.0        directo a esa version, sin menu
+    portalwifi volver-atras --con-datos  a la INMEDIATAMENTE anterior Y la
+                                       base de datos a como estaba antes
+                                       de instalar la version actual
+
+  --con-datos BORRA todo lo que paso desde esa actualizacion: clientes
+  nuevos, sesiones, cambios hechos en el panel. Solo usarlo si la version
+  nueva dano los datos. Pide escribir RESTAURAR para confirmar.
+  Solo sirve para la inmediatamente anterior: la copia de la base que se
+  guarda es la de justo antes de instalar la version en uso. Para volver a
+  una version mas vieja, sin --con-datos.
+
+Tarda unos segundos: la version anterior ya esta instalada, no se
+recompila nada.
+
+
+4. VER EL ESTADO
+------------------
+
+    portalwifi versiones     cuales hay, cual esta en uso, ultimos cambios
+    portalwifi estado        comprobacion rapida del sistema
+
+
+5. REGLAS PARA QUE VOLVER ATRAS SIEMPRE FUNCIONE
+--------------------------------------------------
+
+  - Nada va al servidor sin estar guardado en git con su version.
+    El publicador solo toma versiones guardadas, nunca archivos sueltos.
+  - Los cambios de la base de datos (migraciones) solo AGREGAN: columnas
+    o tablas nuevas. No borrar ni renombrar en la misma version: si no,
+    la version anterior no entiende la base nueva y volver atras no
+    alcanza (habria que usar --con-datos y perder lo nuevo).
+  - El servidor guarda la version en uso, la anterior y 3 mas. Las mas
+    viejas se borran solas al publicar.
+
+
+6. DONDE ESTA CADA COSA EN EL SERVIDOR
+----------------------------------------
+
+  /opt/PORTALWIFI/sistema            apunta a la version en uso
+  /opt/PORTALWIFI/versiones/         una carpeta por version
+  /opt/PORTALWIFI/versiones/historial.log
+                                   cada instalacion y vuelta atras
+  /opt/PORTALWIFI/compartido/        configuracion (.env), certificado y
+                                   registros: los mismos para todas
+  /var/lib/portalwifi/respaldos/antes-de-VERSION-FECHA.sql
+                                   la copia de la base tomada antes de
+                                   instalar cada version
+  /usr/local/sbin/portalwifi         el comando

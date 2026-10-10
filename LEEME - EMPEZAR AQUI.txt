@@ -1,0 +1,44 @@
+=====================================================
+ PORTALWIFI - Sistema de Registro WiFi para la empresa
+=====================================================
+
+La guia completa esta en el archivo README.md de esta misma
+carpeta. Abrilo con cualquier editor de texto, o mejor desde
+GitHub / VS Code, donde se ve con formato.
+
+Ahi esta todo:
+
+  - Como instalarlo en el servidor SUSE Linux Enterprise
+    (armar el paquete, copiarlo, y el instalador de 10 pasos).
+
+  - Como funciona el entorno de pruebas de esta PC Windows,
+    que se mantiene para desarrollar y probar cosas nuevas
+    antes de llevarlas al servidor.
+
+  - Las trampas conocidas de cada entorno, que son varias y
+    ninguna es obvia.
+
+
+LO MINIMO PARA ARRANCAR EN ESTA PC
+------------------------------------
+
+  1. Clic derecho en "Iniciar PORTALWIFI.exe"
+     -> Ejecutar como administrador
+
+  2. Cuando termine, se abre el panel solo.
+
+  Si el navegador avisa que el sitio no es seguro, corre una
+  vez "Instalar certificado PORTALWIFI.exe" (con el navegador
+  cerrado por completo) y volve a abrir el panel.
+
+
+PARA LLEVARLO AL SERVIDOR
+---------------------------
+
+  Clic derecho en "Crear paquete de instalacion.ps1"
+  -> Ejecutar con PowerShell
+
+  Deja la carpeta lista para el pendrive en:
+      Escritorio\PORTALWIFI-paquete\PORTALWIFI
+
+  El detalle completo, en README.md.

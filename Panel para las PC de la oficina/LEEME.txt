@@ -1,0 +1,63 @@
+=====================================================================
+ Panel PORTALWIFI (servidor) - para las PC de la oficina
+=====================================================================
+
+QUE ES
+--------
+
+"Panel PORTALWIFI (servidor).exe" abre el panel de administracion de
+PORTALWIFI que corre en el servidor (192.168.1.204), desde cualquier PC
+de la red de la oficina. No instala nada en la PC salvo el certificado
+del servidor, la primera vez.
+
+
+COMO SE USA
+-------------
+
+1. Copiar "Panel PORTALWIFI (servidor).exe" a la PC (por ejemplo, al
+   Escritorio). Es un solo archivo.
+
+2. Doble clic.
+
+3. LA PRIMERA VEZ en cada PC, Windows muestra un aviso de seguridad
+   preguntando si confiar en el certificado "PortalWifi Panel".
+   Responder SI. Es para que el navegador no muestre "La conexion no
+   es privada". Se instala solo para ese usuario de Windows: si otra
+   persona usa la misma PC con otro usuario, a ella tambien le va a
+   preguntar la primera vez.
+
+4. Se abre el panel en una ventana propia. Se entra con el usuario
+   SISTEMAS y su contrasena.
+
+Si la PC no esta en la red de la oficina, o el servidor esta apagado,
+el programa lo dice en vez de abrir una pagina con error.
+
+
+SEGURIDAD
+-----------
+
+El programa trae grabada la huella del certificado verdadero del
+servidor, y solo instala ese. Si alguna vez aparece el aviso "el
+certificado que presenta el servidor NO es el esperado", no hay que
+seguir sin avisarle a Sistemas: o el servidor se reinstalo (y hay que
+actualizar el programa), o otro equipo se esta haciendo pasar por el.
+
+
+SI CAMBIA EL SERVIDOR
+-----------------------
+
+- Si solo cambia la IP: crear junto al .exe un archivo "servidor.txt"
+  con la IP nueva en la primera linea. No hace falta recompilar.
+
+- Si se reinstala el servidor (certificado nuevo): poner en la segunda
+  linea de "servidor.txt" la huella nueva, o actualizar la huella en
+  panel-portalwifi-servidor.ps1 y volver a compilar con compilar.ps1.
+
+
+ARCHIVOS DE ESTA CARPETA
+--------------------------
+
+  Panel PORTALWIFI (servidor).exe   el programa que se copia a las PC
+  panel-portalwifi-servidor.ps1     su codigo fuente
+  compilar.ps1                    lo vuelve a generar (necesita ps2exe)
+  LEEME.txt                       este archivo

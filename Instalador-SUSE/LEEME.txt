@@ -1,0 +1,140 @@
+=======================================================================
+ PORTALWIFI - Instalador para openSUSE Leap (y SUSE Linux Enterprise)
+ Instalacion CON LOS DATOS ACTUALES
+=======================================================================
+
+EN QUE SISTEMA FUNCIONA
+-------------------------
+
+    openSUSE Leap 16.0    SI - probado, sin licencia
+    openSUSE Leap 15.6    SI - probado, sin licencia
+    SUSE Linux Enterprise Server 15
+                          SI - pero el servidor TIENE que estar
+                          registrado (con licencia)
+
+openSUSE Leap es la version libre de SUSE: no necesita licencia ni
+registro. Todo lo que hace falta (Docker, docker compose, Node.js) esta
+en sus repositorios normales, y el instalador lo baja solo.
+
+Solo hace falta que el servidor tenga salida a internet durante la
+instalacion.
+
+QUE ES ESTO
+-------------
+
+Un instalador que deja el servidor Linux funcionando EXACTAMENTE como
+esta hoy la PC de Windows: con los mismos clientes registrados, sus
+telefonos, sus equipos, el historial de conexiones, la auditoria, la
+configuracion y la publicidad.
+
+No es una instalacion de cero. Los clientes no se vuelven a registrar:
+entran al WiFi y el sistema ya los conoce.
+
+
+EN QUE SE DIFERENCIA DEL OTRO INSTALADOR
+------------------------------------------
+
+En la raiz del proyecto hay otra carpeta, "Instalacion". Aquella instala
+el sistema VACIO: base de datos recien creada, cero clientes. Sirve para
+abrir un local nuevo.
+
+Esta instala el sistema CON LOS DATOS. Sirve para mudar el sistema que ya
+esta funcionando desde la PC de Windows al servidor.
+
+Las dos se pueden usar; no se pisan entre si.
+
+
+LOS ARCHIVOS DE ESTA CARPETA
+------------------------------
+
+    Crear-paquete.ps1   Se ejecuta EN LA PC DE WINDOWS. Arma el paquete
+                        que se lleva al servidor, con los datos adentro.
+
+    instalar.sh         Se ejecuta EN EL SERVIDOR. Instala y restaura.
+
+    MANUAL.md           El manual completo: que hace cada paso, que
+                        preguntar, y que hacer cuando algo falla.
+
+    OPERACION-DOCKER.md Para el dia a dia: como encender, apagar y
+                        reiniciar el sistema, ver sus registros, y
+                        comprobar en un minuto que todo funciona.
+
+    GUIA-DE-REPARACION.md
+                        Cuando algo falla: el paso a paso de cada falla
+                        que ya paso en produccion (portal que no aparece,
+                        AP que no se adopta, servidor sin internet,
+                        UniFi restaurado, alertas, volver atras...).
+
+    INSTALAR-PORTALWIFI.desktop
+                        Acceso directo para instalar con doble clic
+                        desde el escritorio de GNOME.
+
+    LEEME.txt           Este archivo.
+
+El desinstalador (desinstalar.sh), su acceso directo y la configuracion
+del router (mikrotik-hex-s.rsc) NO estan duplicados aca: el empaquetador
+los toma de la carpeta "Instalacion". Hay una sola copia de cada uno a
+proposito, para que no terminen en dos versiones distintas y despues
+nadie sepa cual es la buena.
+
+
+COMO SE USA, EN CORTO
+-----------------------
+
+1. EN LA PC DE WINDOWS, con el sistema ENCENDIDO y funcionando:
+
+       Clic derecho sobre "Crear-paquete.ps1"
+       -> "Ejecutar con PowerShell"
+
+   Tiene que estar encendido porque la copia de la base de datos se saca
+   del sistema andando. Si esta apagado, el script se detiene y lo dice.
+
+   Deja la carpeta lista en:
+
+       Escritorio\PORTALWIFI-paquete-con-datos\PORTALWIFI
+
+2. Copiar esa carpeta "PORTALWIFI" a un pendrive.
+
+3. EN EL SERVIDOR, copiarla a /opt y ejecutar:
+
+       cd /opt/PORTALWIFI
+       bash instalar.sh
+
+   Se puede correr como root (entrando con "su -") o con un usuario
+   normal. Con un usuario normal, cuando pida la contrasena de sudo, en
+   openSUSE suele ser la de ROOT, no la del usuario: asi viene de fabrica.
+
+4. Cuando termine, comprobar en el panel que estan los clientes, y
+   borrar el pendrive y la copia que quedo en el servidor:
+
+       rm -rf /opt/PORTALWIFI/datos
+
+   (tiene cedulas y telefonos; los datos ya estan en la base).
+
+El detalle de cada paso esta en el MANUAL.
+
+
+!! EL PAQUETE TIENE DATOS DE CLIENTES REALES !!
+-------------------------------------------------
+
+Lleva cedulas y telefonos de cientos de personas. El mismo cuidado que
+con los ZIP de registros depurados y las copias de seguridad:
+
+    - No se sube a ningun lado: ni correo, ni nube, ni repositorio.
+    - El pendrive no se presta ni se deja sobre un escritorio.
+    - Cuando el servidor quedo funcionando, se borra el pendrive.
+
+Por eso el paquete se arma FUERA de la carpeta del proyecto: para que no
+exista la posibilidad de que termine subido por descuido.
+
+
+AL PANEL SE ENTRA CON LA CONTRASENA DE SIEMPRE
+------------------------------------------------
+
+Como los usuarios vienen adentro de los datos, el panel se sigue
+entrando con el mismo usuario y la misma contrasena que se usan hoy en
+la PC de Windows. La contrasena que pide el instalador durante la
+configuracion NO se aplica.
+
+El instalador lo avisa cuando llega ahi, y ofrece ponerle una contrasena
+nueva si hace falta.

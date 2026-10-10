@@ -1,0 +1,1032 @@
+:root {
+    --verde: #008000;
+    --rojo: #d90000;
+    --texto: #1a1d23;
+    --texto-muted: #6b7280;
+    --borde: #ddd;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display",
+        "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texto);
+
+    background: #f5f5f5;
+}
+
+/* Decoración de fondo: círculos animados */
+body::before,
+body::after {
+    content: "";
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    z-index: 0;
+}
+
+body::before {
+    background: var(--rojo);
+    top: -120px;
+    left: -120px;
+    animation: moveRed 12s ease-in-out infinite;
+}
+
+body::after {
+    background: var(--verde);
+    bottom: -120px;
+    right: -120px;
+    animation: moveGreen 15s ease-in-out infinite;
+}
+
+@keyframes moveRed {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(25px, 20px); }
+}
+
+@keyframes moveGreen {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-25px, -20px); }
+}
+
+.card {
+    width: 100%;
+    max-width: 380px;
+    background: #fff;
+    padding: 40px 32px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    text-align: center;
+    position: relative;
+    z-index: 10;
+    animation: fadeInUp 0.8s ease;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.18);
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.logo {
+    width: 110px;
+    margin-bottom: 12px;
+}
+
+h1 {
+    font-size: 34px;
+    font-weight: 900;
+    margin-bottom: 16px;
+    font-family: "Arial Black", "Arial Rounded MT Bold", "Segoe UI Black", "Century Gothic", sans-serif;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+    -webkit-text-stroke: 0.6px currentColor;
+}
+
+.marca-nombre {
+    color: var(--rojo);
+}
+
+.marca-wifi {
+    color: var(--verde);
+}
+
+.oculto {
+    display: none;
+}
+
+#form-registro,
+#panel-conocido,
+#panel-cooldown,
+#panel-bloqueado {
+    animation: fadeForm 0.3s ease;
+}
+
+.bloqueado-titulo {
+    color: var(--rojo);
+    font-weight: 800;
+    font-size: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    margin: 0 0 12px;
+}
+
+@keyframes fadeForm {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.subtitulo {
+    font-size: 14px;
+    color: var(--texto-muted);
+    margin: 0 0 16px;
+    line-height: 1.4;
+}
+
+.fila-cedula {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+#input-nacionalidad {
+    flex: 0 0 72px;
+    /* La lista siempre es válida (siempre tiene una opción seleccionada) */
+    border: 1px solid var(--verde);
+    background: #f2f2f7;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+        "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    text-align: center;
+    color: var(--texto);
+    -webkit-appearance: none;
+    appearance: none;
+    transition: 0.2s;
+}
+
+#input-cedula,
+#input-telefono,
+#input-nombre-entidad {
+    width: 100%;
+    padding: 15px 16px;
+    margin-bottom: 4px;
+    /* Sin color mientras no esté seleccionado — el rojo/verde solo aparece al enfocar */
+    border: 1px solid transparent;
+    background: #f2f2f7;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 400;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+        "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texto);
+    transition: 0.2s;
+}
+
+#input-nacionalidad::-ms-expand {
+    display: none;
+}
+
+#input-cedula::placeholder,
+#input-telefono::placeholder,
+#input-nombre-entidad::placeholder {
+    color: #9a9aa0;
+    font-weight: 400;
+}
+
+#input-telefono {
+    margin-bottom: 4px;
+    letter-spacing: 0.03em;
+}
+
+.ayuda {
+    font-size: 12px;
+    color: var(--texto-muted);
+    margin: 0 0 15px;
+    text-align: left;
+}
+
+.ayuda-error {
+    color: var(--rojo);
+}
+
+#input-cedula:focus,
+#input-telefono:focus,
+#input-nombre-entidad:focus,
+#input-nacionalidad:focus {
+    background: #ffffff;
+    outline: none;
+}
+
+/* Rojo/verde solo aparece al enfocar (según validez); sin foco, sin color */
+#input-cedula:focus,
+#input-telefono:focus,
+#input-nombre-entidad:focus {
+    border-color: var(--rojo);
+    box-shadow: 0 0 0 1.5px var(--rojo), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+#input-cedula.campo-valido:focus,
+#input-telefono.campo-valido:focus,
+#input-nombre-entidad.campo-valido:focus {
+    border-color: var(--verde);
+    box-shadow: 0 0 0 1.5px var(--verde), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+#input-nacionalidad:focus {
+    box-shadow: 0 0 0 1.5px var(--verde), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+#btn-registrar,
+#btn-reconectar {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    background: var(--verde);
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    cursor: pointer;
+    transition: 0.3s;
+    position: relative;
+    overflow: hidden;
+}
+
+#btn-registrar:hover:not(:disabled),
+#btn-reconectar:hover:not(:disabled) {
+    background: var(--rojo);
+}
+
+#btn-registrar::before,
+#btn-reconectar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    transition: 0.7s;
+}
+
+#btn-registrar:hover:not(:disabled)::before,
+#btn-reconectar:hover:not(:disabled)::before {
+    left: 100%;
+}
+
+#btn-registrar:disabled,
+#btn-reconectar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.mensaje {
+    min-height: 20px;
+    margin: 16px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.mensaje.ok {
+    color: var(--verde);
+}
+
+.mensaje.error {
+    color: var(--rojo);
+}
+
+#cooldown-segundos {
+    font-weight: 700;
+    font-family: "SFMono-Regular", Consolas, monospace;
+}
+
+.footer {
+    margin-top: 20px;
+    color: #666;
+    font-size: 12px;
+}
+
+/* Pantalla de promoción: tapa toda la pantalla (no solo la tarjeta) mientras
+   se muestra, para que se sienta como una pausa publicitaria real. Mismo
+   fondo que el resto del portal (claro + círculos rojo/verde), no negro. */
+.panel-promo {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #f5f5f5;
+    overflow: hidden;
+}
+
+/* .oculto (arriba en este archivo) y .panel-promo tienen la misma
+   especificidad — sin esta regla más específica, "display: flex" de
+   .panel-promo le ganaba a "display: none" de .oculto por venir después en
+   el archivo, y la pantalla de promoción quedaba SIEMPRE visible aunque
+   tuviera la clase "oculto" puesta. */
+.panel-promo.oculto {
+    display: none;
+}
+
+.panel-promo::before,
+.panel-promo::after {
+    content: "";
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    z-index: 0;
+}
+
+.panel-promo::before {
+    background: var(--rojo);
+    top: -120px;
+    left: -120px;
+    animation: moveRed 12s ease-in-out infinite;
+}
+
+.panel-promo::after {
+    background: var(--verde);
+    bottom: -120px;
+    right: -120px;
+    animation: moveGreen 15s ease-in-out infinite;
+}
+
+/* Ocupa el 85% de la pantalla, centrada, y no el 100%: a pantalla completa se
+   sentía como si el teléfono se hubiera quedado tomado por el anuncio. Con el
+   fondo del portal asomando alrededor se lee como una pausa y no como que algo
+   se trabó.
+   
+   Sigue con "cover" —recorta lo que no entra en vez de dejar franjas vacías—
+   porque eso ya estaba decidido: las franjas se sentían como que el anuncio no
+   se adaptaba. Conviene diseñar el archivo pensando en pantalla de celular
+   (vertical, tipo historia). */
+.promo-media {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    width: 85%;
+    height: 85%;
+    object-fit: cover;
+    border-radius: 18px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+}
+
+.promo-conectando {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: max(24px, env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    color: #fff;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------
+   Pedido de nombre
+   --------------------------------------------------------------------
+   Aparece encima del formulario cuando el registro civil no resolvió la
+   cédula. Es a pantalla completa a propósito: el cliente no puede seguir sin
+   completarlo, y dejar el formulario de atrás a la vista invitaría a intentar
+   tocarlo. Va DESPUÉS de .oculto en el archivo para que esa clase gane cuando
+   está escondido (misma especificidad: manda el orden). */
+.modal-nombre {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2rem;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.modal-nombre.oculto {
+    display: none;
+}
+
+.modal-nombre-caja {
+    width: 100%;
+    max-width: 22rem;
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.4rem 1.2rem;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    text-align: center;
+}
+
+.modal-nombre-titulo {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--verde);
+}
+
+.modal-nombre-texto {
+    margin: 0 0 1rem;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: #444;
+}
+
+.modal-nombre-caja input {
+    width: 100%;
+    box-sizing: border-box;
+    text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------
+   Botón "Cerrar" sobre la publicidad
+   ---------------------------------------------------------------
+   Va anclado abajo, encima de la imagen o el video, y arranca
+   bloqueado: se habilita recién cuando termina el tiempo de la
+   promoción. Bloqueado tiene que NOTARSE, si no la persona lo toca,
+   no pasa nada y cree que el portal se colgó. */
+#btn-cerrar-promo {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 52px);
+    width: auto;
+    min-width: 160px;
+    margin: 0;
+}
+
+#btn-cerrar-promo:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Vale para todos los botones del portal, no solo el de la promoción:
+   el de registrarse también arranca deshabilitado hasta que la cédula
+   y el teléfono estén completos, y hasta ahora no se distinguía. */
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* =====================================================================
+   ADAPTACIÓN A TELÉFONOS
+   =====================================================================
+   Va al final a propósito: acá se corrigen cosas definidas más arriba, y
+   entre reglas de la misma especificidad gana la última. Los controles se
+   estilan por ELEMENTO y no por id, que es de donde venía el problema: el
+   archivo daba estilo a #input-cedula, #btn-registrar y compañía uno por uno,
+   así que cada control nuevo nacía sin estilo. Medido en WebKit y Chromium:
+   botones de 19px de alto y campos con letra de 13px.
+
+   Las reglas por id siguen ganando donde existen, así que esto solo alcanza a
+   lo que estaba sin estilo. No pisa nada de lo que ya andaba.
+   ===================================================================== */
+
+html {
+    /* iOS agranda la letra por su cuenta al girar el teléfono, y descuadra
+       todo lo que estaba medido. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    /* 100vh en Safari de iPhone cuenta la barra de direcciones, que aparece y
+       desaparece: la pantalla queda más alta que el espacio real y el
+       contenido se corta. dvh mide lo que de verdad se ve; el 100vh de antes
+       queda como respaldo para navegadores viejos. */
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    /* Antes era overflow:hidden, que recortaba el contenido cuando no entraba
+       —medido: hasta 267px cortados en la pantalla del formulario—. Ahora se
+       recorta solo a lo ancho, donde el desborde es decoración, y a lo alto se
+       permite desplazar. */
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    /* Muescas y barras de gestos: sin esto, en los iPhone con notch el
+       contenido queda debajo de la barra inferior. */
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+
+    /* Gris del sistema al tocar: se reemplaza por los estados propios. */
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Los círculos de fondo medían 300px fijos y asomaban 120px fuera de la
+   pantalla: eso es lo que obligaba a arrastrar de costado en TODOS los
+   teléfonos. Ahora se miden contra la pantalla, así que acompañan el tamaño
+   en vez de desbordarlo. */
+body::before,
+body::after {
+    width: min(300px, 55vw);
+    height: min(300px, 55vw);
+}
+
+body::before {
+    top: min(-120px, -20vw);
+    left: min(-120px, -20vw);
+}
+
+body::after {
+    bottom: min(-120px, -20vw);
+    right: min(-120px, -20vw);
+}
+
+.card {
+    /* En pantallas de 360px, 32px de margen a cada lado dejaban la tarjeta muy
+       angosta. El relleno acompaña el ancho disponible. */
+    padding: clamp(24px, 7vw, 40px) clamp(20px, 6vw, 32px);
+}
+
+/* ---------------------------------------------------------------------
+   Controles: un solo criterio para todos
+   ---------------------------------------------------------------------
+   44px es el mínimo que Apple recomienda para tocar con el dedo; se usa 48
+   para dar margen. Y 16px de letra en los campos NO es estético: por debajo
+   de ese tamaño, Safari de iPhone hace zoom solo al tocar el campo y deja la
+   pantalla corrida, con el teclado tapando el botón.
+   --------------------------------------------------------------------- */
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+    font-size: 16px;
+}
+
+.card button,
+.modal-nombre-caja button,
+.panel-promo button {
+    min-height: 48px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 12px;
+    background: var(--verde);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.card input,
+.card select,
+.modal-nombre-caja input {
+    min-height: 48px;
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.modal-nombre-caja input {
+    padding: 12px 14px;
+    border: 2px solid var(--borde);
+    border-radius: 12px;
+    margin-bottom: 4px;
+}
+
+.modal-nombre-caja input:focus {
+    outline: none;
+    border-color: var(--verde);
+}
+
+/* El foco tiene que verse para quien navega con teclado, pero sin aparecer al
+   tocar con el dedo. */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid var(--verde);
+    outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------
+   Pantallas chicas y pantallas bajas
+   --------------------------------------------------------------------- */
+
+/* Teléfonos angostos: 360px de ancho es lo más común en los Android de gama
+   baja, y el iPhone 13 mini mide lo mismo. */
+@media (max-width: 380px) {
+    .card {
+        border-radius: 16px;
+    }
+
+    .fila-cedula {
+        gap: 6px;
+    }
+
+    .subtitulo {
+        font-size: 13px;
+    }
+}
+
+/* Con el teclado abierto la pantalla se vuelve muy baja. Se recorta el aire
+   para que el botón siga a la vista y no haya que desplazar a ciegas. */
+@media (max-height: 600px) {
+    .card {
+        padding-top: 20px;
+        padding-bottom: 20px;
+    }
+
+    /* El `width: auto` es imprescindible, no decorativo. La regla general fija
+       `width: 110px`; si acá sólo se limita el alto, el navegador respeta los
+       dos y dibuja el logo 110x56 — aplastado, porque el original es más alto
+       que ancho (445x559). Con el ancho en automático el alto manda y la
+       proporción se mantiene. */
+    .logo {
+        max-height: 56px;
+        width: auto;
+    }
+}
+
+/* Quien pidió menos movimiento en los ajustes del teléfono no debería ver los
+   círculos girando ni las entradas animadas. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* El efecto de levantar la tarjeta al pasar el mouse no tiene sentido en un
+   teléfono, donde "hover" se queda pegado después de tocar. */
+@media (hover: none) {
+    .card:hover {
+        transform: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    }
+}
+
+/* Los círculos de fondo van FIJOS, no absolutos.
+   Siendo absolutos formaban parte del tamaño del documento: el de abajo a la
+   derecha asomaba 120px por fuera y eso, medido en los dos motores, obligaba a
+   arrastrar de costado en todas las pantallas y en todos los teléfonos. Fijos
+   quedan pegados a la ventana y no agrandan nada. */
+body::before,
+body::after {
+    position: fixed;
+}
+
+/* El recorte tiene que estar también en html: con overflow-x solo en body, el
+   documento seguía siendo más ancho que la pantalla. */
+html {
+    overflow-x: hidden;
+}
+
+/* El titular de "conectado" tenía clase pero ninguna regla: se veía igual que
+   un texto de ayuda, en gris apagado. Es la confirmación de que el registro
+   funcionó —lo más importante de esa pantalla— y tiene que leerse como tal. */
+.conectado-titulo {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--verde);
+    margin-bottom: 6px;
+}
+
+/* Los botones dentro de la tarjeta ocupan el ancho, como "Conectarme".
+   "Cerrar" quedaba como una pastilla angosta en el medio: la misma acción
+   principal con dos formas distintas según la pantalla. El de la publicidad
+   queda afuera porque flota sobre la imagen y ahí sí conviene angosto. */
+.card button {
+    width: 100%;
+}
+
+/* ===========================================================================
+   Afinado tipográfico y movimiento
+   ===========================================================================
+   El fondo, el logo y el orden de los campos quedan como estaban. Lo que
+   cambia es cómo se lee y cómo se mueve.
+
+   NO se trae una fuente de internet: el portal se ve ANTES de tener acceso, así
+   que una de Google no cargaría nunca. Servirla desde este mismo servidor sí se
+   puede, pero serían decenas de kB en un local con señal de -75 a -93 dBm y
+   reintentos de WiFi de hasta 135%: ahí cada kB se paga caro. Se afina la que
+   ya trae el teléfono, que en iOS y Android es muy buena. */
+
+:root {
+    /* Sale rápido y frena suave. Es la misma curva que usa el panel, para que
+       las dos partes del sistema se muevan igual. */
+    --curva-portal: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-corta: 160ms;
+    --dur-media: 240ms;
+}
+
+body {
+    /* Suaviza el trazo en pantallas densas: sin esto la fuente del sistema se
+       ve más gruesa de lo que es. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Los campos de números llevan cifras de ancho fijo. Es un detalle chico con
+   mucho efecto: mientras se escribe la cédula o el teléfono, los dígitos dejan
+   de bailar de un lado a otro en cada tecla. */
+#input-cedula,
+#input-telefono,
+.doc-boton,
+#doc-valor {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+#input-cedula,
+#input-telefono {
+    letter-spacing: 0.01em;
+}
+
+/* Los textos de ayuda: un poco más chicos de peso y con más aire entre líneas,
+   para que acompañen sin competir con el campo. El TAMAÑO no se toca. */
+.ayuda {
+    font-weight: 450;
+    line-height: 1.45;
+    letter-spacing: 0.005em;
+}
+
+/* ---------------------------------------------------------------------------
+   Selector de tipo de documento
+   --------------------------------------------------------------------------- */
+
+/* El nativo queda de respaldo: si el JavaScript no llega a armar el propio,
+   éste sigue a la vista y el formulario funciona igual. */
+#input-nacionalidad.sin-js {
+    display: none;
+}
+
+.selector-doc {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+/* Va con .card delante porque más arriba hay un ".card button" que pinta de
+   verde TODOS los botones de la tarjeta —es el de "Conectarme"—. Sin ganarle en
+   especificidad, este salía verde y con otro alto que el campo de al lado. */
+.card .doc-boton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 72px;
+    /* El mismo alto y radio que el campo de la cédula: los dos comparten fila y
+       cualquier diferencia se nota. */
+    min-height: 54px;
+    padding: 15px 12px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: #f2f2f7;
+    color: var(--texto);
+    font-size: 17px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        border-color var(--dur-corta) ease,
+        background-color var(--dur-corta) ease,
+        transform var(--dur-corta) var(--curva-portal);
+}
+
+.card .doc-boton:active {
+    transform: scale(0.97);
+}
+
+.card .doc-boton[aria-expanded="true"] {
+    border-color: var(--verde);
+    background: #fff;
+}
+
+/* La flecha gira al abrir: dice que eso se despliega, sin necesidad de texto. */
+.doc-flecha {
+    width: 0;
+    height: 0;
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+    border-top: 5px solid currentColor;
+    opacity: 0.5;
+    transition: transform var(--dur-media) var(--curva-portal), opacity var(--dur-corta) ease;
+}
+
+.card .doc-boton[aria-expanded="true"] .doc-flecha {
+    transform: rotate(180deg);
+    opacity: 1;
+}
+
+.doc-lista {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+    width: 72px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+    transform-origin: top center;
+    animation: docAbrir var(--dur-media) var(--curva-portal);
+}
+
+/* Baja desplegándose desde arriba, no aparece de golpe: el movimiento es lo que
+   explica de dónde salió la lista. */
+@keyframes docAbrir {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scaleY(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+    }
+}
+
+.doc-opcion {
+    padding: 11px 0;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--texto);
+    cursor: pointer;
+    transition: background-color var(--dur-corta) ease, color var(--dur-corta) ease;
+}
+
+.doc-opcion:hover {
+    background: #f2f2f7;
+}
+
+.doc-opcion.activa {
+    background: var(--verde);
+    color: #fff;
+    font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+   El campo de nombre, cuando aparece
+   ---------------------------------------------------------------------------
+   Se despliega en vez de aparecer de golpe. Aparecer de golpe empuja el
+   teléfono y el botón hacia abajo sin aviso, y quien estaba por tocar
+   "Conectarme" termina tocando otra cosa. */
+#fila-nombre-entidad {
+    animation: campoAparece var(--dur-media) var(--curva-portal);
+}
+
+@keyframes campoAparece {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Quien pidió menos movimiento no recibe ninguno. */
+@media (prefers-reduced-motion: reduce) {
+    .doc-lista,
+    #fila-nombre-entidad {
+        animation: none;
+    }
+    .card .doc-boton,
+    .doc-flecha,
+    .doc-opcion {
+        transition: none;
+    }
+    .card .doc-boton:active {
+        transform: none;
+    }
+}
+
+
+/* ---------------------------------------------------------------
+   Aviso y política de privacidad (1.26.0)
+   ---------------------------------------------------------------
+   El aviso va al pie, chico y en gris muy claro: discreto a
+   propósito, para que no compita con el formulario. La política se
+   abre con :target (el enlace #privacidad), sin depender del
+   JavaScript. Queda por encima de la tarjeta y por debajo de la
+   publicidad. */
+.legal {
+    margin-top: 10px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #c2c2c2;
+}
+
+.legal a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.modal-legal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2rem;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.modal-legal:target {
+    display: flex;
+}
+
+.modal-legal-caja {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 30rem;
+    max-height: calc(100vh - 2.4rem);
+    max-height: calc(100dvh - 2.4rem);
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    animation: fadeInUp 0.25s ease;
+}
+
+.modal-legal-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 10px 12px 18px;
+    border-bottom: 1px solid #eee;
+}
+
+.modal-legal-titulo {
+    flex: 1;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--verde);
+    text-align: left;
+}
+
+/* La X: 44px de área para tocar con el dedo, aunque el dibujo sea chico. */
+.modal-legal-cerrar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 28px;
+    line-height: 1;
+    color: #666;
+    text-decoration: none;
+}
+
+.modal-legal-cerrar:hover,
+.modal-legal-cerrar:focus-visible {
+    background: #f2f2f2;
+    color: var(--texto);
+}
+
+/* Sólo el texto se desplaza: el título y la X quedan siempre a la vista
+   (el body del portal no se desplaza, tiene overflow hidden). */
+.modal-legal-texto {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 18px 20px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #444;
+}
+
+.modal-legal-texto h2 {
+    margin: 16px 0 4px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--texto);
+}
+
+.modal-legal-texto p + p {
+    margin-top: 6px;
+}
+
+.modal-legal-texto ul {
+    margin: 4px 0 6px 18px;
+}
+
+.modal-legal-texto li + li {
+    margin-top: 2px;
+}
+
+.modal-legal-empresa {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f7f7f7;
+    color: var(--texto-muted);
+    font-size: 12px;
+}

@@ -1,0 +1,20 @@
+# Finales de línea
+#
+# Esta PC trabaja en Windows con core.autocrlf=true, así que git convierte los
+# archivos de texto a CRLF al sacarlos del repositorio. Para los archivos que
+# después ejecuta Linux eso los rompe, y de una forma que no se entiende sola:
+# el shebang queda como "#!/bin/sh\r", el kernel busca un intérprete llamado
+# "/bin/sh\r" que no existe, y el error que sale es
+#
+#     exec ./docker-entrypoint.sh: no such file or directory
+#
+# apuntando al script, que sí existe. Pasó de verdad con el contenedor del
+# backend y habría pasado igual con el instalador del servidor SUSE.
+#
+# Los .desktop de GNOME tienen el mismo problema: el "\r" al final de la línea
+# Exec= se vuelve parte del nombre del comando y el doble clic no hace nada.
+
+*.sh       text eol=lf
+*.desktop  text eol=lf
+Dockerfile text eol=lf
+*.conf     text eol=lf

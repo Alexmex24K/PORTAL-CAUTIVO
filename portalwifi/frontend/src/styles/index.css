@@ -1,0 +1,7744 @@
+:root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1a1d23;
+    --text-muted: #6b7280;
+    --border: #e2e4e9;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --warning: #d97706;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+    /* Colores de marca (fijos, no cambian con el tema) — antes se repetían
+       sueltos en varios selectores (.admin-actions, .app-shell, .modal-card)
+       y cualquier componente nuevo que usara .portal-btn fuera de esos
+       contenedores se quedaba sin color de fondo. Ahora quedan disponibles
+       en todos lados desde un solo lugar. */
+    --portal-verde: #008000;
+    --portal-rojo: #d90000;
+
+    /* Marca de cliente exclusivo. Es un tinte translúcido y no un amarillo
+       pleno: así se apoya sobre el fondo de cada tema y el texto sigue siendo
+       el del tema (con un amarillo sólido había que forzar letras oscuras, que
+       en modo oscuro quedaban fuera de lugar). La línea de acento es la que
+       hace que se reconozca de un vistazo. */
+    --exclusivo-fondo: rgba(255, 199, 44, 0.16);
+    --exclusivo-linea: #d9a520;
+}
+
+:root[data-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --text: #e7e9ee;
+    --text-muted: #9aa1ac;
+    --border: #2a2e37;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --danger: #f87171;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --exclusivo-fondo: rgba(255, 226, 122, 0.10);
+    --exclusivo-linea: #ffe27a;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #0f1115;
+        --surface: #171a21;
+        --text: #e7e9ee;
+        --text-muted: #9aa1ac;
+        --border: #2a2e37;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --danger: #f87171;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+        --exclusivo-fondo: rgba(255, 226, 122, 0.10);
+        --exclusivo-linea: #ffe27a;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background-color 0.2s, color 0.2s;
+}
+
+button {
+    font-family: inherit;
+}
+
+input {
+    font-family: inherit;
+}
+
+.full-screen-center {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+}
+
+/* ---- Login ----
+   Mismos colores de marca que el portal cautivo (círculos rojo/verde de
+   fondo, título con el mismo tratamiento tipográfico, botón verde que pasa
+   a rojo al pasar el mouse) — antes esta pantalla era una tarjeta genérica
+   sin ninguno de esos acentos. */
+.login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+}
+
+.login-screen::before,
+.login-screen::after {
+    content: "";
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.22;
+    z-index: 0;
+}
+
+.login-screen::before {
+    background: var(--portal-rojo, #d90000);
+    top: -110px;
+    left: -110px;
+}
+
+.login-screen::after {
+    background: var(--portal-verde, #008000);
+    bottom: -110px;
+    right: -110px;
+}
+
+.theme-toggle-floating {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 360px;
+    padding: 36px 32px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+}
+
+.login-logo {
+    width: 72px;
+    margin-bottom: 4px;
+}
+
+.login-card h1 {
+    font-size: 28px;
+    font-weight: 900;
+    margin: 0 0 8px;
+    text-align: center;
+    font-family: "Arial Black", "Segoe UI Black", "Century Gothic", sans-serif;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+}
+
+.login-card .btn-primary {
+    width: 100%;
+    background: var(--portal-verde, #008000);
+}
+
+.login-card .btn-primary:hover:not(:disabled) {
+    background: var(--portal-rojo, #d90000);
+}
+
+.login-card label {
+    width: 100%;
+}
+
+/* Identidad de marca compartida con el resto del panel y el portal cautivo:
+   "Portal" en rojo, "Wifi" en verde — antes solo se usaba en el JSX del
+   Sidebar pero nunca se había definido el color en este stylesheet. */
+.marca-nombre {
+    color: var(--portal-rojo, #d90000);
+}
+
+.marca-wifi {
+    color: var(--portal-verde, #008000);
+}
+
+.login-card label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* Mismos bordes que el portal cautivo: radio de 14px, borde invisible en
+   reposo, y un anillo de color al enfocar en vez de solo cambiar el borde. */
+.login-card input {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    transition: 0.2s;
+}
+
+.login-card input:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--portal-verde, #008000);
+    box-shadow: 0 0 0 1.5px var(--portal-verde, #008000), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.error-text {
+    color: var(--danger);
+    font-size: 13px;
+    margin: 0;
+}
+
+/* ---- Layout general ---- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+}
+
+.card h2 {
+    font-size: 15px;
+    margin: 0 0 14px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.app-header h1 {
+    font-size: 17px;
+    margin: 0;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-name {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1;
+}
+
+/* Cada indicador (Red / Panel) va agrupado con su etiqueta en una misma
+   "pastilla" — así quedan del mismo alto que los botones de al lado en vez
+   de flotar sueltos sin relación visual entre el ícono y lo que significa. */
+.header-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    line-height: 1;
+}
+
+.header-estado-etiqueta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: 1;
+}
+
+.ws-indicator {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.ws-online {
+    background: var(--success);
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.2);
+}
+
+.ws-offline {
+    background: var(--danger);
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2);
+}
+
+.wifi-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    line-height: 0;
+}
+
+.wifi-indicator svg {
+    display: block;
+}
+
+.wifi-rojo {
+    color: var(--danger);
+}
+
+.wifi-amarillo {
+    color: var(--warning);
+}
+
+.wifi-verde {
+    color: var(--success);
+}
+
+.icon-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Los <button> no heredan el color del tema: usan el del navegador. Sin
+       esto, los íconos SVG (que se dibujan con currentColor) quedaban negros
+       también en modo oscuro. El de tema no lo delataba porque es un emoji. */
+    color: var(--text);
+    transition: 0.15s;
+}
+
+.icon-btn:hover {
+    border-color: var(--portal-verde);
+    color: var(--portal-verde);
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.btn-secondary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.admin-actions {
+    flex: 1 1 360px;
+}
+
+/* Mismo lenguaje visual que el portal cautivo (captive-portal/style.css):
+   botón verde, redondeado, con el brillo que se desliza al pasar el mouse,
+   y rojo al hacer hover — para que el admin sienta la misma marca. */
+.portal-btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    background: var(--portal-verde);
+    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: background-color 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.portal-btn:hover:not(:disabled) {
+    background: var(--portal-rojo);
+}
+
+.portal-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    transition: 0.7s;
+}
+
+.portal-btn:hover:not(:disabled)::before {
+    left: 100%;
+}
+
+.portal-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Botón destructivo: arranca en rojo (a la inversa del resto) para que se lea
+   como peligroso a simple vista. Es temporal, solo para pruebas. */
+.portal-btn-peligro {
+    background: var(--portal-rojo);
+}
+
+.portal-btn-peligro:hover:not(:disabled) {
+    background: #a00000;
+}
+
+/* =====================================================================
+   Layout con barra lateral (estilo Ajustes de macOS: barra tenue a la
+   izquierda con secciones agrupadas, contenido a la derecha), con los
+   colores de la marca.
+   ===================================================================== */
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+    --portal-verde: #008000;
+    --portal-rojo: #d90000;
+}
+
+.app-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.sidebar-marca {
+    font-size: 21px;
+    font-weight: 900;
+    font-family: "Arial Black", "Segoe UI Black", "Century Gothic", sans-serif;
+    padding: 4px 10px 0;
+    letter-spacing: 0.01em;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.sidebar-seccion {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebar-seccion-titulo {
+    margin: 0 0 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.sidebar-item:hover {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.sidebar-item.activo {
+    background: var(--portal-verde);
+    color: #fff;
+    font-weight: 600;
+}
+
+.sidebar-icono {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+}
+
+.sidebar-etiqueta {
+    flex: 1;
+    min-width: 0;
+}
+
+.sidebar-conteo {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.sidebar-item.activo .sidebar-conteo {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+.contenido {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1400px;
+    width: 100%;
+}
+
+/* ---- Paneles de contenido ---- */
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.panel-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+
+.panel-header h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.panel-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+
+.buscador {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    min-width: 260px;
+}
+
+.historial-header-derecha {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.buscador:focus {
+    outline: none;
+    border-color: var(--portal-verde);
+    box-shadow: 0 0 0 1.5px var(--portal-verde);
+}
+
+.celda-principal {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.celda-secundaria {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.chip {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.chip-exclusivo {
+    background: rgba(0, 128, 0, 0.1);
+    border-color: rgba(0, 128, 0, 0.4);
+    color: var(--portal-verde);
+}
+
+.chip-peligro {
+    background: rgba(217, 0, 0, 0.1);
+    border-color: rgba(217, 0, 0, 0.4);
+    color: var(--portal-rojo);
+}
+
+.chip-admin {
+    background: rgba(0, 128, 0, 0.08);
+    border-color: rgba(0, 128, 0, 0.3);
+}
+
+/* "Ya tiene efecto ahora" es .chip-exclusivo (verde); esto es "lo va a tener
+   recién en la próxima conexión" — un color distinto para que no se confundan
+   a simple vista. Va SIEMPRE junto al chip normal, nunca en su lugar. */
+.chip-pendiente {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+    color: var(--warning);
+}
+
+.chip-quitar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.chip-quitar:hover {
+    opacity: 1;
+}
+
+/* Los botones de acción van al final de cada fila, y se quedan ahí.
+   ---------------------------------------------------------------------
+   Medido el 13-09-2026 en "Clientes Registrados": con el panel a 1280px de
+   ancho la tabla pedía 1308px y sólo había 984, así que la columna entera
+   quedaba 324px fuera del área visible. Había que arrastrar la tabla a mano
+   para poder bloquear a alguien, y los botones se veían cortados contra el
+   borde — parecía un error de dibujo y era falta de lugar.
+
+   Con position: sticky la columna queda anclada al borde derecho: la tabla
+   sigue desplazándose por debajo, pero las acciones no se van nunca. El fondo
+   es opaco porque el contenido pasa por detrás; hereda el de la fila para que
+   las filas marcadas y el resaltado al pasar el mouse sigan viéndose enteros. */
+.col-acciones {
+    text-align: right;
+    white-space: nowrap;
+    position: sticky;
+    right: 0;
+    background: var(--surface);
+}
+
+/* La línea separa la columna anclada de lo que se desliza por detrás, y sólo
+   aparece cuando hay algo corrido: si la tabla entra completa, no hay nada que
+   separar. */
+.table-wrap.tabla-corrida .col-acciones {
+    box-shadow: inset 1px 0 0 var(--border);
+}
+
+tbody tr:hover .col-acciones {
+    background: color-mix(in srgb, var(--text) 4%, var(--surface));
+}
+
+/* El tinte de la fila marcada es semitransparente (alpha 0.16). Puesto solo,
+   la columna anclada dejaría ver el contenido deslizándose por detrás, así que
+   va en dos capas: el tinte arriba y el fondo opaco del panel abajo. */
+.fila-exclusiva .col-acciones {
+    background:
+        linear-gradient(var(--exclusivo-fondo), var(--exclusivo-fondo)),
+        var(--surface);
+}
+
+.fila-exclusiva:hover .col-acciones {
+    background:
+        linear-gradient(var(--exclusivo-fondo), var(--exclusivo-fondo)),
+        color-mix(in srgb, var(--text) 4%, var(--surface));
+}
+
+thead .col-acciones {
+    background: var(--surface);
+}
+
+.acciones-fila {
+    display: inline-flex;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+/* Columnas de cantidad (velocidad, minutos): el número pegado al borde
+   derecho y el encabezado alineado con él, para poder compararlos hacia abajo
+   sin que cada cifra empiece en otro lado. Los encabezados pueden partirse en
+   dos líneas: "Ancho de banda" en una sola obligaba a 127px de columna para un
+   dato que ocupa 70. */
+.col-cantidad {
+    text-align: right;
+    /* Lugar para que el encabezado se parta en dos renglones y no en tres:
+       "Ancho / de / banda" era ilegible. */
+    min-width: 94px;
+}
+
+.col-cantidad .th-ordenable {
+    text-align: right;
+    white-space: normal;
+}
+
+th.col-cantidad {
+    white-space: normal;
+}
+
+/* El valor corriente, sin pastilla: el que tienen casi todos. La pastilla
+   queda reservada para lo que se sale de lo normal. */
+.celda-valor {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* TECHOS DE LAS COLUMNAS DE TEXTO
+   ---------------------------------------------------------------------
+   Sin techo, el nombre completo de una persona y el nombre del equipo con su
+   dirección estiran la tabla hasta empujar las últimas columnas fuera de la
+   pantalla. Con techo, el nombre sigue en un segundo renglón y el equipo se
+   corta con puntos suspensivos —la lista entera se ve al desplegarla—, que es
+   preferible a tener que arrastrar la tabla para ver el tiempo de sesión. */
+.col-cliente {
+    max-width: 250px;
+}
+
+td.col-cliente .celda-principal {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.col-equipo {
+    max-width: 180px;
+}
+
+/* "Última conexión" es el encabezado más largo de su columna: el dato ("Hoy,
+   6:37 p. m.") ocupa bastante menos. Se le deja partirse en dos renglones,
+   igual que los de las columnas de cantidad. */
+th.col-fecha {
+    white-space: normal;
+}
+
+.col-fecha .th-ordenable {
+    white-space: normal;
+}
+
+/* Equipo: nombre arriba, dirección abajo. Con varios, los demás se despliegan
+   debajo en el mismo formato y la fila crece. */
+.celda-equipo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.equipo-linea + .equipo-linea {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+}
+
+/* Cuando no se sabe el nombre, la dirección va sola y en el renglón de
+   arriba: es el único dato que hay, así que se lee como el principal y no
+   como una aclaración de algo que no está. */
+.equipo-mac-sola {
+    font-size: 13px;
+}
+
+/* El nombre puede ser largo; la dirección nunca, y es la que no se puede
+   cortar. Así que el que cede es el nombre. */
+.celda-equipo .celda-principal {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Desplegable de equipos. Se ve igual que el de teléfonos —caja discreta con
+   su flecha— pero por dentro es propio: uno nativo no admite dos renglones por
+   opción. Ver SelectorEquipos.tsx. */
+.selector-equipos {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    padding: 0.2rem 0.35rem;
+    border: 1px solid var(--borde, rgba(127, 127, 127, 0.35));
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.selector-equipos:hover,
+.selector-equipos[aria-expanded="true"] {
+    border-color: var(--portal-verde);
+}
+
+.selector-equipos-valor {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+}
+
+/* La flecha no se achica cuando el nombre es largo. */
+.selector-equipos-flecha {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+/* Va con position: fixed —lo posiciona el componente— para escapar del
+   contenedor con overflow de la tabla, que si no lo recortaría. */
+.selector-equipos-panel {
+    position: fixed;
+    z-index: 60;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+}
+
+.selector-equipos-opcion {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.selector-equipos-opcion:hover,
+.selector-equipos-opcion:focus-visible {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.selector-equipos-opcion.elegida {
+    background: color-mix(in srgb, var(--portal-verde) 12%, transparent);
+}
+
+/* ---- Campanita de notificaciones de la barra superior ---- */
+.campana {
+    position: relative;
+    display: inline-flex;
+}
+
+.campana-boton {
+    position: relative;
+}
+
+.campana-conteo {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--portal-rojo);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+}
+
+.campana-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 340px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    z-index: 40;
+    text-align: left;
+}
+
+.campana-titulo {
+    margin: 4px 8px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.campana-vacio {
+    margin: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.campana-item {
+    padding: 10px;
+    border-radius: 9px;
+    background: var(--bg);
+    margin-bottom: 6px;
+}
+
+.campana-item-titulo {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.campana-item-mensaje {
+    margin: 0 0 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    white-space: normal;
+    word-break: break-word;
+}
+
+.campana-item-fecha {
+    margin: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+/* Con solo avisos normales el número no va en rojo: el rojo queda para cuando
+   hay algo grave, así se distingue de un vistazo sin abrir la campanita. */
+.campana-conteo {
+    background: var(--accent);
+}
+
+.campana-conteo-grave {
+    background: var(--portal-rojo);
+}
+
+/* Alerta grave: borde y etiqueta en rojo, siempre arriba (las ordena el
+   backend). */
+.campana-item-grave {
+    border-left: 3px solid var(--portal-rojo);
+    background: color-mix(in srgb, var(--portal-rojo) 7%, var(--bg));
+}
+
+.campana-item-etiqueta {
+    margin: 0 0 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--portal-rojo);
+}
+
+.campana-item-acciones {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.campana-item-nota {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.campana-solucionada {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.campana-error {
+    margin: 0 8px 8px;
+    font-size: 12px;
+    color: var(--danger);
+}
+
+.campana-pie {
+    margin: 4px 8px 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+/* Ventana del histórico antiguo: más ancha que las de confirmación. */
+.modal-ancho {
+    max-width: 820px;
+}
+
+.historico-tabla {
+    max-height: 45vh;
+    overflow-y: auto;
+    margin-bottom: 18px;
+}
+
+/* Menú desplegable de descargas (ver MenuDescarga). Se alinea a la derecha
+   porque el botón vive en el borde derecho de las cabeceras. */
+.dropdown {
+    position: relative;
+}
+
+.dropdown-caret {
+    font-size: 11px;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 160px;
+    z-index: 30;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+}
+
+.dropdown-menu button {
+    padding: 10px 14px;
+    border: none;
+    background: none;
+    color: var(--text);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dropdown-menu button:hover {
+    background: var(--bg);
+    color: var(--portal-verde);
+}
+
+/* Variante que se dibuja en el <body> (portal): posición fija respecto de la
+   ventana, para que ningún contenedor con overflow la recorte. El top/right
+   los calcula el componente a partir del botón. */
+.dropdown-menu-flotante {
+    position: fixed;
+    z-index: 200;
+}
+
+.btn-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.15s;
+    white-space: nowrap;
+}
+
+.btn-mini:hover:not(:disabled) {
+    border-color: var(--portal-verde);
+    color: var(--portal-verde);
+}
+
+.btn-mini-peligro:hover:not(:disabled) {
+    border-color: var(--portal-rojo);
+    color: var(--portal-rojo);
+}
+
+/* Botón de acción de las tablas: cuadrado, solo el símbolo. El nombre de la
+   función lo muestra el tooltip nativo del navegador (ver BotonAccion). */
+.btn-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.btn-icono:hover:not(:disabled) {
+    border-color: var(--portal-verde);
+    color: var(--portal-verde);
+}
+
+.btn-icono-peligro:hover:not(:disabled) {
+    border-color: var(--portal-rojo);
+    color: var(--portal-rojo);
+}
+
+.btn-icono:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.btn-mini:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---- Ventana de logs ---- */
+.modal-ancho {
+    max-width: 1100px;
+}
+
+.logs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.logs-header h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 19px;
+}
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    background: var(--bg);
+    border-radius: 9px;
+    margin-bottom: 14px;
+}
+
+.tab {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.tab.activo {
+    background: var(--surface);
+    color: var(--portal-verde);
+    font-weight: 600;
+    box-shadow: var(--shadow);
+}
+
+.logs-filtros {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.logs-filtros label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.logs-filtros input {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+}
+
+.logs-conteo {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: 4px;
+}
+
+.logs-descargas {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.logs-tabla {
+    max-height: 55vh;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* Logs como página (dentro de .panel, que no trae padding propio) en vez de
+   ventana emergente (que sí lo traía por .modal-card). */
+.logs-cuerpo {
+    padding: 20px;
+}
+
+.prompt-campos {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 18px 0 24px;
+}
+
+.prompt-campos label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.prompt-campos input {
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    transition: 0.2s;
+}
+
+.prompt-campos input:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--portal-verde, #008000);
+    box-shadow: 0 0 0 1.5px var(--portal-verde, #008000), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Desplegable para elegir sobre qué equipo se aplica la acción. Misma caja que
+   los campos numéricos: en el diálogo son hermanos y tienen que verse igual. */
+.prompt-selector {
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    transition: 0.2s;
+}
+
+.prompt-selector:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--portal-verde, #008000);
+    box-shadow: 0 0 0 1.5px var(--portal-verde, #008000), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Campo de contraseña en PasswordConfirmDialog — mismo criterio. */
+.modal-password-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 14px 0 6px;
+}
+
+.modal-password-campo input {
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 400;
+    transition: 0.2s;
+}
+
+.modal-password-campo input:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--portal-rojo, #d90000);
+    box-shadow: 0 0 0 1.5px var(--portal-rojo, #d90000), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.prompt-ayuda {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+/* Notificación flotante del resultado de una acción — aparece centrada
+   arriba de la pantalla, se mantiene 10s y se retira sola con una
+   animación. Verde/rojo son los mismos colores de marca que el resto del
+   panel y el portal. */
+.toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    max-width: 380px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    border-left: 4px solid var(--portal-verde, #008000);
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+    animation: toastEntrar 0.25s ease;
+}
+
+.toast-error {
+    border-left-color: var(--portal-rojo, #d90000);
+}
+
+.toast-saliendo {
+    animation: toastSalir 0.3s ease forwards;
+}
+
+@keyframes toastEntrar {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+@keyframes toastSalir {
+    from {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-12px);
+    }
+}
+
+@media (max-width: 900px) {
+    .app-shell {
+        flex-direction: column;
+    }
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+    }
+    .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
+
+/* Aviso de servicio externo caído (API de cédulas) */
+.alerta-banner {
+    grid-column: span 3;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(217, 0, 0, 0.08);
+    border: 1px solid rgba(217, 0, 0, 0.35);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.alerta-banner strong {
+    color: #d90000;
+}
+
+/* ---- Ventana de confirmación ---- */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+    animation: modalFade 0.2s ease;
+}
+
+@keyframes modalFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal-card {
+    --portal-verde: #008000;
+    --portal-rojo: #d90000;
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 32px 28px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    animation: modalUp 0.25s ease;
+}
+
+@keyframes modalUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-card h3 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 900;
+    font-family: "Arial Black", "Segoe UI Black", "Century Gothic", sans-serif;
+    color: var(--portal-rojo);
+}
+
+.modal-subtitulo {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.modal-descripcion {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+.modal-cambios {
+    list-style: none;
+    margin: 16px 0 24px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modal-cambios li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+.modal-cambio-label {
+    color: var(--text-muted);
+}
+
+.modal-cambio-valores {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.modal-antes {
+    color: var(--text-muted);
+    text-decoration: line-through;
+}
+
+.modal-flecha {
+    color: var(--text-muted);
+}
+
+.modal-despues {
+    color: var(--portal-verde);
+}
+
+.modal-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    padding: 24px;
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+.stats-grid {
+    grid-column: span 3;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+/* Configuración y Acciones lado a lado. */
+.configuracion-columnas {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.settings-card {
+    flex: 1 1 360px;
+}
+
+/* Título de cada grupo (Red WiFi, Sesión de invitados...) — sin cajas con
+   borde propio: una lista de filas agrupadas por un título tenue. */
+.settings-seccion-titulo {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin: 28px 0 4px;
+}
+
+.settings-seccion-titulo:first-child {
+    margin-top: 0;
+}
+
+/* Fila de ajuste: etiqueta + ayuda a la izquierda, control a la derecha.
+   Mismo patrón para Configuración y Acciones. */
+.fila-ajuste {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.fila-ajuste:last-of-type {
+    border-bottom: none;
+}
+
+.fila-ajuste-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.fila-ajuste-titulo {
+    margin: 0 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.fila-ajuste-titulo-riesgo {
+    color: var(--portal-rojo, #d90000);
+}
+
+.fila-ajuste-ayuda {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.fila-ajuste-control {
+    flex-shrink: 0;
+}
+
+.input-ajuste {
+    width: 100px;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    text-align: center;
+    transition: 0.2s;
+}
+
+.input-ajuste:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--portal-verde, #008000);
+    box-shadow: 0 0 0 1.5px var(--portal-verde, #008000), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* El nombre de la red es texto, no un número corto, y necesita más ancho. */
+.input-ajuste[type="text"] {
+    width: 200px;
+}
+
+/* Pie de la tarjeta, separado de los campos por un borde — igual que la
+   "zona de peligro" de Acciones, el botón de guardar no queda flotando
+   pegado a los campos, sino en su propia franja al final. */
+.settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th {
+    text-align: left;
+    padding: 8px 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+/* Cliente exclusivo (velocidad o tiempo de sesión propios): se marca la fila
+   entera en TODAS las listas donde aparezca, para reconocerlo de un vistazo
+   sin tener que leer las columnas. El tinte y la línea salen de variables por
+   tema, así que el texto no se toca y sigue legible en claro y en oscuro.
+   La línea va con box-shadow y no con border para no pelear con el
+   border-collapse de la tabla. */
+.fila-exclusiva td {
+    background: var(--exclusivo-fondo);
+}
+
+.fila-exclusiva td:first-child {
+    box-shadow: inset 3px 0 0 var(--exclusivo-linea);
+}
+
+.mono {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+.empty-row {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 20px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-active {
+    background: rgba(74, 222, 128, 0.15);
+    color: var(--success);
+}
+
+.badge-expired {
+    background: rgba(154, 161, 172, 0.2);
+    color: var(--text-muted);
+}
+
+.badge-kicked {
+    background: rgba(248, 113, 113, 0.15);
+    color: var(--danger);
+}
+
+/* ---- Publicidad (pantalla de promoción del portal cautivo) ---- */
+.promo-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+}
+
+.promo-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.promo-preview-media {
+    max-width: 100%;
+    max-height: 360px;
+    display: block;
+}
+
+.promo-vacio {
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 24px;
+    text-align: center;
+}
+
+.promo-controles {
+    display: flex;
+    flex-direction: column;
+}
+
+.promo-botones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.input-archivo-oculto {
+    display: none;
+}
+
+/* Fila del interruptor dentro de una ventana emergente (PromptDialog). */
+.prompt-interruptor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 4px;
+}
+
+.prompt-interruptor-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.prompt-interruptor-etiqueta {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.toggle-switch {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    border: none;
+    background: var(--border);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.2s ease;
+    flex: 0 0 auto;
+}
+
+.toggle-switch.activo {
+    background: var(--portal-verde, #008000);
+}
+
+.toggle-switch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.toggle-switch-perilla {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s ease;
+}
+
+.toggle-switch.activo .toggle-switch-perilla {
+    transform: translateX(18px);
+}
+
+.promo-simulacion-card {
+    max-width: 460px;
+}
+
+/* Simula la forma de la pantalla de un celular (vertical) y el mismo fondo
+   claro + manchas rojo/verde del portal real — para que la simulación sea
+   fiel a lo que ve el cliente de verdad. */
+.promo-simulacion-pantalla {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 9 / 16;
+    max-height: 420px;
+    width: 100%;
+    max-width: 260px;
+    margin: 16px auto 20px;
+    background: var(--bg);
+    border-radius: 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.promo-simulacion-pantalla::before,
+.promo-simulacion-pantalla::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    filter: blur(50px);
+    opacity: 0.25;
+    z-index: 0;
+}
+
+.promo-simulacion-pantalla::before {
+    background: var(--portal-rojo, #d90000);
+    top: -60px;
+    left: -60px;
+}
+
+.promo-simulacion-pantalla::after {
+    background: var(--portal-verde, #008000);
+    bottom: -60px;
+    right: -60px;
+}
+
+/* Igual que en el portal real: "cover" para ocupar toda la pantalla del
+   celular sin franjas vacías, en vez de "contain". */
+.promo-simulacion-media {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.promo-simulacion-conectando {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    color: #fff;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    margin: 0;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 900px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .stats-grid {
+        grid-column: span 1;
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .app-header {
+        padding: 12px 16px;
+    }
+
+    .app-header h1 {
+        font-size: 15px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* --------------------------------------------------------------------
+   Edición de un cliente registrado
+   -------------------------------------------------------------------- */
+
+/* Botón arriba del título de "Clientes Registrados". */
+.btn-editar-cliente {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+}
+
+/* El diálogo es más alto que los de un solo campo: lleva nombre, cédula y la
+   lista de teléfonos. Con muchos teléfonos tiene que poder desplazarse sin
+   empujar los botones fuera de la pantalla. */
+.modal-editar {
+    max-width: 34rem;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+.editar-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 1.1rem;
+}
+
+.editar-etiqueta {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+/* Los datos que se muestran pero no se editan (el nombre). Se ven distintos
+   de un campo de texto justamente para que no invite a escribir ahí. */
+.editar-valor-fijo {
+    padding: 0.55rem 0.7rem;
+    border-radius: 8px;
+    background: var(--panel-alt, rgba(127, 127, 127, 0.1));
+    border: 1px solid transparent;
+    color: var(--text);
+}
+
+.editar-fila {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.editar-fila .input-ajuste {
+    flex: 1;
+    min-width: 0;
+}
+
+.editar-telefonos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.editar-telefonos li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 8px;
+    background: var(--panel-alt, rgba(127, 127, 127, 0.1));
+}
+
+.editar-confirmar {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* Un equipo de la lista: el nombre que publica arriba y su dirección abajo,
+   igual que en la tabla. Cuando no se sabe el nombre queda sólo la dirección,
+   que es lo único que se sabe de ese equipo. */
+.editar-equipo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.editar-equipo-nombre {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.btn-texto,
+.btn-peligro-texto {
+    background: none;
+    border: none;
+    padding: 0.2rem 0.4rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 6px;
+}
+
+.btn-texto {
+    color: var(--text-secundario, var(--text));
+}
+
+.btn-peligro-texto {
+    color: var(--peligro, #d33);
+}
+
+.btn-texto:hover,
+.btn-peligro-texto:hover {
+    background: rgba(127, 127, 127, 0.15);
+}
+
+.ok-text {
+    color: var(--ok, #2e7d32);
+    font-size: 0.9rem;
+    margin: 0 0 0.75rem;
+}
+
+/* Desplegable de teléfonos dentro de la tabla. Se le quita casi todo el
+   cromado para que no parezca un control que cambia algo: es solo para ver
+   los números que esa cédula registró. */
+.select-telefonos {
+    max-width: 11rem;
+    padding: 0.15rem 0.3rem;
+    border-radius: 6px;
+    border: 1px solid var(--borde, rgba(127, 127, 127, 0.35));
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+/* Lista de clientes del buscador, dentro del diálogo de edición. Alto fijo con
+   desplazamiento: con 500 clientes registrados la ventana no puede crecer sin
+   límite y dejar los botones fuera de la pantalla. */
+.editar-lista {
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    max-height: 13rem;
+    overflow-y: auto;
+    border: 1px solid var(--borde, rgba(127, 127, 127, 0.25));
+    border-radius: 8px;
+}
+
+.editar-lista li + li {
+    border-top: 1px solid var(--borde, rgba(127, 127, 127, 0.18));
+}
+
+.editar-lista-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.5rem 0.7rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+}
+
+.editar-lista-item:hover:not(:disabled) {
+    background: rgba(127, 127, 127, 0.12);
+}
+
+/* El elegido queda marcado: la ficha de abajo cambia al tocarlo y hay que poder
+   ver de quién son los datos que se están editando. */
+.editar-lista-item.activo {
+    background: rgba(127, 127, 127, 0.18);
+    box-shadow: inset 3px 0 0 var(--acento, #2e7d32);
+}
+
+.editar-lista-nombre {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.editar-lista-datos {
+    font-size: 0.78rem;
+    opacity: 0.75;
+}
+
+.editar-lista-vacia {
+    padding: 0.7rem;
+    text-align: center;
+    font-size: 0.85rem;
+    opacity: 0.7;
+}
+
+/* Tipo de documento en el editor de cliente. Ancho fijo y chico: son letras
+   sueltas, y si se estirara junto al número desbalancearía la fila. */
+.select-nacionalidad {
+    flex: 0 0 4.2rem;
+    min-width: 0;
+    text-align: center;
+}
+
+/* --------------------------------------------------------------------
+   Diálogo de edición: dos columnas
+   --------------------------------------------------------------------
+   Angosto mientras se busca, ancho cuando hay alguien elegido. Mostrar la
+   ficha vacía desde el principio dejaría media ventana en blanco. */
+.modal-editar.con-ficha {
+    max-width: 56rem;
+}
+
+.editar-cuerpo {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+}
+
+/* Sin ficha, la lista ocupa todo el ancho de la ventana: si mantuviera su
+   ancho fijo quedaría una franja vacía a la derecha y se vería torcido. */
+.editar-columna-lista {
+    flex: 1 1 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+/* Con la ficha abierta sí toma un ancho fijo: es lo que deja al buscador
+   cómodo de leer y le da el resto del espacio a los datos del cliente. */
+.modal-editar.con-ficha .editar-columna-lista {
+    flex: 0 0 22rem;
+    width: auto;
+}
+
+.editar-columna-ficha {
+    flex: 1 1 auto;
+    min-width: 0;
+    /* Separador entre las dos mitades. */
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--borde, rgba(127, 127, 127, 0.22));
+}
+
+.buscador-clientes {
+    width: 100%;
+}
+
+.editar-columna-lista .editar-lista {
+    max-height: 20rem;
+}
+
+.editar-acciones-ficha {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 1.2rem;
+}
+
+/* En pantallas angostas las dos columnas no entran: se apilan. */
+@media (max-width: 60rem) {
+    .modal-editar.con-ficha {
+        max-width: 34rem;
+    }
+
+    .editar-cuerpo {
+        flex-direction: column;
+    }
+
+    /* Misma especificidad que la regla de .con-ficha de más arriba, si no esa
+       ganaría y la lista seguiría anclada a sus 22rem dentro de una ventana
+       angosta. */
+    .modal-editar.con-ficha .editar-columna-lista {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .editar-columna-ficha {
+        width: 100%;
+        padding-left: 0;
+        border-left: none;
+        border-top: 1px solid var(--borde, rgba(127, 127, 127, 0.22));
+        padding-top: 1rem;
+    }
+
+    .editar-columna-lista .editar-lista {
+        max-height: 12rem;
+    }
+}
+
+/* --------------------------------------------------------------------
+   Ajustes de ancho dentro de la ficha del cliente
+   -------------------------------------------------------------------- */
+
+/* .input-ajuste vale 100px por defecto (está pensado para números cortos de
+   Configuración). En la ficha los campos son datos completos —un teléfono de
+   11 dígitos, una cédula— y con ese ancho se ven cortados.
+
+   El ancho se calcula para que el campo quede exactamente igual de largo que
+   el del número de cédula de arriba: aquella fila mide lo mismo (50%) pero le
+   cede 5rem al desplegable del tipo de documento más 0.5rem de separación, así
+   que acá se descuenta lo mismo y los dos cuadros terminan alineados.
+
+   El min-width evita que se aplasten cuando las dos columnas se apilan en
+   pantallas angostas. */
+.editar-campo > .input-ajuste {
+    width: calc(50% - 5.5rem);
+    min-width: 6.5rem;
+    text-align: left;
+}
+
+/* La fila de la cédula (tipo + número) sigue el mismo ancho que el teléfono,
+   para que los dos campos queden alineados. */
+.editar-campo > .editar-fila {
+    width: 50%;
+    min-width: 12rem;
+}
+
+/* El tipo de documento es una sola letra: no tiene por qué medir lo mismo que
+   el número que va al lado.
+   La regla va con esta especificidad a propósito: `.editar-fila .input-ajuste`
+   (que reparte el espacio entre los campos de la fila) también alcanza a este
+   select, y por tener dos clases le ganaba al `flex` de más arriba. Por eso el
+   desplegable se estiraba hasta la mitad de la fila. */
+.editar-fila .select-nacionalidad {
+    flex: 0 0 5rem;
+    text-align: center;
+}
+
+/* Aviso de sesión vencida en el login. No es un error del usuario —no hizo
+   nada mal— así que va en tono neutro y no en rojo. */
+.aviso-sesion {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* =====================================================================
+   REFINAMIENTO VISUAL
+   =====================================================================
+   Se conserva la identidad tal cual está: los verdes y rojos de la marca,
+   el azul de acento, los dos temas y la estructura de la pantalla. Lo que se
+   corrige es la jerarquía, que es donde el panel se veía plano.
+
+   El punto de partida medido: 21 tamaños de letra distintos repartidos por el
+   archivo, y `h1` y `h2` con el mismo tamaño (17px), así que el título de la
+   página y el de cada sección pesaban igual.
+   ===================================================================== */
+
+:root {
+    /* Escala tipográfica. Cada paso se distingue del anterior sin saltos
+       bruscos; los tamaños sueltos que ya existen siguen funcionando, esto es
+       para lo que se toca de acá en más. */
+    --fs-xs: 0.6875rem;   /* 11px  etiquetas de sección */
+    --fs-sm: 0.8125rem;   /* 13px  tablas y texto denso */
+    --fs-md: 0.875rem;    /* 14px  texto general */
+    --fs-lg: 1rem;        /* 16px  títulos de tarjeta */
+    --fs-xl: 1.25rem;     /* 20px  título de la página */
+    --fs-2xl: 2rem;       /* 32px  cifras destacadas */
+
+    /* Ritmo de espaciado, para que los huecos sean múltiplos de una misma
+       unidad en vez de valores elegidos uno por uno. */
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 24px;
+    --sp-6: 32px;
+
+    /* Elevación en dos niveles: lo apoyado y lo que se levanta al señalarlo. */
+    --shadow-alto: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+:root[data-theme="dark"] {
+    --shadow-alto: 0 4px 16px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------------------------------------------------------------------
+   Las tres cifras pasan a ser tres tarjetas
+   ---------------------------------------------------------------------
+   Estaban dentro de una sola barra blanca, una al lado de la otra, con el
+   mismo peso: el dato vivo —cuánta gente está navegando ahora— se leía igual
+   que el tiempo que lleva encendido el servidor, que casi nunca importa.
+
+   Ahora cada una tiene su propia superficie y una línea de color arriba que
+   dice de qué habla: verde para lo que está pasando ahora, rojo de la marca
+   para el acumulado de clientes, gris para el estado del sistema. Los colores
+   son los que el panel ya usaba; no se agrega ninguno.
+   --------------------------------------------------------------------- */
+.stats-grid {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    gap: var(--sp-4);
+}
+
+.stats-grid .stat {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: var(--sp-5) var(--sp-4) var(--sp-4);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.stats-grid .stat::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--text-muted);
+    opacity: 0.5;
+}
+
+/* Primera: gente navegando ahora. Es el dato vivo del panel. */
+.stats-grid .stat:first-child::before {
+    background: var(--portal-verde);
+    opacity: 1;
+}
+
+/* Segunda: total de clientes registrados. */
+.stats-grid .stat:nth-child(2)::before {
+    background: var(--portal-rojo);
+    opacity: 1;
+}
+
+.stats-grid .stat:hover {
+    box-shadow: var(--shadow-alto);
+    transform: translateY(-2px);
+}
+
+.stat-value {
+    font-size: var(--fs-2xl);
+    line-height: 1.1;
+    /* Cifras de ancho fijo: el número de conectados se actualiza solo, y con
+       cifras de ancho variable el texto saltaba en cada cambio. */
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+.stat-label {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------
+   Jerarquía de títulos
+   ---------------------------------------------------------------------
+   El título de la página y el de cada sección medían los dos 17px, así que
+   nada indicaba qué contenía qué. El de la página crece; el de sección se
+   deja como está —minúscula, espaciado, apagado—, que es un recurso correcto
+   para encabezar una tabla y ya estaba bien resuelto.
+   --------------------------------------------------------------------- */
+.app-main h1,
+.panel-titulo,
+header h1 {
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* ---------------------------------------------------------------------
+   Tablas
+   ---------------------------------------------------------------------
+   Son la mayor parte del panel y estaban sin estados: no se distinguía la
+   fila que uno está mirando, y las columnas de números y direcciones bailaban
+   porque cada cifra tiene su propio ancho.
+   --------------------------------------------------------------------- */
+tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+tbody tr:hover {
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+td {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+/* Nadie quiere que la fila se ilumine cuando no puede señalarla con un mouse. */
+@media (hover: none) {
+    tbody tr:hover {
+        background: transparent;
+    }
+
+    .stats-grid .stat:hover {
+        box-shadow: var(--shadow);
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stats-grid .stat,
+    tbody tr {
+        transition: none;
+    }
+
+    .stats-grid .stat:hover {
+        transform: none;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   Que la tabla se desplace ella, y no la página entera
+   ---------------------------------------------------------------------
+   .table-wrap ya tenía overflow-x: auto, pero no servía de nada: dentro de un
+   grid o un flex, un elemento tiene min-width: auto, que equivale al ancho de
+   su contenido. La tabla mide 772px, así que el contenedor también, y nunca
+   llegaba a desbordarse por dentro: desbordaba la página.
+
+   Medido en un teléfono de 390px: 109px de arrastre horizontal en todo el
+   panel. Con min-width: 0 el contenedor puede achicarse y recién ahí el
+   overflow-x hace su trabajo.
+   --------------------------------------------------------------------- */
+.table-wrap,
+.historico-tabla,
+.logs-tabla {
+    min-width: 0;
+}
+
+.card,
+.app-main,
+.app-content {
+    min-width: 0;
+}
+
+/* =====================================================================
+   MOVIMIENTO
+   =====================================================================
+   Hasta acá solo tenían animación los avisos flotantes y los diálogos. Todo
+   lo demás —el menú de descarga, el panel de notificaciones, los botones—
+   aparecía y cambiaba de golpe.
+
+   Se define UNA familia de movimiento y se aplica a todo, en vez de darle a
+   cada cosa un efecto distinto: mismas curvas, mismas duraciones, y los menús
+   creciendo desde el borde por el que están anclados, que es lo que hace que
+   parezcan salir del botón que los abrió y no aparecer flotando en el aire.
+   ===================================================================== */
+
+:root {
+    /* Sale rápido y frena suave: da sensación de respuesta inmediata sin
+       parecer brusco. */
+    --curva: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Tres duraciones, no más. Cuanto más chico es lo que se mueve, más rápido:
+       un menú que tarda lo mismo que un diálogo se siente lento. */
+    --dur-rapida: 140ms;   /* menús, desplegables */
+    --dur-media: 220ms;    /* paneles */
+    --dur-lenta: 280ms;    /* diálogos */
+}
+
+@keyframes surgirDesdeArriba {
+    from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes surgirDesdeAbajo {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------------------------------------------------------------------
+   Menús desplegables
+   ---------------------------------------------------------------------
+   Se anclan arriba a la derecha del botón, así que crecen desde esa esquina.
+   Con transform-origin al centro parecían inflarse desde el medio, que no
+   corresponde con el lugar del que salen.
+   --------------------------------------------------------------------- */
+.dropdown-menu,
+.dropdown-menu-flotante {
+    transform-origin: top right;
+    animation: surgirDesdeArriba var(--dur-rapida) var(--curva);
+}
+
+.dropdown-menu button {
+    transition: background-color var(--dur-rapida) ease, color var(--dur-rapida) ease;
+}
+
+/* ---------------------------------------------------------------------
+   Panel de notificaciones
+   --------------------------------------------------------------------- */
+.campana-panel {
+    transform-origin: top right;
+    animation: surgirDesdeArriba var(--dur-media) var(--curva);
+}
+
+.campana-item {
+    transition: background-color var(--dur-rapida) ease;
+}
+
+/* El conteo de la campana late una vez cuando cambia, para que se note que
+   llegó algo sin tener que mirar fijo. */
+@keyframes latido {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.18); }
+}
+
+.campana-conteo {
+    animation: latido 420ms var(--curva);
+}
+
+/* ---------------------------------------------------------------------
+   Respuesta al tocar
+   ---------------------------------------------------------------------
+   Los botones no daban ninguna señal de haber sido presionados: en un panel
+   que hace cosas de verdad —expulsar a alguien, borrar un cliente— esa falta
+   de respuesta hace dudar de si el clic entró.
+   --------------------------------------------------------------------- */
+button {
+    transition: background-color var(--dur-rapida) ease,
+                border-color var(--dur-rapida) ease,
+                color var(--dur-rapida) ease,
+                transform var(--dur-rapida) var(--curva),
+                box-shadow var(--dur-rapida) ease;
+}
+
+button:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+/* ---------------------------------------------------------------------
+   Navegación lateral
+   --------------------------------------------------------------------- */
+.sidebar a,
+.sidebar button,
+nav a,
+nav button {
+    transition: background-color var(--dur-media) var(--curva),
+                color var(--dur-media) ease;
+}
+
+/* ---------------------------------------------------------------------
+   Diálogos: se unifican con la familia
+   ---------------------------------------------------------------------
+   Ya tenían animación propia, con sus curvas y tiempos. Se los pasa a los
+   mismos valores para que todo el panel se mueva igual.
+   --------------------------------------------------------------------- */
+.modal-card,
+.modal-contenido {
+    animation: surgirDesdeAbajo var(--dur-lenta) var(--curva);
+}
+
+/* ---------------------------------------------------------------------
+   Quien pidió menos movimiento no ve nada de esto
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .dropdown-menu,
+    .dropdown-menu-flotante,
+    .campana-panel,
+    .campana-conteo,
+    .modal-card,
+    .modal-contenido {
+        animation: none;
+    }
+
+    button:active:not(:disabled) {
+        transform: none;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   El encabezado en pantallas angostas
+   ---------------------------------------------------------------------
+   El bloque de la derecha —los dos indicadores, la campana, el tema, el
+   nombre del usuario y Salir— mide 360px y estaba en una fila que no se
+   parte. En un teléfono de 390px sobraban 109px y el panel entero se
+   arrastraba de costado. Era lo único que quedaba desbordando después de
+   contener las tablas.
+
+   Se resuelve dejando que el encabezado se acomode en dos líneas y quitando
+   lo prescindible: el nombre del usuario, que ya se sabe quién es porque
+   acaba de entrar, y el texto de los indicadores, que se leen igual por su
+   punto de color.
+   --------------------------------------------------------------------- */
+@media (max-width: 700px) {
+    .app-header {
+        flex-wrap: wrap;
+        gap: 10px 8px;
+    }
+
+    .header-right {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    /* El nombre del usuario se va: ocupa lugar y no aporta nada a quien
+       acaba de iniciar sesión. */
+    .user-name {
+        display: none;
+    }
+
+    .header-right {
+        gap: 6px;
+    }
+}
+
+/* =====================================================================
+   DIÁLOGO DE EDICIÓN DE CLIENTES
+   =====================================================================
+   Dos cosas, y la primera no es de animación sino de fondo: al elegir un
+   cliente de la lista NO se veía cuál quedaba elegido. El elemento recibía la
+   clase "activo" y esa clase no tenía ninguna regla, así que la única pista
+   era que apareciera la ficha al costado.
+   ===================================================================== */
+
+.editar-lista-item {
+    position: relative;
+    transition: background-color var(--dur-rapida) ease,
+                padding-left var(--dur-rapida) var(--curva);
+}
+
+.editar-lista-item:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+/* El elegido: una barra en el borde con el verde de la marca, fondo apenas
+   teñido y el nombre en negrita. La barra crece desde el centro hacia los dos
+   extremos, que hace que se sienta que la selección se posa sobre la fila. */
+.editar-lista-item.activo {
+    background: color-mix(in srgb, var(--portal-verde) 9%, transparent);
+    padding-left: 1rem;
+}
+
+.editar-lista-item.activo::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--portal-verde);
+    border-radius: 0 2px 2px 0;
+    animation: barraSeleccion var(--dur-media) var(--curva);
+}
+
+@keyframes barraSeleccion {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(1); }
+}
+
+.editar-lista-item.activo .editar-lista-nombre {
+    font-weight: 700;
+    color: var(--portal-verde);
+}
+
+/* ---------------------------------------------------------------------
+   La ficha del cliente
+   ---------------------------------------------------------------------
+   Entra desde el lado en el que está: aparece a la derecha de la lista, así
+   que se desliza desde ahí. Si entrara desde abajo o con un simple fundido no
+   quedaría claro que es la consecuencia de haber tocado un nombre.
+   --------------------------------------------------------------------- */
+@keyframes fichaEntra {
+    from { opacity: 0; transform: translateX(14px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+.editar-columna-ficha {
+    animation: fichaEntra var(--dur-media) var(--curva);
+}
+
+/* Los teléfonos y el bloque de confirmación aparecen y desaparecen dentro de
+   la ficha: siguen la misma familia. */
+.editar-telefonos,
+.editar-confirmar {
+    animation: surgirDesdeArriba var(--dur-rapida) var(--curva);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .editar-columna-ficha,
+    .editar-telefonos,
+    .editar-confirmar,
+    .editar-lista-item.activo::before {
+        animation: none;
+    }
+
+    .editar-lista-item {
+        transition: background-color var(--dur-rapida) ease;
+    }
+}
+
+/* La nota y el aviso del modo prueba.
+   La nota explica el límite del modo —lo que NO puede hacer— y va siempre. El
+   aviso solo aparece con el modo encendido: es lo que evita que quede activo
+   por olvido y todos los clientes habituales terminen escribiendo su cédula en
+   cada visita. */
+.fila-ajuste-nota {
+    margin-top: 6px;
+    opacity: 0.85;
+}
+
+.fila-ajuste-aviso {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--warning);
+    border-radius: 0 6px 6px 0;
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    color: var(--text);
+    font-weight: 500;
+}
+
+/* ---------------------------------------------------------------------------
+   Respaldo: exportar / importar
+   --------------------------------------------------------------------------- */
+
+.modal-respaldo {
+    max-width: 520px;
+}
+
+/* Las dos opciones entran escalonadas, una después de la otra. Es lo que
+   dirige la mirada: primero aparece "Exportar", después "Importar", y se lee
+   en ese orden en vez de tener que barrer la pantalla. */
+.respaldo-opciones {
+    display: grid;
+    gap: 12px;
+    margin: 18px 0 22px;
+}
+
+.respaldo-opcion {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    grid-template-rows: auto auto;
+    gap: 2px 14px;
+    align-items: start;
+    padding: 16px 18px;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    animation: surgirDesdeArriba var(--dur-media) var(--curva) both;
+    transition:
+        border-color var(--dur-rapida) ease,
+        background-color var(--dur-rapida) ease,
+        transform var(--dur-rapida) var(--curva);
+}
+
+.respaldo-opcion:nth-child(1) { animation-delay: 40ms; }
+.respaldo-opcion:nth-child(2) { animation-delay: 110ms; }
+
+.respaldo-opcion:hover,
+.respaldo-opcion:focus-visible {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    transform: translateY(-2px);
+}
+
+.respaldo-opcion:active {
+    transform: translateY(0);
+}
+
+.respaldo-opcion-icono {
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.respaldo-opcion-titulo {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.respaldo-opcion-ayuda {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+/* Cada paso entra igual que las opciones: al volver atrás y adelante, el
+   cambio se nota y no parece que la ventana saltó sola. */
+.respaldo-paso {
+    animation: surgirDesdeArriba var(--dur-media) var(--curva);
+}
+
+.respaldo-lista {
+    margin: 10px 0 14px;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+
+.respaldo-nota {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.respaldo-aviso {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-left: 3px solid var(--warning);
+    border-radius: 0 6px 6px 0;
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text);
+}
+
+/* El input de archivo del navegador no se puede estilar de forma pareja entre
+   sistemas, así que se esconde y el botón de al lado hace de disparador. */
+.respaldo-archivo-input {
+    display: none;
+}
+
+.respaldo-selector {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color var(--dur-rapida) ease, background-color var(--dur-rapida) ease;
+}
+
+.respaldo-selector:hover:not(:disabled),
+.respaldo-selector:focus-visible {
+    border-color: var(--accent);
+    border-style: solid;
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.respaldo-selector:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .respaldo-opcion,
+    .respaldo-paso {
+        animation: none;
+    }
+    .respaldo-opcion:hover,
+    .respaldo-opcion:focus-visible {
+        transform: none;
+    }
+}
+
+/* Las comprobaciones del respaldo. Entran una tras otra, en el mismo orden en
+   que se hicieron: se lee como lo que es, una revisión que fue pasando. */
+.respaldo-chequeos {
+    list-style: none;
+    margin: 16px 0 4px;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+}
+
+.respaldo-chequeo-grupo {
+    display: grid;
+    gap: 6px;
+}
+
+.respaldo-chequeo-etapa {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.respaldo-chequeo {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 10px;
+    align-items: start;
+    font-size: 12.5px;
+    line-height: 1.45;
+    animation: surgirDesdeArriba var(--dur-rapida) var(--curva) both;
+}
+
+.respaldo-chequeo-grupo:nth-child(1) .respaldo-chequeo:nth-of-type(1) { animation-delay: 60ms; }
+.respaldo-chequeo-grupo:nth-child(1) .respaldo-chequeo:nth-of-type(2) { animation-delay: 130ms; }
+.respaldo-chequeo-grupo:nth-child(2) .respaldo-chequeo:nth-of-type(1) { animation-delay: 200ms; }
+.respaldo-chequeo-grupo:nth-child(3) .respaldo-chequeo:nth-of-type(1) { animation-delay: 270ms; }
+.respaldo-chequeo-grupo:nth-child(3) .respaldo-chequeo:nth-of-type(2) { animation-delay: 340ms; }
+
+.respaldo-chequeo-marca {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.respaldo-chequeo.ok .respaldo-chequeo-marca {
+    background: color-mix(in srgb, var(--success) 16%, transparent);
+    color: var(--success);
+}
+
+.respaldo-chequeo.mal .respaldo-chequeo-marca {
+    background: color-mix(in srgb, var(--danger) 16%, transparent);
+    color: var(--danger);
+}
+
+.respaldo-chequeo strong {
+    display: block;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.respaldo-chequeo em {
+    display: block;
+    font-style: normal;
+    color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .respaldo-chequeo {
+        animation: none;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   Columnas que se pueden ordenar
+   --------------------------------------------------------------------------- */
+
+/* El título es un botón, pero no tiene que parecerlo: hereda todo lo del <th>
+   y sólo se distingue al pasarle el mouse. Un encabezado con aspecto de botón
+   ensuciaría la tabla. */
+.th-ordenable {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: color var(--dur-rapida) ease;
+}
+
+.th-ordenable:hover,
+.th-ordenable:focus-visible {
+    color: var(--accent);
+}
+
+.th-ordenable.activo {
+    color: var(--accent);
+}
+
+/* La flecha del inactivo casi no se ve: dice "esta columna se puede ordenar"
+   sin competir con la que de verdad está ordenando. */
+.th-flecha {
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.35;
+    transition: opacity var(--dur-rapida) ease;
+}
+
+.th-ordenable:hover .th-flecha {
+    opacity: 0.7;
+}
+
+.th-ordenable.activo .th-flecha {
+    opacity: 1;
+}
+
+/* Estado de la copia de seguridad automática, debajo de sus dos ajustes. */
+.respaldo-estado {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+/* Se detuvo sola: esto sí es un problema que hay que atender, así que se ve
+   como un problema y no como un dato más. */
+.respaldo-detenido {
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--rojo, #c62828);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--rojo, #c62828) 8%, transparent);
+    font-size: 13px;
+}
+
+.respaldo-estado .fila-ajuste-ayuda {
+    margin: 0;
+}
+
+/* ---------------------------------------------------------------------
+   Estadísticas
+   ---------------------------------------------------------------------
+   Ocho indicadores en una sola pantalla. Se reutiliza todo lo que ya existe
+   —.panel, .tabs, .btn-mini, las variables de tipografía y espaciado— y sólo
+   se agrega lo que no tenía equivalente: las cifras de cabecera, la grilla de
+   tarjetas y los tres tipos de gráfico (barras verticales, barras
+   horizontales y anillo de porcentaje).
+
+   No se usa ninguna librería de gráficos: son divs con alto porcentual y un
+   conic-gradient. Alcanza para lo que hay que mostrar y no agrega una
+   dependencia al proyecto por tres formas.
+   --------------------------------------------------------------------- */
+.estadisticas-cuerpo {
+    padding: var(--sp-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-5);
+}
+
+/* -- Las cuatro cifras de arriba -- */
+.kpi-cifras {
+    display: grid;
+    /* 170 y no 190: con cinco cifras y el menú lateral abierto, 190 no entraba
+       en una fila (986 px disponibles) y la quinta bajaba sola a otra línea. */
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: var(--sp-4);
+}
+
+.kpi-cifra {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: var(--sp-5) var(--sp-4) var(--sp-4);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* La misma línea de color de .stats-grid, para que las dos pantallas se lean
+   como parte del mismo panel. */
+.kpi-cifra::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--text-muted);
+    opacity: 0.5;
+}
+
+.kpi-cifra--vivo::before {
+    background: var(--portal-verde);
+    opacity: 1;
+}
+
+.kpi-cifra--marca::before {
+    background: var(--portal-rojo);
+    opacity: 1;
+}
+
+.kpi-cifra:hover {
+    box-shadow: var(--shadow-alto);
+    transform: translateY(-2px);
+}
+
+.kpi-cifra-valor {
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+.kpi-cifra-label {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.kpi-cifra-pie {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    margin-top: var(--sp-1);
+}
+
+/* -- La grilla de tarjetas -- */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: var(--sp-4);
+}
+
+/* Las series de 24 horas o de 30 días necesitan el ancho completo: apretadas
+   en media columna las barras quedan de un pixel y no se lee la forma. */
+.kpi-card--ancha {
+    grid-column: 1 / -1;
+}
+
+.kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: var(--sp-4);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+}
+
+.kpi-card-header h3 {
+    margin: 0;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+}
+
+.kpi-card-header p {
+    margin: var(--sp-1) 0 0;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+/* -- Barras verticales -- */
+.kpi-barras {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 150px;
+    padding-top: var(--sp-2);
+}
+
+.kpi-barra-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-1);
+    height: 100%;
+    /* Toda la columna responde al mouse, no sólo la barra: una franja de 11px
+       de ancho en un teléfono es muy difícil de acertar si sólo vale la parte
+       pintada, y las franjas en cero no tendrían nada que señalar. */
+    cursor: default;
+}
+
+.kpi-barra-pista {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    /* La pista tenue marca el hueco de las franjas vacías: sin ella no se
+       distingue "cero" de "todavía no llegamos a esa hora". */
+    background: var(--bg);
+    border-radius: 3px;
+    /* SIN overflow:hidden a propósito. Lo tenía para recortar la esquina
+       cuadrada de la barra contra la pista redondeada, pero de paso recortaba
+       el globo del valor cuando la barra llegaba casi al tope: no quedaba
+       espacio arriba para dibujarlo completo y se veía cortado por encima. El
+       precio es una esquina inferior 3px menos redondeada, imperceptible a
+       este tamaño; el globo cortado sí se notaba. */
+}
+
+.kpi-barra {
+    position: relative;
+    width: 100%;
+    border-radius: 3px 3px 0 0;
+    transition: opacity 0.15s ease;
+}
+
+.kpi-barra-col:hover .kpi-barra {
+    opacity: 0.75;
+}
+
+/* El valor exacto aparece al pasar por encima. En una barra de 6px de ancho no
+   hay lugar para escribirlo siempre, y el eje ya da la referencia.
+
+   Va en position:fixed y es UNO SOLO por gráfico (ver la nota larga en
+   EstadisticasPage): así ninguna barra vecina puede pintarse encima y ningún
+   overflow de los contenedores lo recorta. Las coordenadas las pone el
+   componente; acá sólo se lo centra sobre el punto y se lo sube por encima de
+   la barra. */
+.kpi-globo {
+    position: fixed;
+    /* El punto que llega en left/top es el centro superior de la barra: se
+       corre media anchura a la izquierda y su alto completo hacia arriba. */
+    transform: translate(-50%, -100%);
+    margin-top: -6px;
+    padding: var(--sp-1) var(--sp-2);
+    background: var(--text);
+    color: var(--surface);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 6px;
+    box-shadow: var(--shadow-alto);
+    /* Transparente al mouse: si capturara el puntero, al moverse entre
+       columnas se dispararía su propio mouseleave y el globo parpadearía. */
+    pointer-events: none;
+    /* Por encima del panel y de cualquier tarjeta, pero por debajo de los
+       diálogos, que en este panel arrancan en 100. */
+    z-index: 60;
+}
+
+.kpi-barra-eje {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    height: 13px;
+}
+
+/* -- Barras horizontales (tramos de duración) -- */
+.kpi-tramos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+}
+
+.kpi-tramos li {
+    display: grid;
+    grid-template-columns: 96px 1fr 44px;
+    align-items: center;
+    gap: var(--sp-3);
+}
+
+.kpi-tramo-nombre {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+.kpi-tramo-pista {
+    height: 9px;
+    background: var(--bg);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.kpi-tramo-relleno {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 5px;
+}
+
+.kpi-tramo-valor {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* -- Anillo de porcentaje -- */
+.kpi-proporcion {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+}
+
+.kpi-anillo {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+/* El centro hueco se hace con un círculo del color de la tarjeta encima del
+   gradiente: así el anillo no necesita SVG ni máscara. */
+.kpi-anillo-centro {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: var(--surface);
+    display: grid;
+    place-items: center;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-proporcion-texto {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+}
+
+.kpi-proporcion-texto strong {
+    font-size: var(--fs-lg);
+}
+
+/* -- Listas de desglose -- */
+.kpi-desglose {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+}
+
+.kpi-desglose-total {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-right: var(--sp-4);
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.kpi-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+}
+
+.kpi-lista li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+.kpi-lista li strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-lista--top li {
+    padding-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.kpi-lista--top li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.kpi-top-nombre {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.kpi-nota {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
+.kpi-nota--alerta {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.kpi-vacio {
+    margin: 0;
+    padding: var(--sp-5) 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+}
+
+.kpi-error {
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: 9px;
+    background: rgba(220, 38, 38, 0.12);
+    color: var(--danger);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+
+/* En un teléfono las tarjetas van una debajo de otra y el desglose deja de ser
+   de dos columnas, que a 380px se rompía. */
+@media (max-width: 640px) {
+    .estadisticas-cuerpo {
+        padding: var(--sp-4) var(--sp-3);
+    }
+
+    .kpi-desglose,
+    .kpi-proporcion {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--sp-3);
+    }
+
+    .kpi-desglose-total {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding-right: 0;
+        padding-bottom: var(--sp-3);
+        width: 100%;
+        align-items: flex-start;
+    }
+
+    .kpi-tramos li {
+        grid-template-columns: 82px 1fr 36px;
+        gap: var(--sp-2);
+    }
+
+    .kpi-barras {
+        height: 120px;
+    }
+}
+
+/* Las pestañas de rango viven en la cabecera del panel, no encima de una
+   tabla como las de Logs. Sin el margen de abajo y sin estirarse a partes
+   iguales: con flex:1 el texto "14 días" se partía en dos líneas. */
+.estadisticas-rango {
+    margin-bottom: 0;
+    align-items: center;
+}
+
+.estadisticas-rango .tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.estadisticas-rango .btn-mini {
+    margin-left: var(--sp-1);
+    white-space: nowrap;
+}
+
+/* Cada tarjeta mide lo que mide su contenido. Con el estiramiento que trae la
+   grilla por defecto, "Copias de seguridad" —que dice poco— se estiraba hasta
+   igualar a la lista de reconexiones y quedaba con un vacío enorme adentro. */
+.kpi-grid {
+    align-items: start;
+}
+
+/* ---------------------------------------------------------------------
+   Barra compacta de período, con su calendario
+   ---------------------------------------------------------------------
+   La usan Estadísticas y Histórico de conexiones. Las pestañas de .tabs por
+   defecto se reparten TODO el ancho disponible (flex: 1), que es lo correcto
+   arriba de una tabla de logs pero deja "7 días / 14 días / 30 días" estirados
+   de lado a lado y parte los rótulos en dos renglones. Acá cada una ocupa lo
+   suyo y el bloque entero mide lo que mide su contenido.
+   --------------------------------------------------------------------- */
+.tabs-compacto {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: 0;
+    flex-wrap: wrap;
+}
+
+.tabs-compacto .tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.tabs-compacto .btn-mini {
+    margin-left: var(--sp-1);
+    white-space: nowrap;
+}
+
+.tabs-separador {
+    width: 1px;
+    align-self: stretch;
+    margin: 2px var(--sp-1);
+    background: var(--border);
+}
+
+/* -- El panel flotante -- */
+.cal-panel {
+    position: fixed;
+    padding: var(--sp-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-alto);
+    /* Por encima del panel de la pantalla, por debajo de los diálogos (100). */
+    z-index: 70;
+}
+
+.cal-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+}
+
+.cal-mes {
+    font-size: var(--fs-md);
+    font-weight: 700;
+    /* Sólo la inicial, no cada palabra: con `capitalize` el navegador devuelve
+       "Septiembre De 2026" porque trata "de" como una palabra más. */
+    text-transform: lowercase;
+}
+
+.cal-mes::first-letter {
+    text-transform: uppercase;
+}
+
+.cal-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.cal-nav:hover:not(:disabled) {
+    background: var(--bg);
+}
+
+.cal-nav:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.cal-semana,
+.cal-grilla {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.cal-semana {
+    margin-bottom: var(--sp-1);
+}
+
+.cal-semana span {
+    text-align: center;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.cal-dia {
+    aspect-ratio: 1;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cal-dia:hover:not(:disabled) {
+    background: var(--bg);
+}
+
+.cal-dia:disabled {
+    color: var(--text-muted);
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.cal-dia.hoy {
+    font-weight: 700;
+    color: var(--portal-verde);
+}
+
+/* -- Meses y años: la misma celda, en grillas de tres columnas -- */
+.cal-meses {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--sp-2);
+}
+
+/* Flex y no grid: con pocos años —al principio hay uno solo— la grilla los
+   dejaba pegados a la izquierda con dos huecos al lado, como si faltara algo.
+   Así la última fila queda centrada y un año solo se ve como una opción
+   deliberada y no como una tabla a medio llenar. */
+.cal-anios {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sp-2);
+    max-height: 210px;
+    overflow-y: auto;
+}
+
+.cal-anios .cal-celda {
+    flex: 0 0 calc((100% - var(--sp-2) * 2) / 3);
+}
+
+.cal-celda {
+    padding: 10px 6px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+    text-transform: capitalize;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cal-celda:hover:not(:disabled) {
+    background: var(--bg);
+}
+
+.cal-celda:disabled {
+    color: var(--text-muted);
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Lo seleccionado. Va calificado con el contenedor —y no suelto— para pesar
+   más que las reglas de :hover de arriba: si no, el día o el mes que tiene el
+   mouse encima se pinta con el gris del hover justo cuando uno está por
+   elegirlo, y se ve apagado en el momento que más importa. */
+.cal-grilla .cal-dia.dentro {
+    background: color-mix(in srgb, var(--portal-verde) 14%, transparent);
+    border-radius: 0;
+}
+
+.cal-grilla .cal-dia.extremo,
+.cal-meses .cal-celda.extremo,
+.cal-anios .cal-celda.extremo {
+    background: var(--portal-verde);
+    color: #fff;
+    font-weight: 700;
+}
+
+.cal-pie {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--border);
+}
+
+.cal-ayuda {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
+
+/* =====================================================================
+   Tarjeta de la red (primera de la barra de arriba)
+   ---------------------------------------------------------------------
+   Reúne lo que antes eran cuatro cifras sueltas: un selector elige qué se
+   lee en grande (navegando, conectados, sin sesión), y una barra partida
+   muestra la proporción entre los que tienen internet y los que no.
+
+   Va AL FINAL del archivo a propósito: las reglas de color por posición de
+   .stats-grid (primera verde, segunda roja) tienen la misma especificidad y
+   están más arriba; así ganan estas.
+
+   El único color fuerte es el verde de la marca, y solo para lo que tiene
+   internet. "Sin sesión" no es un error (es gente que todavía no pasó por el
+   portal), así que va en gris y no en rojo: el rojo de la marca queda para
+   los clientes registrados, la tarjeta de al lado.
+   ===================================================================== */
+.stats-grid .stat.tarjeta-red {
+    align-items: stretch;
+    gap: 0;
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+    /* El menú se abre por fuera de la tarjeta. */
+    overflow: visible;
+}
+
+/* La línea de arriba dice qué se está mirando. */
+.stats-grid .stat.tarjeta-red::before {
+    border-radius: 12px 12px 0 0;
+    transition: background-color 200ms ease, opacity 200ms ease;
+}
+.stats-grid .stat.tarjeta-red--navegando::before {
+    background: var(--portal-verde);
+    opacity: 1;
+}
+.stats-grid .stat.tarjeta-red--conectados::before {
+    background: var(--text);
+    opacity: 0.55;
+}
+.stats-grid .stat.tarjeta-red--sin_sesion::before {
+    background: var(--text-muted);
+    opacity: 0.5;
+}
+
+/* Que pasar el mouse no haga saltar la tarjeta con el menú abierto. */
+.stats-grid .stat.tarjeta-red:hover {
+    transform: none;
+}
+
+.tarjeta-red-cabeza {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+}
+
+.tarjeta-red-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+.tarjeta-red-selector:hover {
+    border-color: color-mix(in srgb, var(--text) 25%, var(--border));
+}
+.tarjeta-red-selector:focus-visible {
+    outline: 2px solid var(--portal-verde);
+    outline-offset: 2px;
+}
+.tarjeta-red-flecha {
+    color: var(--text-muted);
+    transition: transform 200ms var(--curva, ease);
+}
+.tarjeta-red-selector[aria-expanded="true"] .tarjeta-red-flecha {
+    transform: rotate(180deg);
+}
+
+.tarjeta-red-punto {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.tarjeta-red-punto--navegando {
+    background: var(--portal-verde);
+}
+.tarjeta-red-punto--conectados {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 60%, transparent);
+}
+.tarjeta-red-punto--sin_sesion {
+    background: color-mix(in srgb, var(--text-muted) 55%, var(--bg));
+}
+
+.tarjeta-red-vivo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+/* El único movimiento que no pide nadie: dice que la cifra se actualiza sola. */
+.tarjeta-red-latido {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--portal-verde);
+    animation: tarjetaRedLatido 2.4s ease-out infinite;
+}
+@keyframes tarjetaRedLatido {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--portal-verde) 45%, transparent); }
+    70% { box-shadow: 0 0 0 6px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* -- El menú -- */
+.tarjeta-red-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    min-width: 290px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-alto);
+    transform-origin: top left;
+    animation: surgirDesdeArriba var(--dur-media, 200ms) var(--curva, ease);
+}
+.tarjeta-red-opcion {
+    display: grid;
+    grid-template-columns: 8px 1fr auto 16px;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    text-align: left;
+}
+.tarjeta-red-opcion.resaltada {
+    background: var(--bg);
+}
+.tarjeta-red-opcion-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.tarjeta-red-opcion-nombre {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text);
+}
+.tarjeta-red-opcion-ayuda {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.tarjeta-red-opcion-cifra {
+    font-size: var(--fs-md);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+.tarjeta-red-check {
+    color: var(--portal-verde);
+}
+
+/* -- La cifra -- */
+.tarjeta-red-cifra {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    margin: var(--sp-3) 0;
+}
+.tarjeta-red .stat-value {
+    font-size: 2.5rem;
+    letter-spacing: -0.02em;
+}
+.tarjeta-red-de {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+/* -- La barra partida -- */
+.tarjeta-red-barra {
+    display: flex;
+    gap: 2px;
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+}
+.tarjeta-red-barra > span {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 500ms var(--curva, ease), opacity 200ms ease;
+}
+.tarjeta-red-barra-navegando {
+    background: var(--portal-verde);
+}
+.tarjeta-red-barra-sin {
+    background: color-mix(in srgb, var(--text-muted) 55%, var(--bg));
+}
+/* La parte que se está mirando se lee fuerte; la otra se aparta. */
+.tarjeta-red--navegando .tarjeta-red-barra-sin,
+.tarjeta-red--sin_sesion .tarjeta-red-barra-navegando {
+    opacity: 0.35;
+}
+.tarjeta-red--sin_sesion .tarjeta-red-barra-sin {
+    background: color-mix(in srgb, var(--text) 45%, var(--bg));
+}
+
+.tarjeta-red-leyenda {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--sp-2);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.tarjeta-red-leyenda > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* "Mostrar todos" dentro del subtítulo de la tabla. */
+.enlace-boton {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--portal-verde);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.enlace-boton:focus-visible {
+    outline: 2px solid var(--portal-verde);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tarjeta-red-latido,
+    .tarjeta-red-menu {
+        animation: none;
+    }
+    .tarjeta-red-barra > span,
+    .tarjeta-red-flecha {
+        transition: none;
+    }
+}
+
+/* Con la tarjeta de la red más alta, las otras dos quedaban con la cifra
+   pegada arriba y un hueco abajo: se centran en la altura de la fila. */
+.stats-grid .stat:not(.tarjeta-red) {
+    justify-content: center;
+}
+
+/* En el tema oscuro el verde de la marca no llega al contraste mínimo como
+   texto sobre la superficie oscura: el enlace usa el verde claro del tema. */
+:root[data-theme="dark"] .enlace-boton {
+    color: var(--success);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .enlace-boton {
+        color: var(--success);
+    }
+}
+
+
+/* =====================================================================
+   Estadísticas 1.11.0: selector de serie, tarjeta de dos columnas
+   ===================================================================== */
+
+/* El título a la izquierda y el selector a la derecha, en la misma línea; en
+   pantallas angostas el selector baja debajo del título. */
+.kpi-card-header--con-selector {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    flex-wrap: wrap;
+}
+
+/* Selector de tres opciones (con sesión / sin sesión / todos). Un grupo de
+   botones y no un desplegable: son pocas y se comparan entre sí, así que
+   conviene verlas todas a la vez. */
+.kpi-selector {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg);
+}
+.kpi-selector-opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+.kpi-selector-opcion:hover {
+    color: var(--text);
+}
+.kpi-selector-opcion.activo {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+.kpi-selector-opcion:focus-visible {
+    outline: 2px solid var(--portal-verde);
+    outline-offset: 1px;
+}
+.kpi-selector-punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* "¿Alcanzan los 30 minutos?": dos mitades, que en un teléfono van una
+   debajo de la otra. */
+.kpi-dos-columnas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--sp-5);
+}
+.kpi-subtitulo {
+    margin: 0 0 var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kpi-selector-opcion {
+        transition: none;
+    }
+}
+
+
+/* =====================================================================
+   Estadísticas, rediseño 1.12.0 (clases est-*)
+   ---------------------------------------------------------------------
+   Lo que ordena la pantalla es el texto, no las cajas: un titular con la
+   cantidad de gente, una franja de cinco cifras, y secciones que abren con
+   una frase de lectura. Las tarjetas son planas (borde fino, sin sombra)
+   para que el dato sea lo único que se destaca. Un color por gráfico, el de
+   lo que mide; la columna pico en el color pleno y el resto en un tono suave.
+   ===================================================================== */
+.est-cuerpo {
+    /* Tono de las columnas que no son el pico. En el tema oscuro hace falta
+       más color: mezclado con un fondo oscuro, el 32% quedaba casi negro. */
+    --est-suave: 32%;
+    padding: var(--sp-5);
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    transition: opacity 200ms ease;
+}
+/* Al cambiar el período se queda lo anterior, atenuado, en vez de vaciar la
+   pantalla y hacerla saltar. */
+.est-cuerpo--actualizando {
+    opacity: 0.55;
+}
+
+/* -- Resumen: el titular y su desglose -- */
+.est-resumen {
+    display: grid;
+    grid-template-columns: minmax(240px, auto) 1fr;
+    align-items: center;
+    gap: 16px 48px;
+}
+.est-titular {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.est-titular-valor {
+    font-size: 3.5rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--text);
+}
+.est-titular-texto {
+    font-size: var(--fs-lg);
+    color: var(--text-muted);
+}
+.est-titular .est-variacion {
+    align-self: flex-start;
+    margin-top: 6px;
+}
+.est-desglose {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 32px;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+.est-desglose li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+.est-desglose strong {
+    color: var(--text);
+}
+.est-punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transform: translateY(-1px);
+}
+
+/* -- Franja de cinco cifras: una sola pieza con separadores finos, no cinco
+      cajas sueltas. -- */
+.est-cifras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+}
+.est-cifra {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    box-shadow: -1px 0 0 var(--border);
+}
+.est-cifra-etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text);
+}
+.est-cifra-valor {
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--text);
+}
+.est-cifra-contexto {
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+.est-vivo {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--portal-verde);
+    animation: tarjetaRedLatido 2.4s ease-out infinite;
+}
+
+/* Contra el período anterior. El color dice si es bueno o malo (no si sube),
+   y siempre va con la flecha y el número: nunca el color solo. */
+.est-variacion {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 4px;
+    align-self: flex-start;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+}
+.est-variacion--bueno {
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 12%, var(--surface));
+}
+.est-variacion--malo {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+}
+.est-variacion--neutro {
+    color: var(--text-muted);
+    background: var(--bg);
+}
+.est-variacion-contra {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+/* -- Secciones -- */
+.est-seccion {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.est-seccion-cabeza h3 {
+    margin: 0 0 4px;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+.est-seccion-cabeza p {
+    margin: 0;
+    max-width: 78ch;
+    font-size: var(--fs-md);
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+.est-seccion-cabeza strong {
+    color: var(--text);
+}
+
+.est-fila {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+}
+.est-fila--2-1 {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.est-fila--1-1 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.est-tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+.est-tarjeta-cabeza {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.est-tarjeta-cabeza h4 {
+    margin: 0 0 3px;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    color: var(--text);
+}
+.est-tarjeta-cabeza p {
+    margin: 0;
+    max-width: 62ch;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.est-tarjeta-cabeza strong {
+    color: var(--text);
+}
+
+/* -- Columnas con énfasis -- */
+.est-columnas {
+    --alto-grafico: 168px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+}
+.est-columnas-eje {
+    position: relative;
+    height: var(--alto-grafico);
+    min-width: 22px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+.est-columnas-eje span {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+}
+.est-columnas-eje span:nth-child(1) { top: 0; }
+.est-columnas-eje span:nth-child(2) { top: 50%; }
+.est-columnas-eje span:nth-child(3) { top: 100%; }
+
+.est-columnas-area {
+    position: relative;
+    min-width: 0;
+}
+.est-columnas-guias {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: var(--alto-grafico);
+    pointer-events: none;
+}
+.est-columnas-guias span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.est-columnas-guias span:nth-child(1) { top: 0; }
+.est-columnas-guias span:nth-child(2) { top: 50%; }
+/* La línea de base, un poco más marcada: es de donde crece todo. */
+.est-columnas-guias span:nth-child(3) {
+    top: 100%;
+    border-top-color: var(--border);
+}
+
+.est-columnas-barras {
+    position: relative;
+    display: flex;
+    gap: 2px;
+}
+.est-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.est-col-pista {
+    position: relative;
+    width: 100%;
+    height: var(--alto-grafico);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+.est-col-barra {
+    width: min(14px, 72%);
+    border-radius: 4px 4px 0 0;
+    transition: height 400ms var(--curva, ease), filter 150ms ease;
+}
+.est-col:hover .est-col-barra {
+    filter: brightness(0.9);
+}
+.est-col-valor {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--text);
+}
+.est-col-rotulo {
+    height: 16px;
+    margin-top: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    color: var(--text-muted);
+}
+
+/* -- Medidores -- */
+.est-medidores {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.est-medidor {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.est-medidor-cifra {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.est-medidor-valor {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+.est-medidor-etiqueta {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.est-medidor-pista {
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+}
+.est-medidor-relleno {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 500ms var(--curva, ease);
+}
+
+/* -- Barras horizontales finas -- */
+.est-filas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.est-filas li {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-sm);
+}
+.est-filas-nombre {
+    color: var(--text-muted);
+}
+.est-filas-pista {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.est-filas-barra {
+    height: 8px;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+}
+.est-filas-valor {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+/* -- Dos columnas dentro de una tarjeta -- */
+.est-dos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 28px;
+    padding-top: 4px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.est-dos > div {
+    padding-top: 14px;
+}
+.est-subtitulo {
+    margin: 0 0 10px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text);
+}
+
+/* El ranking sí es una secuencia, así que lleva su número. */
+.est-ranking {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: puesto;
+}
+.est-ranking li {
+    counter-increment: puesto;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    font-size: var(--fs-sm);
+}
+.est-ranking li:last-child {
+    border-bottom: none;
+}
+.est-ranking li::before {
+    content: counter(puesto);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.est-ranking-nombre {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+}
+.est-ranking-nombre span {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.est-ranking strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.est-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-sm);
+}
+.est-lista li {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.est-nota {
+    margin: 0;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.est-vacio {
+    margin: 0;
+    padding: 28px 8px;
+    text-align: center;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+/* -- "Ver los números" -- */
+.est-numeros summary {
+    width: fit-content;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.est-numeros summary:hover {
+    color: var(--text);
+}
+.est-numeros summary:focus-visible {
+    outline: 2px solid var(--portal-verde);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+.est-numeros table {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+}
+.est-numeros th,
+.est-numeros td {
+    padding: 4px 6px;
+    text-align: left;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.est-numeros th {
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.est-numeros td:last-child,
+.est-numeros th:last-child {
+    text-align: right;
+}
+
+/* -- Pantallas angostas -- */
+@media (max-width: 1000px) {
+    .est-fila--2-1,
+    .est-fila--1-1 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+:root[data-theme="dark"] .est-cuerpo {
+    --est-suave: 55%;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .est-cuerpo {
+        --est-suave: 55%;
+    }
+}
+@media (max-width: 700px) {
+    .est-cuerpo {
+        padding: var(--sp-4);
+        gap: 28px;
+    }
+    /* Dos cifras por fila en el teléfono, en vez de cinco renglones. */
+    .est-cifras {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .est-resumen {
+        grid-template-columns: 1fr;
+    }
+    .est-desglose {
+        padding-left: 0;
+        border-left: none;
+    }
+    .est-titular-valor {
+        font-size: 2.75rem;
+    }
+    .est-cifra {
+        box-shadow: 0 -1px 0 var(--border);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .est-cuerpo,
+    .est-col-barra,
+    .est-medidor-relleno {
+        transition: none;
+    }
+    .est-vivo {
+        animation: none;
+    }
+}
+
+/* El globo del mouse tapaba el valor escrito sobre el pico: mientras se ve el
+   globo, ese valor se esconde. */
+.est-columnas--con-globo .est-col-valor {
+    visibility: hidden;
+}
+
+/* Cortes del proveedor (1.13.0) */
+.est-cortes-resumen {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+.est-cortes-ahora {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+/* =====================================================================
+   CONFIGURACIÓN (rediseño 1.14.0) — mismas piezas de informe que
+   Estadísticas (est-seccion, est-tarjeta, est-resumen) más lo propio:
+   el menú de pestañas, los campos, la barra de "cambios sin guardar" y
+   la pestaña Puntos de acceso.
+   ===================================================================== */
+
+.conf {
+    position: relative;
+    overflow: visible;
+}
+
+/* El menú es el mismo control segmentado de los períodos de Estadísticas.
+   En el teléfono se desliza de costado en vez de partirse en dos renglones:
+   un menú partido no se lee como menú. */
+.conf-menu {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.conf-menu::-webkit-scrollbar {
+    display: none;
+}
+.conf-menu .tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.conf-menu-aviso {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--portal-rojo);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+.conf-menu-cambio {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warning);
+}
+
+.conf-cuerpo {
+    padding-bottom: 28px;
+}
+
+/* Un ajuste dentro de una tarjeta. */
+.conf-campo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.est-tarjeta-cabeza + .conf-campo {
+    border-top: none;
+    padding-top: 0;
+}
+.conf-campo-info {
+    min-width: 0;
+}
+.conf-campo-titulo {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+.conf-campo--cambiado .conf-campo-titulo::after {
+    content: "  · sin guardar";
+    color: var(--warning);
+    font-weight: 500;
+    font-size: var(--fs-xs);
+}
+.conf-campo-ayuda {
+    margin-top: 3px;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.conf-campo-ayuda p {
+    margin: 0 0 6px;
+}
+.conf-campo-ayuda p:last-child {
+    margin-bottom: 0;
+}
+.conf-campo-control {
+    flex: 0 0 auto;
+}
+.conf-nota {
+    font-size: var(--fs-xs);
+}
+.conf-aviso {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    color: var(--text);
+}
+.conf-aviso--grave {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    font-size: var(--fs-sm);
+    margin: 0;
+}
+
+.conf-numero {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.conf-numero-unidad {
+    min-width: 34px;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.conf-input-ancho {
+    width: 100%;
+    max-width: 360px;
+    text-align: left;
+}
+.conf-input--cambiado {
+    border-color: var(--warning);
+}
+
+/* Cómo se ve la red en la lista de WiFi de un teléfono. */
+.conf-vista-previa {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.conf-vista-previa-titulo {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.conf-vista-red {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 360px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--portal-verde);
+}
+.conf-vista-nombre {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    font-weight: 600;
+}
+.conf-vista-abierta {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
+.conf-respaldo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+.conf-respaldo .est-lista {
+    align-self: stretch;
+}
+
+.est-tarjeta--riesgo {
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+}
+.est-tarjeta--riesgo .est-tarjeta-cabeza h4 {
+    color: var(--danger);
+}
+
+/* Barra de cambios sin guardar: pegada abajo mientras se recorre la
+   pantalla, y sólo existe si hay algo que guardar. */
+.conf-guardar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 14px 14px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.06);
+    animation: conf-sube var(--dur-media) var(--curva);
+}
+.conf-guardar p {
+    margin: 0;
+    min-width: 0;
+    font-size: var(--fs-sm);
+}
+.conf-guardar-lista {
+    color: var(--text-muted);
+}
+.conf-guardar-botones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+.conf-guardar .portal-btn {
+    padding: 9px 16px;
+}
+@keyframes conf-sube {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+}
+
+.btn-mini--suave {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-muted);
+}
+.btn-mini--activo {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* ---------------- Puntos de acceso ---------------- */
+
+.ap-lista,
+.ap-salud,
+.ap-pendientes,
+.ap-altas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ap-fila {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.ap-fila:first-child {
+    border-top: none;
+    padding-top: 2px;
+}
+/* El esclavo cuelga de su principal: una línea lo une a la fila de arriba. */
+.ap-fila--hijo {
+    position: relative;
+    margin-left: 22px;
+    padding-left: 16px;
+    border-top-style: dashed;
+}
+.ap-fila--hijo::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 10px;
+    height: 26px;
+    border-left: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    border-bottom-left-radius: 8px;
+    opacity: 0.55;
+}
+
+.ap-estado {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    margin-top: 6px;
+    border-radius: 50%;
+}
+.ap-estado--bien {
+    background: var(--portal-verde);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--portal-verde) 18%, transparent);
+}
+.ap-estado--trabajando {
+    background: var(--accent);
+    animation: ap-latido 1.2s ease-in-out infinite;
+}
+.ap-estado--mal {
+    background: var(--portal-rojo);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--portal-rojo) 18%, transparent);
+}
+@keyframes ap-latido {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+.ap-fila-cuerpo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.ap-fila-titulo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: var(--fs-md);
+}
+.ap-fila-datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.ap-rol {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.ap-rol--principal {
+    background: color-mix(in srgb, var(--portal-verde) 14%, transparent);
+    color: var(--portal-verde);
+}
+.ap-rol--esclavo {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+}
+
+.ap-senal {
+    display: grid;
+    grid-template-columns: auto minmax(60px, 160px) auto;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.ap-senal-pista {
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 20%, transparent);
+    overflow: hidden;
+}
+.ap-senal-relleno {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+}
+.ap-senal--buena .ap-senal-relleno {
+    background: var(--portal-verde);
+}
+.ap-senal--regular .ap-senal-relleno {
+    background: var(--warning);
+}
+.ap-senal--debil .ap-senal-relleno {
+    background: var(--portal-rojo);
+}
+.ap-senal-valor {
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ap-fila-acciones {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+.ap-menu {
+    position: relative;
+}
+.ap-menu-boton {
+    min-width: 34px;
+    justify-content: center;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+.ap-menu-lista {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    min-width: 210px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow-alto);
+    animation: ap-menu-abre var(--dur-rapida) var(--curva);
+}
+@keyframes ap-menu-abre {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+.ap-menu-lista button {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    color: var(--text);
+    font-size: var(--fs-sm);
+    text-align: left;
+    cursor: pointer;
+}
+.ap-menu-lista button:hover,
+.ap-menu-lista button:focus-visible {
+    background: var(--bg);
+    outline: none;
+}
+.ap-menu-lista .ap-menu-riesgo {
+    color: var(--danger);
+}
+
+.ap-renombrar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.ap-renombrar .input-ajuste {
+    width: 200px;
+    text-align: left;
+    padding: 6px 10px;
+}
+
+/* Salud de la malla: una lista de chequeo. */
+.ap-salud li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.ap-salud li:first-child {
+    border-top: none;
+    padding-top: 0;
+}
+.ap-salud li > div {
+    flex: 1;
+    min-width: 0;
+}
+.ap-salud-marca {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+}
+.ap-salud--bien .ap-salud-marca {
+    background: var(--portal-verde);
+}
+.ap-salud--bien .ap-salud-marca::after {
+    content: "✓";
+}
+.ap-salud--aviso .ap-salud-marca {
+    background: var(--warning);
+}
+.ap-salud--aviso .ap-salud-marca::after {
+    content: "!";
+}
+.ap-salud--mal .ap-salud-marca {
+    background: var(--portal-rojo);
+}
+.ap-salud--mal .ap-salud-marca::after {
+    content: "✕";
+}
+.ap-salud--neutro .ap-salud-marca {
+    background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+.ap-salud--neutro .ap-salud-marca::after {
+    content: "–";
+}
+.ap-salud-titulo {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.ap-salud-ayuda {
+    margin: 2px 0 0;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+/* Esperando para sumarse. */
+.ap-pendiente {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 14px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.ap-pendiente:first-child {
+    border-top: none;
+    padding-top: 0;
+}
+.ap-pendiente-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.ap-mac {
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.ap-llega {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.ap-llega--aire {
+    color: var(--accent);
+}
+.ap-llega--cable {
+    color: var(--portal-verde);
+}
+.ap-pendiente-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ap-pendiente-nombre {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.ap-pendiente-nombre .input-ajuste {
+    width: 200px;
+    text-align: left;
+}
+.ap-pendiente-form .portal-btn {
+    padding: 9px 18px;
+}
+.ap-ignorados {
+    margin-top: 4px;
+}
+.ap-ignorados .est-lista li {
+    align-items: center;
+    gap: 10px;
+}
+
+/* Alta en marcha: los cinco pasos como una línea de avance. */
+.ap-alta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.ap-alta:first-child {
+    border-top: none;
+    padding-top: 0;
+}
+.ap-alta-cabeza {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+}
+.ap-alta-tiempo {
+    margin-left: auto;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.ap-alta--fallido .ap-alta-tiempo {
+    color: var(--danger);
+    font-weight: 600;
+}
+.ap-alta--listo .ap-alta-tiempo {
+    color: var(--portal-verde);
+    font-weight: 600;
+}
+.ap-alta-detalle {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.ap-pasos {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.ap-paso {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.ap-paso::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: -50%;
+    width: 100%;
+    height: 2px;
+    background: color-mix(in srgb, var(--text-muted) 25%, transparent);
+}
+.ap-paso:first-child::before {
+    display: none;
+}
+.ap-paso-marca {
+    position: relative;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+    background: var(--surface);
+}
+.ap-paso--hecho {
+    color: var(--text);
+}
+.ap-paso--hecho::before {
+    background: var(--portal-verde);
+}
+.ap-paso--hecho .ap-paso-marca {
+    border-color: var(--portal-verde);
+    background: var(--portal-verde);
+}
+.ap-paso--actual {
+    color: var(--accent);
+    font-weight: 600;
+}
+.ap-paso--actual .ap-paso-marca {
+    border-color: var(--accent);
+    animation: ap-latido 1.2s ease-in-out infinite;
+}
+.ap-paso--fallo {
+    color: var(--danger);
+    font-weight: 600;
+}
+.ap-paso--fallo .ap-paso-marca {
+    border-color: var(--danger);
+    background: var(--danger);
+}
+
+@media (max-width: 720px) {
+    .conf-campo {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .conf-campo-control {
+        align-self: flex-start;
+    }
+    .conf-guardar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px 16px;
+    }
+    .conf-guardar-lista {
+        display: none;
+    }
+    .conf-guardar-botones {
+        justify-content: flex-end;
+    }
+    .ap-fila {
+        flex-wrap: wrap;
+    }
+    .ap-fila-acciones {
+        width: 100%;
+        padding-left: 22px;
+    }
+    .ap-fila--hijo {
+        margin-left: 10px;
+    }
+    .ap-senal {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+    .ap-pendiente-form,
+    .ap-pendiente-nombre,
+    .ap-pendiente-nombre .input-ajuste {
+        width: 100%;
+    }
+    .ap-paso-texto {
+        font-size: 10px;
+    }
+}
+
+.ap-pasos-leyenda {
+    display: none;
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--accent);
+    font-weight: 600;
+}
+.ap-alta--fallido .ap-pasos-leyenda {
+    color: var(--danger);
+}
+.conf-input-ancho.input-ajuste {
+    width: 100%;
+}
+
+/* En oscuro, el verde de marca sobre fondo oscuro no se lee como texto. */
+:root[data-theme="dark"] .ap-rol--principal,
+:root[data-theme="dark"] .ap-llega--cable {
+    color: #4ade80;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .ap-rol--principal,
+    :root:not([data-theme="light"]) .ap-llega--cable {
+        color: #4ade80;
+    }
+}
+
+@media (max-width: 720px) {
+    /* Las cinco etiquetas no entran en un teléfono: queda sólo la del paso
+       actual, y abajo la leyenda "Paso 3 de 5: Firmware". */
+    .ap-paso-texto {
+        display: none;
+    }
+    .ap-pasos-leyenda {
+        display: block;
+    }
+    /* Señal de que el menú sigue a la derecha. */
+    .conf-menu {
+        -webkit-mask-image: linear-gradient(to right, #000 82%, transparent);
+        mask-image: linear-gradient(to right, #000 82%, transparent);
+    }
+}
+
+/* =====================================================================
+   BARRA SUPERIOR (rediseño 1.15.0): dónde estoy · ¿anda todo? · acciones.
+   Las luces van juntas en un mismo control, como el menú de pestañas de
+   Configuración, y cada una se abre con su detalle.
+   ===================================================================== */
+
+.app-header.barra {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+}
+
+.barra-titulo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.barra-marca {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.barra-titulo h1 {
+    margin: 2px 0 0;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.barra-luces {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--bg);
+}
+.barra-luz-envoltura {
+    position: relative;
+}
+.barra-luz {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--dur-rapida) var(--curva);
+}
+.barra-luz:hover,
+.barra-luz--abierta {
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.barra-luz-etiqueta {
+    font-weight: 600;
+}
+.barra-luz-texto {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.barra-luz-texto--rojo {
+    color: var(--danger);
+    font-weight: 600;
+}
+.barra-luz-texto--naranja {
+    color: var(--warning);
+    font-weight: 600;
+}
+.barra-luz-flecha {
+    color: var(--text-muted);
+    margin-left: -2px;
+}
+
+.barra-punto {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+.barra-punto--verde {
+    background: var(--portal-verde);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-verde) 20%, transparent);
+}
+.barra-punto--naranja {
+    background: var(--warning);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 22%, transparent);
+}
+.barra-punto--rojo {
+    background: var(--portal-rojo);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-rojo) 22%, transparent);
+    animation: barra-late 1.4s ease-in-out infinite;
+}
+.barra-punto--gris {
+    background: color-mix(in srgb, var(--text-muted) 55%, transparent);
+}
+@keyframes barra-late {
+    50% {
+        box-shadow: 0 0 0 6px color-mix(in srgb, var(--portal-rojo) 0%, transparent);
+    }
+}
+
+/* El detalle de cada luz. */
+.barra-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-alto);
+    animation: barra-abre var(--dur-rapida) var(--curva);
+}
+.barra-pop--ancho {
+    width: 380px;
+}
+@keyframes barra-abre {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -4px);
+    }
+}
+.barra-pop-cabeza {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-md);
+}
+.barra-pop-estado {
+    margin-left: auto;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.barra-pop-lectura {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+.barra-pop-dato {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.barra-pop-lista {
+    margin: 0;
+    padding-left: 18px;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+.barra-pop-pie {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+.barra-pop-acciones {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* La lista de AP del desplegable. */
+.barra-aps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.barra-ap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.barra-ap--esclavo {
+    padding-left: 16px;
+}
+.barra-ap-nombre {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: var(--fs-sm);
+}
+.barra-ap-nombre span {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.barra-ap-estado {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.barra-ap-estado--verde {
+    color: var(--portal-verde);
+}
+.barra-ap-estado--naranja {
+    color: var(--warning);
+}
+.barra-ap-estado--rojo {
+    color: var(--danger);
+}
+.barra-ap-clientes {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.barra-acciones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.barra-actualizar,
+.barra-salir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.15s;
+}
+.barra-actualizar:hover:not(:disabled),
+.barra-salir:hover {
+    border-color: var(--portal-verde);
+    color: var(--portal-verde);
+}
+.barra-actualizar:disabled {
+    cursor: progress;
+    opacity: 0.8;
+}
+.barra-actualizar--girando svg {
+    animation: barra-gira 0.8s linear infinite;
+}
+@keyframes barra-gira {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.barra-usuario {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.barra-usuario-inicial {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--portal-verde) 15%, transparent);
+    color: var(--portal-verde);
+    font-weight: 700;
+    font-size: var(--fs-sm);
+}
+:root[data-theme="dark"] .barra-usuario-inicial,
+:root[data-theme="dark"] .barra-ap-estado--verde {
+    color: #4ade80;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .barra-usuario-inicial,
+    :root:not([data-theme="light"]) .barra-ap-estado--verde {
+        color: #4ade80;
+    }
+}
+
+/* Pantallas medianas: las luces muestran sólo su nombre; el estado se lee
+   en el color y, al tocarla, en el detalle. */
+@media (max-width: 1280px) {
+    .barra-luz-texto {
+        display: none;
+    }
+    .barra-usuario-nombre {
+        display: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .app-header.barra {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "titulo acciones"
+            "luces luces";
+        gap: 10px 12px;
+        padding: 10px 16px;
+    }
+    .barra-titulo {
+        grid-area: titulo;
+    }
+    .barra-acciones {
+        grid-area: acciones;
+    }
+    .barra-luces {
+        grid-area: luces;
+        justify-content: space-between;
+    }
+    .barra-luz-envoltura {
+        flex: 1;
+    }
+    .barra-luz {
+        width: 100%;
+        justify-content: center;
+        padding: 7px 6px;
+    }
+    .barra-actualizar span,
+    .barra-salir span {
+        display: none;
+    }
+    .barra-actualizar,
+    .barra-salir {
+        width: 32px;
+        padding: 0;
+        justify-content: center;
+    }
+    .barra-pop,
+    .barra-pop--ancho {
+        position: fixed;
+        top: auto;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        transform: none;
+        margin-top: 8px;
+        animation: none;
+    }
+    .barra-luz-envoltura:first-child .barra-pop {
+        left: 12px;
+    }
+}
+@media (max-width: 420px) {
+    .barra-titulo h1 {
+        font-size: var(--fs-lg);
+    }
+    .barra-usuario {
+        display: none;
+    }
+}
+
+/* Lo que está bien no necesita palabras: el texto de la luz aparece sólo
+   cuando pide atención (naranja o rojo). Así la barra no aprieta el título
+   justo cuando hay un problema. */
+.barra-luz-texto--verde,
+.barra-luz-texto--gris {
+    display: none;
+}
+.barra-pop .barra-luz-texto--verde,
+.barra-pop .barra-luz-texto--gris {
+    display: inline;
+}
+@media (min-width: 901px) {
+    .app-header.barra {
+        grid-template-columns: minmax(200px, 1fr) auto auto;
+    }
+}
+.barra-marca {
+    white-space: nowrap;
+}
+.barra-luz-texto {
+    max-width: 120px;
+}
+@media (max-width: 1560px) {
+    .barra-usuario-nombre {
+        display: none;
+    }
+}
+
+
+/* Peso de la publicidad (compresión automática, 1.16.0). */
+.promo-peso {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.promo-peso--trabajando {
+    color: var(--accent);
+}
+.promo-peso--aviso {
+    color: var(--warning);
+}
+.promo-peso-antes {
+    text-decoration: line-through;
+}
+.promo-peso-despues {
+    color: var(--text);
+}
+.promo-peso-ahorro {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--portal-verde) 14%, transparent);
+    color: var(--portal-verde);
+    font-weight: 600;
+}
+.promo-peso-giro {
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: barra-gira 0.8s linear infinite;
+}
+
+/* =====================================================================
+   PUBLICIDAD (rediseño 1.17.0): misma línea que Configuración y la barra.
+   ===================================================================== */
+
+.promo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.promo-chip--verde {
+    color: var(--portal-verde);
+}
+.promo-chip--naranja {
+    color: var(--warning);
+}
+.promo-chip--gris {
+    color: var(--text-muted);
+}
+
+/* El teléfono a la izquierda, angosto; el estado a la derecha. */
+.promo-fila {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+}
+
+/* Un teléfono: vertical, bordes redondeados, el mismo fondo con manchas rojo
+   y verde del portal, y la publicidad cubriendo la pantalla ("cover"), como
+   en el portal real. */
+.promo-telefono {
+    position: relative;
+    overflow: hidden;
+    align-self: center;
+    width: 100%;
+    max-width: 240px;
+    aspect-ratio: 9 / 16;
+    margin: 0 auto;
+    border: 8px solid #1a1d23;
+    border-radius: 30px;
+    background: var(--bg);
+    box-shadow: var(--shadow-alto);
+}
+.promo-telefono::before,
+.promo-telefono::after {
+    content: "";
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    filter: blur(46px);
+    opacity: 0.25;
+}
+.promo-telefono::before {
+    background: var(--portal-rojo);
+    top: -50px;
+    left: -50px;
+}
+.promo-telefono::after {
+    background: var(--portal-verde);
+    bottom: -50px;
+    right: -50px;
+}
+.promo-telefono-media {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.promo-telefono--apagada .promo-telefono-media {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+.promo-telefono-sello {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+}
+.promo-telefono-vacio {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--portal-verde);
+    font-weight: 700;
+}
+.promo-telefono--modal {
+    max-width: 230px;
+    margin: 16px auto 20px;
+}
+:root[data-theme="dark"] .promo-telefono {
+    border-color: #3a3f4b;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .promo-telefono {
+        border-color: #3a3f4b;
+    }
+}
+
+.promo-datos {
+    margin-top: 4px;
+}
+
+/* Zona para soltar el archivo. */
+.promo-soltar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 26px 16px;
+    border: 2px dashed color-mix(in srgb, var(--text-muted) 40%, transparent);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text-muted);
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color var(--dur-rapida) var(--curva),
+        background var(--dur-rapida) var(--curva),
+        color var(--dur-rapida) var(--curva);
+}
+.promo-soltar:hover,
+.promo-soltar:focus-visible,
+.promo-soltar--encima {
+    border-color: var(--portal-verde);
+    background: color-mix(in srgb, var(--portal-verde) 7%, var(--bg));
+    color: var(--portal-verde);
+    outline: none;
+}
+.promo-soltar[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.6;
+}
+.promo-soltar-titulo {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+.promo-soltar-ayuda {
+    margin: 0;
+    font-size: var(--fs-xs);
+}
+
+.promo-requisitos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.promo-requisitos li {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+.promo-requisitos .promo-requisitos--no {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    color: var(--danger);
+}
+.promo-requisitos .promo-requisitos--si {
+    background: color-mix(in srgb, var(--portal-verde) 12%, transparent);
+    color: var(--portal-verde);
+}
+
+.promo-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.promo-peso-ahorro {
+    margin-left: 4px;
+}
+
+@media (max-width: 900px) {
+    .promo-fila {
+        grid-template-columns: 1fr;
+    }
+    .promo-cifras {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* En oscuro, el verde de marca no se lee como texto sobre fondo oscuro. */
+:root[data-theme="dark"] .promo-peso-ahorro,
+:root[data-theme="dark"] .promo-requisitos .promo-requisitos--si,
+:root[data-theme="dark"] .promo-chip--verde {
+    color: #4ade80;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .promo-peso-ahorro,
+    :root:not([data-theme="light"]) .promo-requisitos .promo-requisitos--si,
+    :root:not([data-theme="light"]) .promo-chip--verde {
+        color: #4ade80;
+    }
+}
+
+/* =====================================================================
+   NOTIFICACIONES (1.18.0): la campanita con los últimos 5 y la pantalla
+   con todo el historial. Misma línea que la barra y Configuración.
+   ===================================================================== */
+
+.barra-punto--azul {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.sidebar-conteo--grave {
+    background: var(--portal-rojo);
+    color: #fff;
+}
+
+/* ---- Campanita ---- */
+.campana-panel.cam {
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: var(--shadow-alto);
+    animation: barra-abre-simple var(--dur-rapida) var(--curva);
+}
+@keyframes barra-abre-simple {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+.cam-cabeza {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    font-size: var(--fs-md);
+}
+.cam-cabeza-nota {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.cam-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: min(60vh, 460px);
+    overflow-y: auto;
+}
+.cam-item {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+.cam-item .barra-punto {
+    margin-top: 5px;
+}
+.cam-item--abierta {
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
+}
+.cam-item--nueva {
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.cam-item--vista .cam-item-titulo,
+.cam-item--reemplazada .cam-item-titulo,
+.cam-item--resuelta .cam-item-titulo {
+    font-weight: 500;
+}
+.cam-item-cuerpo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.cam-item-titulo {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+}
+.cam-item-mensaje {
+    margin: 0;
+    font-size: var(--fs-xs);
+    line-height: 1.45;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.cam-item-pie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    margin: 2px 0 0;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.cam-estado {
+    font-weight: 600;
+}
+.cam-estado--abierta {
+    color: var(--danger);
+}
+.cam-estado--nueva {
+    color: var(--accent);
+}
+.cam-estado--resuelta {
+    color: var(--portal-verde);
+}
+.cam-solucionar {
+    align-self: flex-start;
+    margin-top: 6px;
+}
+.cam-ver-todas {
+    display: block;
+    width: 100%;
+    padding: 11px 16px;
+    border: none;
+    background: var(--bg);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+}
+.cam-ver-todas:hover {
+    color: var(--portal-verde);
+}
+
+/* ---- Pantalla ---- */
+.notif-tab-cuenta {
+    margin-left: 6px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    display: inline-block;
+    text-align: center;
+}
+.notif-tab-cuenta--grave {
+    background: var(--portal-rojo);
+}
+.notif-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.notif-cifra--grave {
+    color: var(--danger);
+}
+
+.notif-filtros {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+.notif-temas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.notif-tema {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+    transition: 0.15s;
+}
+.notif-tema span {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+}
+.notif-tema:hover {
+    border-color: var(--portal-verde);
+}
+.notif-tema--activo {
+    border-color: var(--portal-verde);
+    background: color-mix(in srgb, var(--portal-verde) 10%, var(--surface));
+    color: var(--portal-verde);
+    font-weight: 600;
+}
+.notif-filtros-derecha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.notif-buscar {
+    width: 260px;
+    max-width: 100%;
+}
+
+.notif-dias {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.notif-dia-titulo {
+    margin: 0 0 4px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.notif-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.notif-fila {
+    display: grid;
+    grid-template-columns: 52px 10px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+    padding: 11px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.notif-lista .notif-fila:first-child {
+    border-top: none;
+}
+.notif-fila .barra-punto {
+    margin-top: 5px;
+}
+.notif-hora {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    padding-top: 1px;
+}
+.notif-fila-cuerpo {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.notif-fila-titulo {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.notif-fila--nueva .notif-fila-titulo,
+.notif-fila--abierta .notif-fila-titulo {
+    font-weight: 700;
+}
+.notif-fila-mensaje {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.notif-fila-pie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.notif-mas {
+    align-self: center;
+}
+/* La lista de abiertas lleva la fecha completa: la hora se ensancha. */
+.est-tarjeta--riesgo .notif-fila {
+    grid-template-columns: 120px 10px minmax(0, 1fr) auto;
+}
+
+:root[data-theme="dark"] .cam-estado--resuelta,
+:root[data-theme="dark"] .notif-tema--activo {
+    color: #4ade80;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .cam-estado--resuelta,
+    :root:not([data-theme="light"]) .notif-tema--activo {
+        color: #4ade80;
+    }
+}
+
+@media (max-width: 900px) {
+    .notif-cifras {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .notif-filtros-derecha {
+        width: 100%;
+    }
+    .notif-buscar {
+        flex: 1;
+        width: auto;
+    }
+    .notif-fila,
+    .est-tarjeta--riesgo .notif-fila {
+        grid-template-columns: 10px minmax(0, 1fr);
+    }
+    .notif-fila {
+        row-gap: 3px;
+    }
+    .notif-hora {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .notif-fila .barra-punto {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+    }
+    .notif-fila-cuerpo {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .notif-fila-accion {
+        grid-column: 2;
+        grid-row: 3;
+    }
+}
+
+/* =====================================================================
+   NIVELES DE LAS NOTIFICACIONES (1.19.0): el color dice qué tan
+   importante es, no si se vio.
+     rojo Grave · naranja Atención · verde Bien · gris Rutina
+   ===================================================================== */
+
+:root {
+    --niv-grave: var(--portal-rojo);
+    --niv-atencion: var(--warning);
+    --niv-bien: var(--portal-verde);
+    --niv-rutina: color-mix(in srgb, var(--text-muted) 55%, transparent);
+}
+:root[data-theme="dark"] {
+    --niv-bien: #4ade80;
+    --niv-grave: #f87171;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --niv-bien: #4ade80;
+        --niv-grave: #f87171;
+    }
+}
+
+/* Franja de color a la izquierda. */
+.niv {
+    position: relative;
+}
+.niv::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--niv-rutina);
+}
+.niv--grave::before {
+    background: var(--niv-grave);
+}
+.niv--atencion::before {
+    background: var(--niv-atencion);
+}
+.niv--bien::before {
+    background: var(--niv-bien);
+}
+.cam-item.niv {
+    padding-left: 18px;
+}
+.notif-fila.niv {
+    padding-left: 12px;
+}
+
+/* La etiqueta del nivel, delante del título. */
+.cam-item-titulo,
+.notif-fila-titulo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.niv-etiqueta {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.niv-etiqueta--grave {
+    background: color-mix(in srgb, var(--niv-grave) 14%, transparent);
+    color: var(--niv-grave);
+}
+.niv-etiqueta--atencion {
+    background: color-mix(in srgb, var(--niv-atencion) 16%, transparent);
+    color: var(--niv-atencion);
+}
+.niv-etiqueta--bien {
+    background: color-mix(in srgb, var(--niv-bien) 14%, transparent);
+    color: var(--niv-bien);
+}
+.niv-etiqueta--rutina {
+    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+    color: var(--text-muted);
+}
+.niv-nueva {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+/* El estado ya no pinta: lo nuevo va en negrita (ver .cam-item--nueva),
+   la grave abierta con fondo suave rojo y el punto latiendo. */
+.cam-item--nueva {
+    background: none;
+}
+.cam-item--abierta,
+.notif-fila--abierta {
+    background: color-mix(in srgb, var(--niv-grave) 7%, transparent);
+}
+.notif-fila--abierta {
+    border-radius: 8px;
+}
+
+.barra-punto--rojo-quieto {
+    background: var(--niv-grave);
+}
+/* Sólo en las notificaciones: las luces de la barra quedan como estaban. */
+.niv .barra-punto--verde,
+.notif-nivel .barra-punto--verde {
+    background: var(--niv-bien);
+    box-shadow: none;
+}
+
+/* El número de la campanita en naranja si lo más grave pendiente es "atención". */
+.campana-conteo-atencion {
+    background: var(--warning);
+    color: #fff;
+}
+
+/* Filtro por nivel. */
+.notif-niveles {
+    margin-bottom: -4px;
+}
+.notif-filtro-rotulo {
+    align-self: center;
+    margin-right: 2px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.notif-nivel .barra-punto {
+    width: 8px;
+    height: 8px;
+    box-shadow: none;
+    animation: none;
+}
+
+/* =====================================================================
+   BLOQUEADOS Y CLIENTES EXCLUSIVOS (rediseño 1.20.0)
+   ===================================================================== */
+
+.cli-tab-cuenta {
+    margin-left: 6px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    display: inline-block;
+    text-align: center;
+}
+.tab.activo .cli-tab-cuenta {
+    background: color-mix(in srgb, var(--portal-verde) 16%, transparent);
+    color: var(--portal-verde);
+}
+
+.cli-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cli-cifras .est-cifra-etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.cli-cifras .barra-punto {
+    width: 8px;
+    height: 8px;
+    box-shadow: none;
+    animation: none;
+}
+.cli-cifra-texto {
+    font-size: var(--fs-xl);
+}
+
+.cli-buscar {
+    width: 300px;
+    max-width: 100%;
+}
+
+/* La tabla vive dentro de la tarjeta: sin borde propio, y la franja de color
+   del nivel en la primera celda (en una fila de tabla, ::before no sirve). */
+.cli-tabla {
+    margin: 0 -20px -18px;
+    border: none;
+    border-radius: 0 0 12px 12px;
+}
+.cli-tabla tr.niv::before {
+    display: none;
+}
+.cli-tabla tr.niv > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-rutina);
+}
+.cli-tabla tr.niv--grave > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-grave);
+}
+.cli-tabla tr.niv--atencion > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-atencion);
+}
+.cli-tabla tr.niv--bien > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-bien);
+}
+.cli-tabla td:first-child,
+.cli-tabla th:first-child {
+    padding-left: 20px;
+}
+.cli-tabla td:last-child,
+.cli-tabla th:last-child {
+    padding-right: 20px;
+}
+
+.cli-pastilla {
+    margin-left: 8px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--exclusivo-fondo);
+    border: 1px solid var(--exclusivo-linea);
+    font-size: 10.5px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+/* Valores comparados contra lo normal. */
+.cli-velocidad {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.6;
+}
+.cli-sentido {
+    width: 12px;
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+}
+.cli-valor {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.cli-valor--mas {
+    color: var(--niv-bien);
+}
+.cli-valor--menos {
+    color: var(--niv-grave);
+}
+.cli-valor--igual {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.cli-pendientes li {
+    align-items: center;
+    gap: 12px;
+}
+.cli-pendiente-valores {
+    display: flex;
+    gap: 12px;
+    font-weight: 600;
+    color: var(--niv-bien);
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    .cli-cifras {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cli-buscar {
+        width: 100%;
+    }
+    .cli-tabla {
+        margin: 0 -16px -18px;
+    }
+}
+
+/* Bloqueados y Exclusivos simplificados (1.20.1): sin informe, la lista
+   directo en una caja con el buscador arriba. */
+.cli-cuerpo {
+    padding-top: 16px;
+}
+.cli-caja {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow: hidden;
+}
+.cli-barra {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.cli-caja .cli-tabla {
+    margin: 0;
+    border-radius: 0;
+}
+.cli-caja .est-vacio {
+    padding: 24px 8px;
+}
+.cli-leyenda {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 14px;
+}
+.cli-leyenda::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.cli-leyenda--grave::before {
+    background: var(--niv-grave);
+}
+.cli-leyenda--atencion::before {
+    background: var(--niv-atencion);
+}
+.cli-cuerpo > .est-fila {
+    margin-top: 16px;
+}
+
+/* =====================================================================
+   LOGS (rediseño 1.21.0): mismo contenido y botones, con la estética del
+   panel. Azul = lo que hizo un administrador; verde = los clientes.
+   ===================================================================== */
+
+.logs-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+.logs-leyenda {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.logs-leyenda::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.logs-leyenda--admin::before {
+    background: var(--accent);
+}
+.logs-leyenda--clientes::before {
+    background: var(--niv-bien);
+}
+
+.logs-nuevo {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 18px;
+}
+
+/* La barra: rango de fechas a la izquierda, descargas a la derecha. */
+.logs-barra {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+.logs-rango {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.logs-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.logs-campo span {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.logs-campo input {
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-family: inherit;
+    transition: border-color var(--dur-rapida) var(--curva);
+}
+.logs-campo input:focus {
+    outline: none;
+    border-color: var(--portal-verde);
+    background: var(--surface);
+}
+.logs-buscar {
+    border-color: var(--portal-verde);
+    background: var(--portal-verde);
+    color: #fff;
+    font-weight: 600;
+    height: 36px;
+    padding: 0 16px;
+}
+.logs-buscar:hover:not(:disabled) {
+    color: #fff;
+    filter: brightness(1.08);
+}
+.logs-nuevo .btn-mini--suave {
+    height: 36px;
+}
+.logs-nuevo .logs-descargas {
+    margin-left: 0;
+    align-items: center;
+}
+
+/* La tabla dentro de su caja, con la franja por origen. */
+.logs-nuevo .logs-tabla {
+    max-height: 62vh;
+    border: none;
+    border-radius: 0;
+}
+.logs-nuevo .logs-tabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+}
+.logs-fila > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-bien);
+}
+.logs-fila--admin > td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+.logs-dia {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.logs-hora {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.logs-accion {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    background: color-mix(in srgb, var(--niv-bien) 12%, transparent);
+    color: var(--niv-bien);
+}
+.logs-accion--admin {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+}
+.logs-quien {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+.logs-inicial {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+.logs-fila--admin .logs-inicial {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+}
+.logs-detalle {
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    max-width: 520px;
+}
+:root[data-theme="dark"] .logs-accion--admin,
+:root[data-theme="dark"] .logs-fila--admin .logs-inicial {
+    color: #93b4ff;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .logs-accion--admin,
+    :root:not([data-theme="light"]) .logs-fila--admin .logs-inicial {
+        color: #93b4ff;
+    }
+}
+
+@media (max-width: 720px) {
+    .logs-barra,
+    .logs-rango {
+        align-items: stretch;
+    }
+    .logs-campo,
+    .logs-campo input {
+        width: 100%;
+    }
+}
+.logs-nuevo .logs-detalle {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 280px;
+}
+.logs-nuevo .logs-quien {
+    white-space: normal;
+}
+:root[data-theme="dark"] .logs-campo input {
+    color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .logs-campo input {
+        color-scheme: dark;
+    }
+}
+
+/* Logs 1.21.1: el rango se marca con el calendario de Estadísticas. El botón
+   se ve como un campo (mismo alto y fondo que el buscador), con el rango
+   elegido en verde. */
+.logs-fechas {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 240px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        border-color var(--dur-rapida) var(--curva),
+        background var(--dur-rapida) var(--curva);
+}
+.logs-fechas > span {
+    flex: 1;
+    text-align: left;
+    white-space: nowrap;
+}
+.logs-fechas:hover,
+.logs-fechas--abierto {
+    border-color: var(--portal-verde);
+    background: var(--surface);
+}
+.logs-fechas--elegido {
+    color: var(--text);
+    font-weight: 600;
+}
+.logs-fechas--elegido svg:first-child {
+    color: var(--portal-verde);
+}
+.logs-fechas-flecha {
+    color: var(--text-muted);
+    transition: transform var(--dur-rapida) var(--curva);
+}
+.logs-fechas--abierto .logs-fechas-flecha {
+    transform: rotate(180deg);
+}
+:root[data-theme="dark"] .logs-fechas--elegido svg:first-child {
+    color: #4ade80;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .logs-fechas--elegido svg:first-child {
+        color: #4ade80;
+    }
+}
+@media (max-width: 720px) {
+    .logs-fechas {
+        width: 100%;
+    }
+}
+/* El texto del botón no hereda el estilo de rótulo de .logs-campo span. */
+.logs-campo .logs-fechas span {
+    font-size: var(--fs-sm);
+    font-weight: inherit;
+    color: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+
+/* =====================================================================
+   HISTÓRICO DE CONEXIONES (rediseño 1.22.0): mismo contenido y botones,
+   con la estética de Logs y Estadísticas.
+   ===================================================================== */
+.hist-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+.hist-sub strong {
+    color: var(--text);
+}
+.hist-leyenda {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.hist-leyenda::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.hist-leyenda--navego::before {
+    background: var(--niv-bien);
+}
+.hist-leyenda--solo::before {
+    background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+.hist-periodo {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--portal-verde) 12%, transparent);
+    color: var(--niv-bien);
+    font-weight: 600;
+}
+.hist-herramientas {
+    align-items: center;
+}
+.hist-buscar {
+    width: 340px;
+    max-width: 100%;
+}
+.hist-fila > td:first-child {
+    box-shadow: inset 3px 0 0 transparent;
+}
+.hist-fila--conectado > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-bien);
+}
+.hist-veces {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 150px;
+}
+.hist-numero {
+    min-width: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.hist-numero--navego {
+    color: var(--niv-bien);
+}
+.hist-numero--solo {
+    color: var(--text-muted);
+}
+.hist-veces .hist-barra {
+    display: block;
+    width: 64px;
+    height: 6px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+    overflow: hidden;
+}
+.hist-barra-navego {
+    display: block;
+    height: 100%;
+    background: var(--niv-bien);
+}
+@media (max-width: 720px) {
+    .hist-buscar {
+        width: 100%;
+    }
+}
+
+
+/* =====================================================================
+   CLIENTES REGISTRADOS (rediseño 1.23.0): mismo contenido y botones, con
+   la estética de Logs e Histórico.
+   ===================================================================== */
+.reg-editar {
+    align-self: center;
+    margin: 0;
+}
+.reg-leyenda-exclusivo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.reg-leyenda-exclusivo::before {
+    content: "";
+    width: 12px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--exclusivo-fondo);
+    box-shadow: inset 3px 0 0 var(--exclusivo-linea);
+}
+/* Conectado ahora: franja verde (el fondo amarillo del exclusivo se queda). */
+.reg-tabla tr.reg-fila--conectado > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-bien);
+}
+.reg-tabla {
+    max-height: none;
+}
+
+
+/* =====================================================================
+   DISPOSITIVOS CONECTADOS (rediseño 1.24.0)
+   ===================================================================== */
+
+/* Las tres tarjetas, como una franja de cifras (igual que Estadísticas). */
+.stats-grid.conn-resumen {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: visible;
+}
+.stats-grid.conn-resumen .stat {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+.stats-grid.conn-resumen .stat + .stat {
+    border-left: 1px solid var(--border);
+}
+.stats-grid.conn-resumen .stat::before {
+    display: none;
+}
+.stats-grid.conn-resumen .stat:hover {
+    transform: none;
+    box-shadow: none;
+}
+.conn-cifra {
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    text-align: left;
+    padding: 18px 22px;
+}
+.conn-cifra .stat-label {
+    order: 0;
+    color: var(--text);
+    font-size: var(--fs-sm);
+    text-transform: none;
+    letter-spacing: normal;
+}
+.conn-cifra .stat-value {
+    order: 1;
+}
+.conn-cifra-contexto {
+    order: 2;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
+.conn-sub .enlace-boton {
+    font-weight: 600;
+}
+/* Bloqueado: franja roja (el fondo amarillo del exclusivo se queda). */
+.conn-tabla tr.conn-fila--bloqueado > td:first-child {
+    box-shadow: inset 3px 0 0 var(--niv-grave);
+}
+
+@media (max-width: 900px) {
+    .stats-grid.conn-resumen .stat + .stat {
+        border-left: none;
+        border-top: 1px solid var(--border);
+    }
+}
+.conn-barra {
+    justify-content: flex-start;
+}
+.panel-header > .reg-leyenda-exclusivo {
+    align-self: center;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+:root[data-theme="dark"] .chip-exclusivo {
+    color: #4ade80;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .chip-exclusivo {
+        color: #4ade80;
+    }
+}
+
+
+/* =====================================================================
+   BARRA LATERAL (rediseño 1.25.0): la marca con su sello, ítems con el
+   verde suave y la rayita de la pantalla actual, versión al pie.
+   ===================================================================== */
+.sidebar {
+    padding: 20px 12px 14px;
+    gap: 24px;
+}
+.sidebar-marca {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 2px 8px 0;
+    font-size: inherit;
+    font-weight: inherit;
+    font-family: inherit;
+    letter-spacing: normal;
+}
+.sidebar-sello {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--portal-verde) 85%, #fff), var(--portal-verde));
+    color: #fff;
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--portal-verde) 30%, transparent);
+}
+.sidebar-marca-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.1;
+}
+.sidebar-marca-nombre {
+    font-size: 21px;
+    font-weight: 900;
+    font-family: "Arial Black", "Segoe UI Black", "Century Gothic", sans-serif;
+    letter-spacing: 0.01em;
+}
+.sidebar-marca-bajada {
+    margin-top: 3px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+}
+
+.sidebar-seccion-titulo {
+    margin-left: 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+.sidebar-item {
+    position: relative;
+    padding: 9px 12px;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--text) 82%, var(--text-muted));
+}
+.sidebar-item .sidebar-icono {
+    color: var(--text-muted);
+    transition: color var(--dur-rapida) var(--curva);
+}
+.sidebar-item:hover {
+    background: var(--bg);
+    color: var(--text);
+}
+.sidebar-item:hover .sidebar-icono {
+    color: var(--text);
+}
+/* La pantalla actual: verde suave, texto e ícono verdes y una rayita. */
+.sidebar-item.activo {
+    background: color-mix(in srgb, var(--portal-verde) 11%, transparent);
+    color: var(--portal-verde);
+    font-weight: 700;
+}
+.sidebar-item.activo .sidebar-icono {
+    color: var(--portal-verde);
+}
+.sidebar-item.activo::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--portal-verde);
+}
+.sidebar-item.activo .sidebar-conteo {
+    background: var(--portal-verde);
+    color: #fff;
+}
+.sidebar-item.activo .sidebar-conteo--grave {
+    background: var(--portal-rojo);
+}
+:root[data-theme="dark"] .sidebar-item.activo,
+:root[data-theme="dark"] .sidebar-item.activo .sidebar-icono {
+    color: #4ade80;
+}
+:root[data-theme="dark"] .sidebar-item.activo::before {
+    background: #4ade80;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .sidebar-item.activo,
+    :root:not([data-theme="light"]) .sidebar-item.activo .sidebar-icono {
+        color: #4ade80;
+    }
+    :root:not([data-theme="light"]) .sidebar-item.activo::before {
+        background: #4ade80;
+    }
+}
+
+.sidebar-pie {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: auto;
+    padding: 12px 12px 2px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.sidebar-pie-punto {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--portal-verde);
+}
+
+@media (max-width: 900px) {
+    .sidebar-pie {
+        display: none;
+    }
+}
+
+
+/* =====================================================================
+   REFLEJOS (1.27.0): cada interacción del panel responde
+   =====================================================================
+   Pedido: que todo lo que se toca en el panel reaccione, sin cambiar la
+   estética. No hay colores nuevos ni formas nuevas: se usan los mismos
+   verdes, bordes y sombras de siempre, y la misma familia de movimiento
+   de arriba (--curva, --dur-rapida/media/lenta).
+
+   Referencias: la respuesta al presionar va entre 100 y 160 ms, los menús
+   por debajo de 250 ms y nada de la interfaz pasa de 300 ms; curva de
+   frenado (sale rápido, llega suave), nunca de arranque lento; escala 0,97
+   al presionar. Lo que se va, se va más rápido de lo que entra.
+
+   Reglas de esta capa:
+   - Sólo transform y opacity en lo que se mueve (no width/height/top).
+   - Las entradas usan fill "backwards": cuando terminan no queda ningún
+     transform puesto. Un transform permanente en un contenedor rompería
+     los menús y el calendario, que son position: fixed por dentro.
+   - Nada se mueve solo en reposo; todo responde a algo que pasó.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Cambio de pantalla
+   ---------------------------------------------------------------------
+   Al elegir otra opción del menú (o tocar Actualizar), la pantalla nueva
+   entra subiendo apenas, por bloques y en el orden en que se leen: el
+   resumen primero, la tabla después. Le dice a la vista "esto es nuevo"
+   sin hacer esperar: todo termina antes de 400 ms. */
+@keyframes pantallaEntra {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+/* :where() excluye el aviso flotante y los diálogos (que cuelgan directo
+   de acá y tienen su propia animación) sin sumar especificidad: así las
+   demoras de abajo siguen ganando. */
+.contenido > :where(:not(.toast, .modal-overlay)) {
+    animation: pantallaEntra var(--dur-lenta) var(--curva) backwards;
+}
+.contenido > :nth-child(2) { animation-delay: 50ms; }
+.contenido > :nth-child(3) { animation-delay: 100ms; }
+.contenido > :nth-child(n + 4) { animation-delay: 140ms; }
+
+/* Dentro de los informes (Estadísticas, Configuración, Publicidad,
+   Notificaciones...), las secciones siguen el mismo escalonado. Es lo que
+   también se ve al cambiar de pestaña en Configuración. */
+@keyframes bloqueEntra {
+    from { opacity: 0; transform: translateY(5px); }
+}
+
+.est-cuerpo > :where(:not(.toast, .modal-overlay)) {
+    animation: bloqueEntra var(--dur-media) var(--curva) backwards;
+}
+.est-cuerpo > :nth-child(1) { animation-delay: 60ms; }
+.est-cuerpo > :nth-child(2) { animation-delay: 100ms; }
+.est-cuerpo > :nth-child(3) { animation-delay: 140ms; }
+.est-cuerpo > :nth-child(n + 4) { animation-delay: 180ms; }
+.contenido > .toast,
+.contenido > .modal-overlay,
+.est-cuerpo > .toast,
+.est-cuerpo > .modal-overlay {
+    animation-delay: 0s;
+}
+
+/* ---------------------------------------------------------------------
+   2. Menú lateral
+   --------------------------------------------------------------------- */
+/* La regla general de la navegación no incluía transform: el hundido al
+   presionar saltaba de golpe en vez de acompañar. */
+.sidebar a,
+.sidebar button,
+nav a,
+nav button {
+    transition: background-color var(--dur-media) var(--curva),
+                color var(--dur-media) ease,
+                box-shadow var(--dur-rapida) ease,
+                transform var(--dur-rapida) var(--curva);
+}
+
+.sidebar-item:active {
+    transform: scale(0.98);
+}
+
+/* El ícono se asoma hacia la derecha al señalar el ítem: indica hacia
+   dónde lleva sin cambiar ningún color nuevo. */
+.sidebar-item .sidebar-icono {
+    transition: color var(--dur-rapida) var(--curva), transform var(--dur-media) var(--curva);
+}
+.sidebar-item:hover .sidebar-icono {
+    transform: translateX(2px);
+}
+
+/* La rayita verde de la pantalla actual crece desde el centro al llegar,
+   igual que la selección de la lista de clientes. Se nota a qué ítem se
+   pasó sin tener que buscarlo. */
+.sidebar-item.activo::before {
+    animation: barraSeleccion var(--dur-media) var(--curva);
+}
+
+/* El contador cambia → late una vez, como el de la campana. */
+.sidebar-conteo {
+    animation: latido 420ms var(--curva);
+}
+
+/* ---------------------------------------------------------------------
+   3. Pestañas (Configuración, Bloqueados, Exclusivos, Logs,
+      Notificaciones, Estadísticas)
+   ---------------------------------------------------------------------
+   No tenían estado al pasar el mouse: sólo la elegida se distinguía. */
+.tab:hover:not(.activo):not(:disabled) {
+    color: var(--text);
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+
+/* La pestaña elegida "se posa": la píldora blanca aparece desde un poco
+   más chica. Así el ojo ve a cuál se pasó. */
+@keyframes pestanaPosa {
+    from { opacity: 0.4; transform: scale(0.94); }
+}
+.tab.activo {
+    animation: pestanaPosa var(--dur-media) var(--curva);
+}
+
+/* ---------------------------------------------------------------------
+   4. Botones
+   --------------------------------------------------------------------- */
+/* El botón verde de la marca sólo animaba el color: el hundido al
+   presionar era instantáneo. Se le suma transform y sombra. El brillo
+   que lo cruza al pasar el mouse se queda como estaba. */
+.portal-btn {
+    transition: background-color 0.3s, transform var(--dur-rapida) var(--curva),
+                box-shadow var(--dur-rapida) ease;
+}
+.portal-btn:hover:not(:disabled) {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--portal-rojo) 28%, transparent);
+}
+.portal-btn:active:not(:disabled) {
+    box-shadow: none;
+}
+
+.btn-primary {
+    transition: background-color var(--dur-rapida) ease, transform var(--dur-rapida) var(--curva);
+}
+
+/* "Cancelar", "Editar cliente registrado", "Cerrar"... no reaccionaban al
+   mouse. Se les da la misma respuesta que a los botones chicos del panel
+   (.btn-mini): el borde y el texto pasan al verde. */
+.btn-secondary {
+    transition: border-color var(--dur-rapida) ease, color var(--dur-rapida) ease,
+                background-color var(--dur-rapida) ease, transform var(--dur-rapida) var(--curva);
+}
+.btn-secondary:hover:not(:disabled) {
+    border-color: var(--portal-verde);
+    color: var(--portal-verde);
+}
+
+/* Los botones de ícono (acciones de las tablas, tema, campana) hunden un
+   poco más que el resto: son chicos y el 3% no se llega a ver. */
+.icon-btn:active:not(:disabled),
+.btn-icono:active:not(:disabled) {
+    transform: scale(0.92);
+}
+
+/* El ícono de las acciones de la tabla se agranda apenas al señalarlo. */
+.btn-icono svg {
+    transition: transform var(--dur-rapida) var(--curva);
+}
+.btn-icono:hover:not(:disabled) svg {
+    transform: scale(1.1);
+}
+
+/* Las luces de la barra superior y Salir: mismo hundido que el resto. */
+.barra-luz {
+    transition: background var(--dur-rapida) var(--curva), box-shadow var(--dur-rapida) ease,
+                transform var(--dur-rapida) var(--curva);
+}
+.barra-luz:active {
+    transform: scale(0.97);
+}
+
+/* Los enlaces dentro del texto ("Mostrar todos", "Ver todas"). */
+.enlace-boton,
+.cam-ver-todas {
+    transition: opacity var(--dur-rapida) ease, text-underline-offset var(--dur-rapida) var(--curva);
+}
+.enlace-boton:hover,
+.cam-ver-todas:hover {
+    opacity: 0.8;
+    text-underline-offset: 4px;
+}
+
+.chip-quitar {
+    transition: background-color var(--dur-rapida) ease, color var(--dur-rapida) ease,
+                transform var(--dur-rapida) var(--curva);
+}
+.chip-quitar:active {
+    transform: scale(0.85);
+}
+
+/* ---------------------------------------------------------------------
+   5. Foco del teclado
+   ---------------------------------------------------------------------
+   La mayoría de los botones no mostraba nada al llegar con Tab: quien usa
+   el teclado no sabía dónde estaba parado. Un anillo verde, sólo con el
+   teclado (no al hacer clic). :where() no suma especificidad, así que los
+   campos que ya tienen su propio foco lo conservan. */
+:where(button, a, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--portal-verde) 70%, transparent);
+    outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------
+   6. Campos de texto y listas desplegables
+   --------------------------------------------------------------------- */
+/* Los buscadores cambiaban de golpe al recibir el foco. */
+.buscador {
+    transition: border-color var(--dur-rapida) ease, box-shadow var(--dur-media) var(--curva),
+                background-color var(--dur-rapida) ease;
+}
+.buscador:hover:not(:focus):not(:disabled) {
+    border-color: color-mix(in srgb, var(--portal-verde) 45%, var(--border));
+}
+
+.input-ajuste:hover:not(:focus):not(:disabled) {
+    border-color: var(--border);
+}
+
+.prompt-selector,
+.select-telefonos {
+    transition: border-color var(--dur-rapida) ease, box-shadow var(--dur-media) var(--curva);
+}
+.prompt-selector:hover:not(:focus):not(:disabled),
+.select-telefonos:hover:not(:focus):not(:disabled) {
+    border-color: color-mix(in srgb, var(--portal-verde) 45%, var(--border));
+}
+
+/* ---------------------------------------------------------------------
+   7. Interruptores (encendido / apagado)
+   ---------------------------------------------------------------------
+   Como en el teléfono: al señalarlo aparece un halo suave, y al presionarlo
+   la perilla se estira hacia donde va a ir. El interruptor entero no se
+   achica (la regla general de los botones lo hacía). */
+.toggle-switch {
+    transition: background var(--dur-media) ease, box-shadow var(--dur-rapida) ease;
+}
+.toggle-switch:active:not(:disabled) {
+    transform: none;
+}
+.toggle-switch:hover:not(:disabled) {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--portal-verde) 14%, transparent);
+}
+.toggle-switch-perilla {
+    transition: transform var(--dur-media) var(--curva);
+}
+/* Se estira con scaleX (no con width) desde el borde contrario al que va:
+   apagado crece hacia la derecha, encendido hacia la izquierda. */
+.toggle-switch:active:not(:disabled) .toggle-switch-perilla {
+    transform-origin: left center;
+    transform: scaleX(1.25);
+}
+.toggle-switch.activo:active:not(:disabled) .toggle-switch-perilla {
+    transform-origin: right center;
+    transform: translateX(18px) scaleX(1.25);
+}
+
+/* ---------------------------------------------------------------------
+   8. Calendario
+   --------------------------------------------------------------------- */
+/* Se abría de golpe. Ahora sale desde el botón que lo abrió (está anclado
+   abajo a la izquierda de él), igual que los otros menús. */
+.cal-panel {
+    transform-origin: top left;
+    animation: surgirDesdeArriba var(--dur-media) var(--curva);
+}
+
+.cal-celda {
+    transition: background-color 0.12s ease, color 0.12s ease, transform var(--dur-rapida) var(--curva);
+}
+.cal-celda:active:not(:disabled) {
+    transform: scale(0.92);
+}
+
+/* ---------------------------------------------------------------------
+   9. Filas de las listas
+   ---------------------------------------------------------------------
+   Las filas tienen clave propia (MAC, cédula, id), así que esta entrada
+   sólo corre cuando una fila es NUEVA: al abrir la pantalla, al cambiar de
+   pestaña, o cuando se conecta alguien mientras se mira la lista. Lo que
+   ya estaba no parpadea con cada actualización automática.
+   Sólo opacidad: un transform en la fila desacomodaría un instante la
+   columna de acciones anclada. Las primeras diez entran escalonadas; el
+   resto, todas juntas (con 400 filas nadie espera una cascada). */
+@keyframes filaEntra {
+    from { opacity: 0; }
+}
+
+tbody tr,
+.notif-lista > li {
+    animation: filaEntra var(--dur-media) ease-out backwards;
+}
+tbody tr:nth-child(2), .notif-lista > li:nth-child(2) { animation-delay: 20ms; }
+tbody tr:nth-child(3), .notif-lista > li:nth-child(3) { animation-delay: 40ms; }
+tbody tr:nth-child(4), .notif-lista > li:nth-child(4) { animation-delay: 60ms; }
+tbody tr:nth-child(5), .notif-lista > li:nth-child(5) { animation-delay: 80ms; }
+tbody tr:nth-child(6), .notif-lista > li:nth-child(6) { animation-delay: 100ms; }
+tbody tr:nth-child(7), .notif-lista > li:nth-child(7) { animation-delay: 120ms; }
+tbody tr:nth-child(8), .notif-lista > li:nth-child(8) { animation-delay: 140ms; }
+tbody tr:nth-child(9), .notif-lista > li:nth-child(9) { animation-delay: 160ms; }
+tbody tr:nth-child(n + 10), .notif-lista > li:nth-child(n + 10) { animation-delay: 180ms; }
+
+/* ---------------------------------------------------------------------
+   10. Pantalla de entrada
+   --------------------------------------------------------------------- */
+.login-card {
+    animation: surgirDesdeAbajo var(--dur-lenta) var(--curva) backwards;
+}
+
+/* ---------------------------------------------------------------------
+   Movimiento reducido
+   ---------------------------------------------------------------------
+   Quien lo pidió en su sistema no ve desplazamientos ni escalas. Se
+   conservan los cambios de color y de borde, que son los que confirman
+   que algo respondió. */
+@media (prefers-reduced-motion: reduce) {
+    .contenido > :where(:not(.toast, .modal-overlay)),
+    .est-cuerpo > :where(:not(.toast, .modal-overlay)),
+    .sidebar-item.activo::before,
+    .sidebar-conteo,
+    .tab.activo,
+    .cal-panel,
+    tbody tr,
+    .notif-lista > li,
+    .login-card {
+        animation: none;
+    }
+
+    .sidebar-item:active,
+    .sidebar-item:hover .sidebar-icono,
+    .icon-btn:active:not(:disabled),
+    .btn-icono:active:not(:disabled),
+    .btn-icono:hover:not(:disabled) svg,
+    .barra-luz:active,
+    .chip-quitar:active,
+    .cal-celda:active:not(:disabled) {
+        transform: none;
+    }
+
+    .toggle-switch:active:not(:disabled) .toggle-switch-perilla {
+        transform: none;
+    }
+
+    .toggle-switch.activo:active:not(:disabled) .toggle-switch-perilla {
+        transform: translateX(18px);
+    }
+}

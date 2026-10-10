@@ -1,0 +1,248 @@
+name: portalwifi
+
+# ---------------------------------------------------------------------
+# Rotación de los registros
+# ---------------------------------------------------------------------
+# Docker guarda la salida de cada contenedor en un archivo que, de fábrica,
+# NO TIENE LÍMITE: crece hasta llenar el disco y ahí se detiene todo el
+# sistema —y no vuelve a levantar, porque tampoco hay lugar para arrancar.
+#
+# No es un riesgo teórico. El backend registra una línea de ~2 KB por cada
+# petición, y el panel abierto consulta cuatro endpoints cada dos segundos:
+# unos 380 MB por día solo por tener el panel abierto, sin un solo invitado.
+#
+# Con esto cada servicio guarda como mucho 100 MB (5 archivos de 20 MB) y va
+# descartando lo más viejo. Alcanza de sobra para diagnosticar: son varios
+# días de registros.
+x-registros: &registros
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *registros
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *registros
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *registros
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      LOG_LEVEL: info
+      TZ: ${TZ:-America/Caracas}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      MIGRATIONS_DIR: /app/database/migrations
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      DEFAULT_SESSION_DURATION_SECONDS: ${DEFAULT_SESSION_DURATION_SECONDS}
+      DEFAULT_RECONNECT_COOLDOWN_SECONDS: ${DEFAULT_RECONNECT_COOLDOWN_SECONDS}
+      DEFAULT_DOWN_MBPS: ${DEFAULT_DOWN_MBPS}
+      DEFAULT_UP_MBPS: ${DEFAULT_UP_MBPS}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      ADMIN_DEFAULT_USERNAME: ${ADMIN_DEFAULT_USERNAME}
+      ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD}
+      UNIFI_CONTROLLER_URL: ${UNIFI_CONTROLLER_URL}
+      UNIFI_API_PREFIX: ${UNIFI_API_PREFIX}
+      UNIFI_USERNAME: ${UNIFI_USERNAME}
+      UNIFI_PASSWORD: ${UNIFI_PASSWORD}
+      UNIFI_SITE_NAME: ${UNIFI_SITE_NAME}
+      UNIFI_ALLOW_SELF_SIGNED: ${UNIFI_ALLOW_SELF_SIGNED}
+      MIKROTIK_URL: ${MIKROTIK_URL}
+      MIKROTIK_USERNAME: ${MIKROTIK_USERNAME}
+      MIKROTIK_PASSWORD: ${MIKROTIK_PASSWORD}
+      MIKROTIK_RED_INVITADOS: ${MIKROTIK_RED_INVITADOS}
+      CEDULA_API_BASE_URL: ${CEDULA_API_BASE_URL}
+      CEDULA_API_APP_ID: ${CEDULA_API_APP_ID}
+      CEDULA_API_TOKEN: ${CEDULA_API_TOKEN}
+      # Ruta que se le muestra al administrador en el aviso de logs archivados.
+      # Es la del equipo, no la de adentro del contenedor.
+      LOGS_RUTA_VISIBLE: ${LOGS_RUTA_VISIBLE:-./Logs}
+      # Lo mismo para las copias de seguridad automáticas.
+      RESPALDOS_RUTA_VISIBLE: ${RESPALDOS_RUTA_VISIBLE:-C:\WIFIrespaldo}
+    volumes:
+      - ./database/migrations:/app/database/migrations:ro
+      - promo_uploads:/app/uploads
+      # Carpeta "Logs" del equipo: acá caen los ZIP con los logs depurados.
+      # Va como carpeta real (no volumen de Docker) justamente para que el
+      # administrador pueda abrirla desde el explorador de archivos.
+      - ./Logs:/app/logs-archivados
+      # Carpeta del equipo donde caen las copias de seguridad automáticas.
+      #
+      # Va como carpeta real y no como volumen de Docker por dos motivos: el
+      # administrador tiene que poder abrirla desde el explorador para llevarse
+      # una copia, y un respaldo guardado dentro de Docker se perdería junto
+      # con todo lo demás el día que haya que reinstalar.
+      #
+      # Está FUERA de la carpeta del sistema a propósito: así una reinstalación
+      # o un borrado de la carpeta PORTALWIFI no se lleva puestos los respaldos.
+      # Para mandarlos a otro lado —un disco externo, una carpeta de red— se
+      # cambia RESPALDOS_DIR en el .env y se recrea el contenedor; el panel sólo
+      # elige subcarpetas dentro de esta.
+      - ${RESPALDOS_DIR:-C:/WIFIrespaldo}:/app/respaldos
+    expose:
+      - "4000" # solo visible dentro de la red docker; NGINX es el único punto de entrada
+    networks:
+      - internal
+
+  # ---------------------------------------------------------------------
+  # Controlador de UniFi en este mismo servidor (opcional)
+  #
+  # Solo arrancan si en el .env está puesto COMPOSE_PROFILES=unifi. El
+  # instalador lo configura si elegís hospedar el controlador acá; si el
+  # controlador vive en otro lado (una PC con Windows, una Cloud Key, una
+  # UDM), estos dos servicios ni se descargan.
+  #
+  # Tenerlo acá evita que el WiFi dependa de que otra máquina esté prendida:
+  # si el controlador se apaga, el portal registra a los clientes pero nadie
+  # les activa el internet.
+  #
+  # OJO: el AP queda adoptado por UN controlador. Pasar de uno a otro no es
+  # solo levantar este servicio — hay que migrar la copia de seguridad o
+  # volver a adoptarlo. Ver docs/unifi-setup.md.
+  # ---------------------------------------------------------------------
+  unifi-db:
+    # MongoDB 5.0 en adelante exige un procesador con instrucciones AVX. Sin
+    # ellas se cae al arrancar con "Illegal instruction" (código 132) y se
+    # reinicia en bucle. El servidor de la empresa tiene un Core i5 750 (2009),
+    # sin AVX: ahí el instalador pone UNIFI_MONGO_VERSION=4.4, la última que no
+    # lo necesita y que el controlador UniFi todavía soporta.
+    image: mongo:${UNIFI_MONGO_VERSION:-7.0}
+    profiles: ["unifi"]
+    restart: unless-stopped
+    logging: *registros
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${UNIFI_DB_PASSWORD:-cambiar}
+      # Las usa el script de inicialización para crear el usuario que
+      # después utiliza el controlador.
+      MONGO_USER: unifi
+      MONGO_PASS: ${UNIFI_DB_PASSWORD:-cambiar}
+    volumes:
+      - unifi_db:/data/db
+      - ./unifi/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
+    networks:
+      - internal
+
+  unifi:
+    image: lscr.io/linuxserver/unifi-network-application:latest
+    profiles: ["unifi"]
+    restart: unless-stopped
+    logging: *registros
+    depends_on:
+      - unifi-db
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ:-America/Caracas}
+      MONGO_HOST: unifi-db
+      MONGO_PORT: 27017
+      MONGO_DBNAME: unifi
+      MONGO_USER: unifi
+      MONGO_PASS: ${UNIFI_DB_PASSWORD:-cambiar}
+      MONGO_AUTHSOURCE: admin
+    volumes:
+      - unifi_config:/config
+    ports:
+      # 8443: el panel de UniFi, para entrar a su configuración.
+      - "8443:8443"
+      # 8080: por acá se comunican los AP con el controlador. Sin este
+      # puerto abierto el AP no se adopta ni reporta nada.
+      - "8080:8080"
+      - "3478:3478/udp"
+      - "10001:10001/udp"
+      # 8880 y 8843: la redirección del portal cautivo. Cuando un teléfono se
+      # conecta al WiFi, el AP lo manda PRIMERO al controlador, a
+      # http://IP-DEL-CONTROLADOR:8880/guest/... (u 8843 por https), y recién
+      # el controlador lo reenvía al formulario de PORTALWIFI. Sin publicar estos
+      # dos puertos el AP adopta, los teléfonos se conectan, pero el portal
+      # NUNCA salta: el primer salto no llega a ningún lado. Pasó al pasar el
+      # sistema al servidor Linux (en Windows UniFi corría fuera de Docker).
+      - "8880:8880"
+      - "8843:8843"
+    networks:
+      - internal
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    logging: *registros
+    depends_on:
+      - backend
+    ports:
+      - "${HTTP_PORT}:80"
+      - "${HTTPS_PORT}:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/proxy_params.conf:/etc/nginx/proxy_params.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./captive-portal:/usr/share/nginx/captive-portal:ro
+      - certbot_webroot:/var/www/certbot
+    networks:
+      - internal
+
+  # Emisión/renovación de certificados Let's Encrypt en producción (ver README, Fase 2).
+  # No se usa en pruebas locales (ahí se usa un certificado autofirmado).
+  certbot:
+    image: certbot/certbot:latest
+    volumes:
+      - ./nginx/ssl:/etc/letsencrypt
+      - certbot_webroot:/var/www/certbot
+    entrypoint: "true" # no corre nada por defecto; se invoca puntualmente con `docker compose run certbot ...`
+    profiles:
+      - tools
+
+volumes:
+  postgres_data:
+  redis_data:
+  certbot_webroot:
+  promo_uploads:
+  # Solo se crean si se usa el perfil "unifi".
+  unifi_db:
+  unifi_config:
+
+networks:
+  internal:
+    driver: bridge

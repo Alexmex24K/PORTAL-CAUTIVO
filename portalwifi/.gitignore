@@ -1,0 +1,40 @@
+node_modules/
+dist/
+.env
+
+# Y CUALQUIER COPIA DEL .env, no solo el archivo exacto.
+#
+# La regla ".env" sola no alcanza: un respaldo llamado ".env.respaldo-…" o un
+# ".env.viejo" quedaban fuera de ella y aparecian como archivos nuevos, listos
+# para que un "git add -A" distraido los subiera con las contrasenas de la base
+# de datos, el secreto de las sesiones y las credenciales de la API de cedulas
+# adentro. Paso el 01-09-2026 al guardar un respaldo antes de cambiar unas
+# credenciales.
+#
+# El .env.example SI tiene que viajar: es la plantilla sin secretos.
+.env.*
+!.env.example
+*.log
+.DS_Store
+nginx/ssl/*
+!nginx/ssl/.gitkeep
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
+# Logs archivados de la depuración: los ZIP contienen cédulas, teléfonos e
+# historial de conexiones de personas reales. Son datos personales y no
+# tienen que salir del servidor donde se generaron; menos todavía a un
+# repositorio. La carpeta se conserva (.gitkeep) pero su contenido nunca sube.
+Logs/*
+!Logs/.gitkeep
+
+# Las copias de seguridad automáticas ya no caen acá sino en C:\WIFIrespaldo,
+# fuera de la carpeta del sistema, para que una reinstalación no se las lleve
+# puestas. La regla queda por si alguien vuelve a apuntarlas acá: llevan
+# cédulas y teléfonos de clientes reales y no pueden entrar al repositorio.
+Respaldos/
+
+# Lo genera el comando "portalwifi" en cada version instalada en el servidor
+# (la imagen del backend de esa version). No es parte del codigo.
+docker-compose.override.yml

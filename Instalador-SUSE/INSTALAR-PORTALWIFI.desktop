@@ -1,0 +1,19 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Instalar PORTALWIFI (con datos)
+Name[es]=Instalar PORTALWIFI (con datos)
+Comment=Instala el sistema de registro WiFi y restaura los clientes existentes
+Comment[es]=Instala el sistema de registro WiFi y restaura los clientes existentes
+# Terminal=true hace que GNOME abra una consola: el instalador va haciendo
+# preguntas y muestra el avance, asi que necesita una ventana donde escribir.
+Terminal=true
+# Se invoca con "bash <ruta>" y no con la ruta sola a proposito: la carpeta
+# viene de un pendrive formateado en Windows, que no guarda el permiso de
+# ejecucion. Con la ruta sola, el doble clic no hace absolutamente nada
+# hasta que alguien se acuerda de correr chmod +x.
+Exec=bash /opt/PORTALWIFI/instalar.sh
+Path=/opt/PORTALWIFI
+Icon=network-wireless
+Categories=System;Settings;
+Keywords=portalwifi;wifi;instalar;datos;

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Desinstalar PORTALWIFI
+Name[es]=Desinstalar PORTALWIFI
+Comment=Detiene, limpia o desinstala el sistema de registro WiFi
+Comment[es]=Detiene, limpia o desinstala el sistema de registro WiFi
+Terminal=true
+Exec=/opt/PORTALWIFI/desinstalar.sh
+Path=/opt/PORTALWIFI
+Icon=edit-delete
+Categories=System;Settings;
+Keywords=portalwifi;wifi;desinstalar;limpiar;
