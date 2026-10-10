@@ -20,6 +20,18 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.27.2 — 2026-10-10
+
+- **Capturas del sistema** en `capturas/` (17 imágenes: el panel pantalla
+  por pantalla, las luces de estado, el tema oscuro, el panel en el teléfono,
+  y el portal con su política de privacidad), con su índice en
+  `capturas/LEEME.md` y una galería en el README.
+- **Todos los datos de las capturas son inventados** (nombres, cédulas,
+  teléfonos, equipos, MAC, cifras): el panel se corrió con datos de
+  demostración, sin servidor y sin tocar ninguna instalación real. En las del
+  portal se usó "Empresa Demo C.A.".
+- Sin cambios en el sistema.
+
 ## 1.27.1 — 2026-10-10
 
 Documentación para clientes nuevos, y lo que hacía falta en el sistema para
