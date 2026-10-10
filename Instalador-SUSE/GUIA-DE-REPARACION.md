@@ -1,11 +1,11 @@
 # PORTALWIFI — Guía de reparación, paso a paso
 
-Qué hacer cuando algo no anda. Cada caso tiene la misma forma: **cómo se reconoce**, **qué revisar**, **cómo se arregla** y **cómo se comprueba**. Todos salen de fallas que pasaron de verdad en el servidor de la primera instalación.
+Qué hacer cuando algo no anda. Cada caso tiene la misma forma: **cómo se reconoce**, **qué revisar**, **cómo se arregla** y **cómo se comprueba**. Todos salen de fallas que pasaron de verdad en una instalación en producción.
 
-Los comandos se corren **en el servidor** (192.168.1.204), como `root`, entrando por SSH:
+Los comandos se corren **en el servidor** (IP-DEL-SERVIDOR), como `root`, entrando por SSH:
 
 ```bash
-ssh root@192.168.1.204
+ssh root@IP-DEL-SERVIDOR
 cd /opt/PORTALWIFI/sistema
 ```
 
@@ -45,7 +45,7 @@ curl -sk https://localhost/api/red; echo   # el semáforo: verde / amarillo / ro
 
 ## 1. El panel o el portal no responden
 
-**Se reconoce:** el panel no abre en `https://192.168.1.204`, o `portalwifi estado` dice que el sistema no responde.
+**Se reconoce:** el panel no abre en `https://IP-DEL-SERVIDOR`, o `portalwifi estado` dice que el sistema no responde.
 
 **Revisar:**
 ```bash
@@ -76,7 +76,7 @@ Es el caso que más tiempo costó. Se revisa **de afuera hacia adentro**, en est
 El 1 de octubre de 2026 el AP se colgó en hora pico: seguía conectado por cable y UniFi lo mostraba en línea, pero ningún teléfono conseguía dirección.
 
 - **Revisar:** en el MikroTik (*Log*), ¿aparecen líneas `dhcp-guest assigned …` de teléfonos? Si no aparecen, o aparece `dhcp-guest offering lease … without success`, el AP está colgado.
-- **Arreglar:** reiniciar el AP desde UniFi (`https://192.168.1.204:8443/` → *Devices* → PORTALWIFI → *Restart*) o desenchufarlo 10 segundos. Desde la versión 1.10.0 se reinicia solo todas las noches a la 1:00.
+- **Arreglar:** reiniciar el AP desde UniFi (`https://IP-DEL-SERVIDOR:8443/` → *Devices* → PORTALWIFI → *Restart*) o desenchufarlo 10 segundos. Desde la versión 1.10.0 se reinicia solo todas las noches a la 1:00.
 - Detalle: MANUAL punto 9, *El AP deja de pasar el tráfico del WiFi*.
 
 ### 2.2 ¿Ese teléfono ya está autorizado?
@@ -132,7 +132,7 @@ docker compose logs --tail 300 nginx | grep -c 'host=192.168.88.254'
 
 **Arreglar:** `portalwifi-red-wifi corregir`. Le quita a esa placa la salida a internet, sin reiniciar la red. Si dice que la **única** salida a internet es por el MikroTik, no la toca: hay que conectar la otra placa (eth1) a la red de la oficina.
 
-**Comprobar:** `ip -4 route show default` sale por `eth1` (192.168.1.203).
+**Comprobar:** `ip -4 route show default` sale por la placa de la oficina (hacia su puerta de enlace), no por la del MikroTik.
 
 El servidor **nunca** debe salir a internet por el MikroTik ni hacer de respaldo de su red.
 
@@ -203,10 +203,10 @@ docker compose logs --tail 3000 backend | grep -i "reinicio nocturno\|volvió en
 
 ## 8. Las copias de seguridad
 
-- **Dónde están:** las de cada 4 horas en `\\192.168.1.204\htdocs\portalwifi\portal-wifi\respaldos`; las de fuera del servidor en `\\192.168.1.39\sistemas\backup-portal-wifi` (una vez configurada).
+- **Dónde están:** las de cada 4 horas en la carpeta elegida al instalar (por defecto `/var/lib/portalwifi/respaldos`); las de fuera del servidor en la carpeta compartida configurada (`portalwifi-copia-externa estado` la muestra).
 - **Restaurar clientes y configuración:** panel → *Acciones* → *Respaldo* → *Importar*, y elegir el `.json`.
 - **Si se perdió el servidor entero:** reinstalar con el instalador (MANUAL) y después importar el `.json` más nuevo.
-- **La copia externa no corre:** `portalwifi-copia-externa estado`; si nunca se configuró, `portalwifi-copia-externa configurar` (pide la contraseña del usuario `sistemas` de 192.168.1.39).
+- **La copia externa no corre:** `portalwifi-copia-externa estado`; si nunca se configuró, `portalwifi-copia-externa configurar` (pide la carpeta compartida, el usuario y la contraseña de la PC de destino).
 - Detalle: MANUAL puntos 12 y 12.1.
 
 ---
@@ -238,12 +238,12 @@ Si el servidor **no se encendió solo** después del corte, es el BIOS: la opci�
 |---|---|
 | El sistema en uso | `/opt/PORTALWIFI/sistema` (apunta a `/opt/PORTALWIFI/versiones/<versión>`) |
 | Configuración y contraseñas | `/opt/PORTALWIFI/compartido/.env` (solo root) |
-| Copias de seguridad | `/srv/www/htdocs/portalwifi/respaldos` |
-| Copia diaria de registros (5 días) | `/srv/www/htdocs/portalwifi/registros` |
-| Controlador UniFi | `https://192.168.1.204:8443/` (usuario y contraseña en el `.env`: `UNIFI_USERNAME`, `UNIFI_PASSWORD`) |
-| Panel | `https://192.168.1.204/`; en las PC de la oficina, `Panel PORTALWIFI (servidor).exe` |
+| Copias de seguridad | `/var/lib/portalwifi/respaldos` (o la carpeta elegida al instalar) |
+| Copia diaria de registros (5 días) | `/var/lib/portalwifi/registros` (al lado de la de copias) |
+| Controlador UniFi | `https://IP-DEL-SERVIDOR:8443/` (usuario y contraseña en el `.env`: `UNIFI_USERNAME`, `UNIFI_PASSWORD`) |
+| Panel | `https://IP-DEL-SERVIDOR/`; en las PC de la oficina, `Panel PORTALWIFI (servidor).exe` (se genera con `Panel para las PC de la oficina/compilar.ps1`) |
 | MikroTik | `http://192.168.88.1` (usuario y contraseña en el `.env`: `MIKROTIK_*`) |
-| AP principal | U7 Pro **PORTALWIFI**, `8c:ed:e1:7a:f1:f8`, en ether2 del MikroTik |
+| AP principal | El que va por cable al MikroTik (se ve en *Configuración → Puntos de acceso*) |
 | Historial de versiones | `documentacion/CHANGELOG.md` |
 
 **Comandos del sistema:** `portalwifi` (versiones), `portalwifi-red-wifi`, `portalwifi-unifi-reparar`, `portalwifi-redireccion-portal`, `portalwifi-copia-registros`, `portalwifi-copia-externa`. Todos se pueden correr cuando haga falta: revisan antes de tocar, y lo que está bien no lo cambian.

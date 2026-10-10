@@ -901,7 +901,7 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                                 )}
                             </>
                         )}
-                        <p className="est-nota">Se vigila cada 30 segundos desde el 05-10-2026 (versión 1.13.0).</p>
+                        <p className="est-nota">Se vigila cada 15 segundos.</p>
                     </Tarjeta>
                 </div>
             </Seccion>

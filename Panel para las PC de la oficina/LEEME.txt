@@ -6,7 +6,7 @@ QUE ES
 --------
 
 "Panel PORTALWIFI (servidor).exe" abre el panel de administracion de
-PORTALWIFI que corre en el servidor (192.168.1.204), desde cualquier PC
+PORTALWIFI que corre en el servidor, desde cualquier PC
 de la red de la oficina. No instala nada en la PC salvo el certificado
 del servidor, la primera vez.
 
@@ -41,6 +41,19 @@ servidor, y solo instala ese. Si alguna vez aparece el aviso "el
 certificado que presenta el servidor NO es el esperado", no hay que
 seguir sin avisarle a Sistemas: o el servidor se reinstalo (y hay que
 actualizar el programa), o otro equipo se esta haciendo pasar por el.
+
+
+ANTES DE USARLO: DECIRLE CUAL ES EL SERVIDOR
+---------------------------------------------
+
+Junto al .exe va un archivo "servidor.txt" con dos lineas:
+
+  1. La IP del servidor (por ejemplo 192.168.1.50).
+  2. La huella del certificado del servidor. Se obtiene EN el servidor:
+       openssl x509 -in /opt/PORTALWIFI/sistema/nginx/ssl/fullchain.pem -noout -fingerprint -sha1
+     (se copia tal cual; los ":" no molestan).
+
+Sin ese archivo, el programa avisa y no abre nada.
 
 
 SI CAMBIA EL SERVIDOR

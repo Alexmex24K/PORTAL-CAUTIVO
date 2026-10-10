@@ -40,7 +40,9 @@ URL_IOS="http://captive.apple.com/hotspot-detect.html"
 URL_WINDOWS="http://www.msftconnecttest.com/connecttest.txt"
 
 MAC_PRUEBA="02:00:00:be:11:%s"
-AP_PRUEBA="8c:ed:e1:7a:f1:f8"   # U7 Pro "PORTALWIFI" (desde el 02-10-2026; antes el U6+ 0c:ea:14:8c:1a:a1)
+# MAC del AP con la que se simula la llegada desde UniFi. Por defecto una de
+# prueba; para usar la de un AP real: AP_PRUEBA=aa:bb:cc:dd:ee:ff ./validar-portal.sh
+AP_PRUEBA="${AP_PRUEBA:-02:00:00:a9:00:01}"
 
 ok=0
 fallos=0

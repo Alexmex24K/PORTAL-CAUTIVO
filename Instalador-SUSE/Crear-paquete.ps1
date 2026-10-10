@@ -36,6 +36,16 @@
 #   .env           las contrasenas de ESTA PC; el servidor arma las suyas
 #   nginx/ssl      el certificado de ESTA PC; el servidor genera el propio
 #   Logs           ZIP de registros con datos de clientes
+#
+# MODO VACIO (-Vacio): CLIENTE NUEVO
+# ----------------------------------
+# Con -Vacio (o con "Crear-paquete-vacio.ps1", que lo llama asi) arma el
+# paquete SIN DATOS: ni base de datos ni publicidad, y no hace falta que
+# Docker este corriendo. El instalador, al no encontrar la carpeta datos/,
+# hace una instalacion de cero y pide el usuario del panel. Es el que se usa
+# para instalar en una empresa nueva. Este paquete no lleva datos personales.
+
+param([switch]$Vacio)
 
 $ErrorActionPreference = "Stop"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
@@ -46,13 +56,14 @@ $origenProyecto    = Join-Path $raiz "portalwifi"
 $origenInstalacion = Join-Path $raiz "Instalacion"
 
 # Fuera del repositorio, a proposito. Ver el comentario de arriba.
-$carpetaPaquete = Join-Path (Split-Path $raiz -Parent) "PORTALWIFI-paquete-con-datos"
+$nombrePaquete  = if ($Vacio) { "PORTALWIFI-paquete-vacio" } else { "PORTALWIFI-paquete-con-datos" }
+$carpetaPaquete = Join-Path (Split-Path $raiz -Parent) $nombrePaquete
 $salida         = Join-Path $carpetaPaquete "PORTALWIFI"
 
 # Archivo suelto que marca la carpeta como generada por este script. Solo se
 # borra automaticamente lo que tenga esta marca; cualquier otra cosa se
 # respeta y el script se detiene.
-$marca = ".paquete-portalwifi-con-datos"
+$marca = if ($Vacio) { ".paquete-portalwifi-vacio" } else { ".paquete-portalwifi-con-datos" }
 
 $excluirCarpetas = @("node_modules", "dist", ".git", "Logs", "graphify-out")
 $excluirArchivos = @(".env", ".env.respaldo-*", "*.tsbuildinfo", "vite.config.js", "vite.config.d.ts")
@@ -146,7 +157,8 @@ function EscribirTextoParaLinux($ruta, $lineas) {
     [System.IO.File]::WriteAllText($ruta, (($lineas -join "`n") + "`n"), $sinBom)
 }
 
-Titulo "PORTALWIFI  -  Paquete de instalacion CON DATOS"
+if ($Vacio) { Titulo "PORTALWIFI  -  Paquete de instalacion VACIO (cliente nuevo)" }
+else        { Titulo "PORTALWIFI  -  Paquete de instalacion CON DATOS" }
 
 try {
     # -----------------------------------------------------------------
@@ -159,6 +171,7 @@ try {
         throw "El destino ($salida) esta dentro del proyecto ($raiz). Armar el paquete ahi borraria el proyecto."
     }
 
+    if (-not $Vacio) {
     Escribir "Comprobando Docker..." "DarkGray"
     docker version --format "{{.Server.Version}}" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Docker no responde. Abri Docker Desktop y espera a que arranque." }
@@ -178,6 +191,7 @@ try {
     $pgBase    = LeerDelEnv $envRuta "POSTGRES_DB"
     if ([string]::IsNullOrWhiteSpace($pgUsuario)) { $pgUsuario = "wifi_portal" }
     if ([string]::IsNullOrWhiteSpace($pgBase))    { $pgBase    = "wifi_portal" }
+    }
 
     $version = "desconocida"
     $pkgBackend = Join-Path $origenProyecto "backend\package.json"
@@ -186,7 +200,7 @@ try {
     }
 
     Escribir "Version del sistema: $version" "DarkGray"
-    Escribir "Base de datos: $pgBase (usuario $pgUsuario)" "DarkGray"
+    if (-not $Vacio) { Escribir "Base de datos: $pgBase (usuario $pgUsuario)" "DarkGray" }
 
     # -----------------------------------------------------------------
     # Preparar la carpeta de salida
@@ -199,8 +213,9 @@ try {
         Remove-Item $salida -Recurse -Force
     }
     New-Item -ItemType Directory -Path $salida -Force | Out-Null
-    Set-Content -Path (Join-Path $salida $marca) -Value "Generado por Crear-paquete.ps1 (con datos)" -Encoding utf8
+    Set-Content -Path (Join-Path $salida $marca) -Value "Generado por Crear-paquete.ps1 ($(if ($Vacio) { 'vacio' } else { 'con datos' }))" -Encoding utf8
 
+    if (-not $Vacio) {
     $destinoDatos = Join-Path $salida "datos"
     New-Item -ItemType Directory -Path $destinoDatos -Force | Out-Null
 
@@ -296,6 +311,7 @@ try {
     )
     foreach ($t in $conteos.Keys) { $lineasManifiesto += "filas.$($t)=$($conteos[$t])" }
     EscribirTextoParaLinux (Join-Path $destinoDatos "MANIFIESTO.txt") $lineasManifiesto
+    }
 
     # -----------------------------------------------------------------
     # 5. El sistema
@@ -328,7 +344,7 @@ try {
     # -----------------------------------------------------------------
     Escribir "Copiando el instalador y el manual..." "White"
     Get-ChildItem $carpetaInstalador -File |
-        Where-Object { $_.Name -ne "Crear-paquete.ps1" } |
+        Where-Object { $_.Name -notlike "Crear-paquete*.ps1" } |
         ForEach-Object { Copy-Item $_.FullName -Destination $salida }
 
     # El desinstalador y la configuracion del router salen de "Instalacion/":
@@ -381,11 +397,18 @@ try {
     Write-Host "    MANUAL.md            el manual completo"
     Write-Host "    mikrotik-hex-s.rsc   configuracion del router"
     Write-Host "    sistema/             el sistema (backend, panel, portal)"
-    Write-Host "    datos/               la base de datos y la publicidad"
-    Write-Host ""
-    Write-Host "  CONTIENE DATOS DE CLIENTES REALES" -ForegroundColor Yellow
-    Write-Host "  Cedulas y telefonos. No lo subas a ningun lado, no lo mandes" -ForegroundColor Yellow
-    Write-Host "  por correo, y borra el pendrive cuando el servidor este listo." -ForegroundColor Yellow
+    if ($Vacio) {
+        Write-Host ""
+        Write-Host "  SIN DATOS: instalacion de cero para una empresa nueva." -ForegroundColor Green
+        Write-Host "  El instalador pide el usuario y la contrasena del panel." -ForegroundColor Green
+    }
+    else {
+        Write-Host "    datos/               la base de datos y la publicidad"
+        Write-Host ""
+        Write-Host "  CONTIENE DATOS DE CLIENTES REALES" -ForegroundColor Yellow
+        Write-Host "  Cedulas y telefonos. No lo subas a ningun lado, no lo mandes" -ForegroundColor Yellow
+        Write-Host "  por correo, y borra el pendrive cuando el servidor este listo." -ForegroundColor Yellow
+    }
     Write-Host ""
     Write-Host "  Siguiente paso: copiar la carpeta PORTALWIFI al pendrive y" -ForegroundColor Cyan
     Write-Host "  seguir el MANUAL desde el servidor." -ForegroundColor Cyan

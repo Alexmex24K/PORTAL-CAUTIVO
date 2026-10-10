@@ -45,7 +45,8 @@
 # VALORES A REVISAR — es lo único que cambia entre instalaciones
 # ---------------------------------------------------------------------
 :local ipServidor       "192.168.88.254"
-:local macServidor      "30:0E:D5:19:29:92"
+# CAMBIAR: la MAC de la placa del servidor que va conectada al MikroTik.
+:local macServidor      "AA:BB:CC:DD:EE:FF"
 # POR QUÉ 10.99 Y NO UN RANGO MÁS "NATURAL"
 #
 # El rango de invitados no puede chocar con NINGUNA red que la empresa ya use
@@ -68,7 +69,7 @@
 # La WAN: poner "fija" o "dhcp".
 :local modoWan          "fija"
 :local ipWan            "192.168.1.19/24"
-:local gatewayWan       "192.168.1.203"
+:local gatewayWan       "192.168.1.1"
 
 
 # ---------------------------------------------------------------------
@@ -407,7 +408,7 @@
 #   /ip pool add name=pool-lan ranges=192.168.88.100-192.168.88.200
 #   /ip dhcp-server add address-pool=pool-lan interface=bridgeLocal name=dhcp-lan lease-time=1h disabled=no
 #   /ip dhcp-server network add address=192.168.88.0/24 gateway=192.168.88.1 dns-server=192.168.88.1
-#   /ip dhcp-server lease add address=192.168.88.254 mac-address=30:0E:D5:19:29:92 server=dhcp-lan comment="Servidor PORTALWIFI"
+#   /ip dhcp-server lease add address=192.168.88.254 mac-address=AA:BB:CC:DD:EE:FF server=dhcp-lan comment="Servidor PORTALWIFI"
 #
 #   # 3. NAT
 #   /ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade comment="NAT: salida a internet"

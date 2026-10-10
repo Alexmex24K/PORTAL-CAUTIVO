@@ -26,9 +26,9 @@ CREATE INDEX IF NOT EXISTS aps_altas_mac_idx ON aps_altas (mac, iniciado_at DESC
 
 -- EQUIPOS IGNORADOS
 --
--- APs que el panel NO ofrece para sumar. Arranca con el U6 LR de la oficina
--- (60:22:32:fb:99:05, red 192.168.10.x): no es de PORTALWIFI y el usuario pidió
--- expresamente no adoptarlo. Lista JSON de MAC en minúscula.
+-- APs que el panel NO ofrece para sumar (por ejemplo, uno de otra red que el
+-- controlador ve pero no es del WiFi de invitados). Arranca vacía; se llena
+-- desde el panel con "Ignorar". Lista JSON de MAC en minúscula.
 INSERT INTO settings (key, value, description) VALUES
-    ('aps_ignorados', '["60:22:32:fb:99:05"]', 'MAC de los AP que el panel no ofrece para sumar')
+    ('aps_ignorados', '[]', 'MAC de los AP que el panel no ofrece para sumar')
 ON CONFLICT (key) DO NOTHING;

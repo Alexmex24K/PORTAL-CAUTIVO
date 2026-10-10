@@ -58,9 +58,11 @@ set -uo pipefail
 
 CONF=/etc/portalwifi/copia-externa.conf
 # Valores por defecto; el archivo de configuración los reemplaza.
-DESTINO_RECURSO="//192.168.1.39/sistemas"
+# Sin destino de fábrica: cada instalación elige la PC y la carpeta
+# compartida con "portalwifi-copia-externa configurar".
+DESTINO_RECURSO=""
 DESTINO_CARPETA="backup-portal-wifi"
-DESTINO_VISIBLE='\\192.168.1.39\sistemas\backup-portal-wifi'
+DESTINO_VISIBLE="(sin configurar)"
 CREDENCIALES=/etc/portalwifi/copia-externa.cred
 DIARIOS=5
 SEMANALES=2
@@ -95,7 +97,7 @@ morir() { echo "${ROJO}  $*${FIN}"; exit 1; }
 valor_env() { grep -E "^$1=" "$ENV_PORTALWIFI" 2>/dev/null | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"; }
 
 ORIGEN="$(valor_env RESPALDOS_DIR)"
-ORIGEN="${ORIGEN:-/srv/www/htdocs/portalwifi/respaldos}"
+ORIGEN="${ORIGEN:-/var/lib/portalwifi/respaldos}"
 [ -n "$PRUEBA" ] && ORIGEN="${PRUEBA_ORIGEN:-$ORIGEN}"
 
 # ---------------------------------------------------------------------
@@ -103,6 +105,7 @@ ORIGEN="${ORIGEN:-/srv/www/htdocs/portalwifi/respaldos}"
 # ---------------------------------------------------------------------
 montar() {
     [ -n "$PRUEBA" ] && { mkdir -p "$PUNTO"; return 0; }
+    [ -n "$DESTINO_RECURSO" ] || { echo "Falta configurar la carpeta de destino: portalwifi-copia-externa configurar"; return 1; }
     [ -f "$CREDENCIALES" ] || { echo "Falta configurar el usuario de la carpeta de destino: portalwifi-copia-externa configurar"; return 1; }
     mountpoint -q "$PUNTO" && umount "$PUNTO" 2>/dev/null
     mkdir -p "$PUNTO"
@@ -370,12 +373,14 @@ Origen:                $ORIGEN (servidor $(ip -4 route get 1.1.1.1 2>/dev/null |
 
 escribir_leeme() {
     local base="$PUNTO/$DESTINO_CARPETA"
+    local ip
+    ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
     sed 's/$/\r/' > "$base/LEEME.txt" 2>/dev/null <<LEEME
 =====================================================================
  PORTALWIFI - Copias de seguridad fuera del servidor
 =====================================================================
 
-Esta carpeta la llena sola el servidor de PORTALWIFI (192.168.1.204), cada
+Esta carpeta la llena sola el servidor de PORTALWIFI (${ip:-este servidor}), cada
 2 horas de 07:05 a 23:05. Es la copia de las copias: si el disco del
 servidor se daña, acá queda con qué restaurar.
 
@@ -418,7 +423,7 @@ avisa la campanita del panel de PORTALWIFI.
 CÓMO SE RESTAURA
 ------------------
 
-  1. Entrar al panel de PORTALWIFI (https://192.168.1.204).
+  1. Entrar al panel de PORTALWIFI (https://${ip:-IP-DEL-SERVIDOR}).
   2. Acciones -> Respaldo -> Importar.
   3. Elegir el .json de Diarios (o de Semanales, si hace falta ir más atrás).
 
@@ -465,12 +470,40 @@ cmd_copiar() {
     morir "No se pudo hacer la copia: $fallo"
 }
 
+# Escribe el archivo de configuración con los valores actuales.
+escribir_conf() {
+    mkdir -p "$(dirname "$CONF")"
+    cat > "$CONF" <<CONFIG
+# PORTALWIFI - adónde van las copias fuera del servidor
+DESTINO_RECURSO="$DESTINO_RECURSO"
+DESTINO_CARPETA="$DESTINO_CARPETA"
+DESTINO_VISIBLE='$DESTINO_VISIBLE'
+CREDENCIALES=$CREDENCIALES
+DIARIOS=$DIARIOS
+SEMANALES=$SEMANALES
+PROYECTO=$PROYECTO
+ENV_PORTALWIFI=$ENV_PORTALWIFI
+CONFIG
+}
+
 cmd_configurar() {
     [ -t 0 ] || morir "Hay que correrlo desde una terminal: pide la contraseña."
-    local usuario clave dominio
+    local usuario clave dominio carpeta actual=""
     echo ""
+    # La carpeta compartida se escribe como en Windows (\\IP\recurso) y se
+    # guarda como la entiende mount.cifs (//IP/recurso).
+    [ -n "$DESTINO_RECURSO" ] && actual="$(printf '%s' "$DESTINO_RECURSO" | tr '/' '\\')"
+    read -r -p "  Carpeta compartida de la otra PC (ej: \\\\192.168.1.20\\respaldos)${actual:+ [$actual]}: " carpeta
+    carpeta="${carpeta:-$actual}"
+    [ -n "$carpeta" ] || morir "Hace falta la carpeta compartida de destino."
+    carpeta="$(printf '%s' "$carpeta" | tr '\\' '/')"
+    while [ "${carpeta#/}" != "$carpeta" ]; do carpeta="${carpeta#/}"; done
+    DESTINO_RECURSO="//$carpeta"
+    DESTINO_VISIBLE="$(printf '%s' "$DESTINO_RECURSO/$DESTINO_CARPETA" | tr '/' '\\')"
+    escribir_conf
     echo "  Carpeta de destino: $DESTINO_VISIBLE"
-    read -r -p "  Usuario de la PC de destino [sistemas]: " usuario; usuario="${usuario:-sistemas}"
+    read -r -p "  Usuario de la PC de destino: " usuario
+    [ -n "$usuario" ] || morir "Hace falta el usuario de la PC de destino."
     read -r -s -p "  Contraseña (no se ve al escribir): " clave; echo ""
     read -r -p "  Dominio (Enter si no hay): " dominio
     mkdir -p "$(dirname "$CREDENCIALES")"
@@ -506,22 +539,9 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIDAD
-    if [ ! -f "$CONF" ]; then
-        mkdir -p "$(dirname "$CONF")"
-        cat > "$CONF" <<CONFIG
-# PORTALWIFI - adónde van las copias fuera del servidor
-DESTINO_RECURSO="$DESTINO_RECURSO"
-DESTINO_CARPETA="$DESTINO_CARPETA"
-DESTINO_VISIBLE='$DESTINO_VISIBLE'
-CREDENCIALES=$CREDENCIALES
-DIARIOS=$DIARIOS
-SEMANALES=$SEMANALES
-PROYECTO=$PROYECTO
-ENV_PORTALWIFI=$ENV_PORTALWIFI
-CONFIG
-    fi
+    [ -f "$CONF" ] || escribir_conf
     systemctl daemon-reload
-    if [ -f "$CREDENCIALES" ]; then
+    if [ -f "$CREDENCIALES" ] && [ -n "$DESTINO_RECURSO" ]; then
         systemctl enable --now portalwifi-copia-externa.timer >/dev/null 2>&1
         ok "Copia fuera del servidor: encendida ($DESTINO_VISIBLE)."
     else

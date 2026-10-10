@@ -1,6 +1,10 @@
 ﻿# =====================================================================
 # Arma el paquete de instalación para llevar al servidor Linux
 # =====================================================================
+# AVISO: es el empaquetador ANTERIOR (usa el instalador de 'Instalacion').
+# Para una empresa nueva usar Instalador-SUSE\Crear-paquete-vacio.ps1;
+# ver CLIENTE-NUEVO.md.
+#
 # Deja una sola carpeta "PORTALWIFI" lista para copiar al pendrive. Adentro
 # van los scripts, los accesos directos y el sistema. En el servidor esa
 # carpeta se copia a /opt y se instala con doble clic.

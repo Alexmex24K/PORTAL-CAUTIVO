@@ -515,7 +515,7 @@ fi
 
 # --- Registro en SUSE ---
 # Un SLES sin registro no tiene los repositorios de SUSE, pero puede tener
-# otros: en el servidor de la primera instalación había uno de openSUSE Leap 15.6, que
+# otros: en una instalación real había uno de openSUSE Leap 15.6, que
 # trae docker-compose y Node.js y es compatible con SLES 15. Con eso alcanza,
 # así que solo se advierte si no hay NINGÚN repositorio de internet activo.
 if es_sles && ! sles_registrado; then
@@ -555,7 +555,7 @@ fi
 # "ss" (qué puertos están ocupados) e "ip" (direcciones y rutas) vienen en el
 # paquete iproute2, que una instalación mínima puede no traer: el Leap 15.6 de
 # la prueba de la versión 1.9.1 no lo tenía. Sin ss el instalador no ve que otro
-# programa tiene el 80 —en el servidor de la primera instalación, Apache— y la instalación
+# programa tiene el 80 —en una instalación real, Apache— y la instalación
 # muere 15 minutos después con "port is already allocated"; peor, al listar los
 # puertos en el paso 5 se cortaba en silencio. Sin ip no se puede revisar la red
 # hacia el WiFi. Se instala acá, antes de mirar los puertos.
@@ -597,19 +597,21 @@ fi
 # conviene borrarla (lleva cédulas y teléfonos). En ese caso se deja volver a
 # correr el instalador —para configurar UniFi, por ejemplo— siempre que el
 # sistema ya esté instalado; la base que tiene el
-# servidor se conserva tal cual. Lo que no se puede es instalar de cero sin
-# datos: para eso está el instalador vacío de la carpeta 'Instalacion'.
+# servidor se conserva tal cual.
+#
+# Sin datos y sin .env es una INSTALACIÓN VACÍA (empresa nueva): el paquete
+# se armó con "Crear-paquete-vacio.ps1". No se restaura nada, el sistema
+# crea sus tablas al arrancar y se pide el usuario del panel.
 SIN_DATOS=0
+INSTALACION_VACIA=0
 if [ ! -f "$DUMP" ]; then
+    SIN_DATOS=1
     if [ -f "$PROYECTO_DIR/.env" ]; then
-        SIN_DATOS=1
         detalle "Sin la copia de los datos (ya se borró): se conserva la base"
         detalle "que tiene el servidor, sin restaurar nada."
     else
-        abortar "No encontré los datos: falta $DUMP
-  Este instalador es el que restaura la información existente. Si lo que
-  querés es una instalación vacía, usá el instalador de la carpeta
-  'Instalacion' en vez de este."
+        INSTALACION_VACIA=1
+        detalle "Instalación VACÍA (empresa nueva): la base arranca sin clientes."
     fi
 fi
 # pg_dump escribe esta línea al final, y solo si terminó. Un archivo cortado
@@ -624,7 +626,7 @@ elif ! tail -n 5 "$DUMP" | grep -q "PostgreSQL database dump complete"; then
 fi
 [ "$SIN_DATOS" = "0" ] && detalle "Base de datos: $(du -h "$DUMP" | cut -f1)"
 # La copia tiene cédulas y teléfonos de todos los clientes, y llega del
-# pendrive con permisos abiertos (en el servidor de la primera instalación, cualquier
+# pendrive con permisos abiertos (en una instalación real, cualquier
 # usuario la podía leer). Se deja solo para root.
 if [ "$SIN_DATOS" = "0" ]; then
     sudo chmod 700 "$DATOS_DIR" 2>/dev/null || true
@@ -939,7 +941,11 @@ else
         ADMIN_USUARIO="admin"
         ADMIN_CLAVE="$(generar_secreto 32)"
     else
-        echo "${GRIS}  Los datos no traen usuarios: se crea uno nuevo.${FIN}"
+        if [ "$INSTALACION_VACIA" = "1" ]; then
+            echo "${GRIS}  Instalación vacía: se crea el usuario del panel.${FIN}"
+        else
+            echo "${GRIS}  Los datos no traen usuarios: se crea uno nuevo.${FIN}"
+        fi
         ADMIN_USUARIO="$(preguntar "Usuario del administrador" "admin")"
         ADMIN_CLAVE="$(preguntar_clave "Contraseña del administrador")"
     fi
@@ -999,7 +1005,7 @@ else
         MIKROTIK_DIR="$(preguntar "Dirección del router (API REST)" "https://192.168.88.1")"
         MIKROTIK_USER="$(preguntar "Usuario del router" "admin")"
         # Mínimo 1 y no 8: la del router la eligió otro, en otro momento, y el
-        # instalador no la puede cambiar. La del MikroTik de la primera instalación tiene
+        # instalador no la puede cambiar. La de un MikroTik real tiene
         # 5 caracteres, y exigiendo 8 el instalador quedaba pidiéndola para
         # siempre.
         MIKROTIK_PASS="$(preguntar_clave "Contraseña del router" 1)"
@@ -1222,8 +1228,8 @@ fi
 IP_SERVIDOR="$(obtener_ip)"
 
 # La IP a la que UniFi manda a los teléfonos NO es necesariamente la de la
-# salida a internet. En el servidor de la primera instalación hay dos placas: la salida a
-# internet va por la red de la oficina (192.168.1.204) y los teléfonos llegan
+# salida a internet. En una instalación real hay dos placas: la salida a
+# internet va por la red de la oficina (por ejemplo 192.168.1.50) y los teléfonos llegan
 # por la red del MikroTik (192.168.88.254), que además solo les deja pasar a
 # esa. Se usa la IP con la que el servidor le habla a la red del WiFi; si
 # todavía no hay ruta hacia esa red, la general.
@@ -1343,7 +1349,7 @@ UNIDAD
     # La salida se guarda antes de buscar en ella. Con "estado | grep -q" y
     # pipefail activo, grep corta la lectura apenas encuentra la palabra, el
     # script que escribe recibe SIGPIPE, y la línea entera cuenta como fallida
-    # aunque la regla esté puesta (pasó en el servidor de la primera instalación).
+    # aunque la regla esté puesta (pasó en una instalación real).
     ESTADO_REDIRECCION="$(sudo /usr/local/sbin/portalwifi-redireccion-portal estado 2>/dev/null || true)"
     if [[ "$ESTADO_REDIRECCION" == *PUESTA* ]]; then
         REDIRECCION_PORTAL=1
@@ -1364,7 +1370,7 @@ elif [ "$PUERTO_HTTP" = "80" ] && [ -f /etc/systemd/system/portalwifi-redireccio
 fi
 
 # --- La red entre el servidor y el WiFi ---
-# Las dos fallas de red que tuvo el servidor de la primera instalación al pasar a
+# Las dos fallas de red que tuvo una instalación real al pasar a
 # producción, y que no dan ningún error que apunte a la causa:
 #   - sin una ruta hacia la red de invitados por el MikroTik, el servidor les
 #     contesta a los teléfonos por la oficina, la respuesta no vuelve y el
@@ -1565,7 +1571,14 @@ case "$HAY_TABLAS" in
 esac
 RESTAURAR=1
 
-if [ "$SIN_DATOS" = "1" ]; then
+if [ "$INSTALACION_VACIA" = "1" ]; then
+    RESTAURAR=0
+    if [ "$HAY_TABLAS" = "t" ]; then
+        detalle "La base ya tiene tablas (una corrida anterior): se conserva."
+    else
+        detalle "Base nueva: el sistema crea sus tablas al arrancar."
+    fi
+elif [ "$SIN_DATOS" = "1" ]; then
     RESTAURAR=0
     if [ "$HAY_TABLAS" != "t" ]; then
         abortar "La base de datos está vacía y el paquete ya no trae los datos.
@@ -1638,7 +1651,9 @@ fi
 # prueba: audit_log 3683 contra 3682, por un solo inicio de sesión), que
 # además hacía una pregunta de más y corría todas las respuestas siguientes.
 FALLOS=0
-if [ "$RESTAURAR" = "0" ]; then
+if [ "$INSTALACION_VACIA" = "1" ]; then
+    detalle "Instalación vacía: no hay datos que comprobar."
+elif [ "$RESTAURAR" = "0" ]; then
     detalle "Se conservó la base: no se compara con el paquete, porque el"
     detalle "sistema siguió funcionando y sus números ya son otros."
 elif [ -f "$MANIFIESTO" ]; then
@@ -1946,7 +1961,7 @@ preparar_unifi_local() {
     # Si se reinstala conservando la base de UniFi, o esa base salió de una
     # copia restaurada, puede faltarle al usuario de Mongo el permiso sobre
     # unifi_restore y al administrador la contraseña local: las dos cosas
-    # pasaron en el servidor de la primera instalación. Se reparan antes de intentar
+    # pasaron en una instalación real. Se reparan antes de intentar
     # entrar (ver scripts/unifi-reparar.sh). En una base nueva no hay nada
     # que reparar y no toca nada.
     if [ -x /usr/local/sbin/portalwifi-unifi-reparar ]; then

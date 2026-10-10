@@ -25,8 +25,10 @@
 #
 # Se compila a .exe con ps2exe (ver compilar.ps1 en esta misma carpeta).
 
-$servidor = "192.168.1.204"
-$huellaEsperada = "F3D693CD0135B52C0EA65BDECEA9E96132EEBD56"
+# Sin valores de fabrica: cada instalacion pone los suyos en servidor.txt
+# (ver abajo) o aca mismo antes de compilar.
+$servidor = ""
+$huellaEsperada = ""
 
 # Se puede apuntar a otro servidor sin recompilar: un archivo servidor.txt
 # junto al .exe con la IP en la primera linea (y opcionalmente la huella en
@@ -38,6 +40,18 @@ if (Test-Path $archivoServidor) {
     $lineas = @(Get-Content $archivoServidor | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith("#") })
     if ($lineas.Count -ge 1) { $servidor = $lineas[0] }
     if ($lineas.Count -ge 2) { $huellaEsperada = $lineas[1].ToUpper() -replace "[^0-9A-F]", "" }
+}
+
+if (-not $servidor -or -not $huellaEsperada) {
+    Write-Host ""
+    Write-Host " Falta configurar el servidor." -ForegroundColor Yellow
+    Write-Host " Crear junto a este programa un archivo servidor.txt con:"
+    Write-Host "   linea 1: la IP del servidor"
+    Write-Host "   linea 2: la huella del certificado. En el servidor:"
+    Write-Host "     openssl x509 -in /opt/PORTALWIFI/sistema/nginx/ssl/fullchain.pem -noout -fingerprint -sha1"
+    Write-Host ""
+    try { Read-Host "Presiona Enter para cerrar" | Out-Null } catch {}
+    exit 1
 }
 
 $url = "https://$servidor/"

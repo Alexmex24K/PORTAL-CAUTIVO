@@ -1,3 +1,15 @@
+=====================================================================
+ AVISO: ESTE INSTALADOR ES EL ANTERIOR
+=====================================================================
+
+Para instalar, usar el de la carpeta Instalador-SUSE (paquete vacio con
+"Crear-paquete-vacio.ps1"); ver CLIENTE-NUEVO.md en la raiz. Tiene todos
+los arreglos que este no tiene (SELinux, puerto 80 ocupado, procesadores
+sin AVX, red hacia el WiFi, copias de seguridad, versiones).
+
+De esta carpeta se siguen usando desinstalar.sh, DESINSTALAR-PORTALWIFI y
+mikrotik-hex-s.rsc: el empaquetador los toma de aca.
+
 =====================================================
  Instalacion - Sistema de Registro WiFi (la empresa)
 =====================================================

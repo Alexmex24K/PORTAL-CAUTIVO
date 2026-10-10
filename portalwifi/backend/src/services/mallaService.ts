@@ -36,8 +36,7 @@ import {
 // lo que recomienda Ubiquiti con pocos AP.
 //
 // Los equipos ignorados (setting aps_ignorados) no se ofrecen ni se dejan
-// adoptar, aunque alguien llame a la API a mano. Arranca con el U6 LR de la
-// oficina, que el usuario pidió no adoptar.
+// adoptar, aunque alguien llame a la API a mano. Arranca vacía (migración 033).
 
 const ESTADOS: Record<number, { clave: EstadoAp; texto: string }> = {
     0: { clave: "sin_conexion", texto: "Sin conexión" },
