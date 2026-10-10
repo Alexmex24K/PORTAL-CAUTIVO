@@ -371,7 +371,7 @@ Un reinicio del servidor o una versión nueva entre la 1:00 y las 2:00 no hace q
 
 ## 8 ter. Copia de las copias fuera del servidor
 
-Las copias automáticas se llevan también a otra PC de la red (`\\192.168.1.39\sistemas\backup-portal-wifi`), cada 2 horas de 07:05 a 23:05. Quedan 5 diarias y 2 semanales, y cada archivo pasa 5 comprobaciones. No es un contenedor: la hace el servidor mismo, con `portalwifi-copia-externa.timer`.
+Las copias automáticas se llevan también a otra PC de la red (la carpeta compartida que se elige con `portalwifi-copia-externa configurar`), cada 2 horas de 07:05 a 23:05. Quedan 5 diarias y 2 semanales, y cada archivo pasa 5 comprobaciones. No es un contenedor: la hace el servidor mismo, con `portalwifi-copia-externa.timer`.
 
 ```bash
 portalwifi-copia-externa estado              # cómo salió la última vez, y cuándo corre la próxima

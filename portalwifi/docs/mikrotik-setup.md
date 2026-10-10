@@ -1,5 +1,7 @@
 # Configuración de MikroTik (RouterOS)
 
+> **La configuración vigente es `Instalacion/mikrotik-hex-s.rsc`** (va en el paquete de instalación). Este documento explica el diseño; sus ejemplos de red interna (`10.10.0.x`) son de una versión anterior: la red interna real es la del MikroTik (`192.168.88.0/24`, servidor en `192.168.88.254`) y la de invitados `10.99.0.0/21`. Ante cualquier diferencia, manda el `.rsc`.
+
 **Estado: sin probar contra hardware real todavía.** Hay dos equipos en juego:
 
 - **hEX S (RB760iGS)** — el que vas a usar ahora para las pruebas.
@@ -40,7 +42,7 @@ VLAN/red pueda:
 
 ## Supuestos comunes a ambas variantes
 
-- VLAN 20 = red de invitados (WiFi), rango `10.20.0.0/21` (~2000 direcciones —
+- VLAN 20 = red de invitados (WiFi), rango `10.99.0.0/21` (~2000 direcciones —
   ver la sección "Capacidad para 1000+ clientes" más abajo, un `/24` común
   (254 direcciones) no alcanza).
 - Red interna (POS/servidor): `10.10.0.0/24` (bridge normal, sin VLAN).
@@ -84,10 +86,10 @@ opcional para probar con varios dispositivos a la vez.
 # ---- VLAN de invitados (WiFi), entregada por trunk al AP de UniFi ----
 # /21 en vez de /24: ~2000 direcciones, para tener margen sobre 1000+ clientes
 /interface vlan add name=vlan20-guest interface=ether2 vlan-id=20
-/ip address add address=10.20.0.1/21 interface=vlan20-guest
-/ip pool add name=pool-guest ranges=10.20.0.10-10.20.7.250
+/ip address add address=10.99.0.1/21 interface=vlan20-guest
+/ip pool add name=pool-guest ranges=10.99.0.10-10.99.7.250
 /ip dhcp-server add name=dhcp-guest interface=vlan20-guest address-pool=pool-guest lease-time=1h disabled=no
-/ip dhcp-server network add address=10.20.0.0/21 gateway=10.20.0.1 dns-server=1.1.1.1,8.8.8.8
+/ip dhcp-server network add address=10.99.0.0/21 gateway=10.99.0.1 dns-server=1.1.1.1,8.8.8.8
 
 # ---- NAT (salida a internet para ambas redes) ----
 /ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
@@ -103,15 +105,15 @@ opcional para probar con varios dispositivos a la vez.
 /ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=67 \
     action=accept comment="invitados: permitir DHCP hacia el router"
 /ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=53 \
-    dst-address=10.20.0.1 action=accept comment="invitados: permitir DNS (UDP) hacia el router"
+    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (UDP) hacia el router"
 /ip firewall filter add chain=input in-interface=vlan20-guest protocol=tcp dst-port=53 \
-    dst-address=10.20.0.1 action=accept comment="invitados: permitir DNS (TCP) hacia el router"
+    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (TCP) hacia el router"
 /ip firewall filter add chain=input in-interface=vlan20-guest action=drop \
     comment="invitados: bloquear todo lo demás hacia el router (Winbox/WebFig/API/SSH)"
 
 /ip firewall filter add chain=forward connection-state=established,related action=accept
 /ip firewall filter add chain=forward connection-state=invalid action=drop
-/ip firewall filter add chain=forward src-address=10.20.0.0/21 dst-address=10.10.0.0/24 action=drop \
+/ip firewall filter add chain=forward src-address=10.99.0.0/21 dst-address=10.10.0.0/24 action=drop \
     comment="invitados no acceden a la red interna, salvo excepciones explícitas abajo"
 ```
 
@@ -157,10 +159,10 @@ directo).
 # ---- VLAN de invitados (WiFi), entregada por trunk al AP de UniFi ----
 # /21 en vez de /24: ~2000 direcciones, para tener margen sobre 1000+ clientes
 /interface vlan add name=vlan20-guest interface=ether2 vlan-id=20
-/ip address add address=10.20.0.1/21 interface=vlan20-guest
-/ip pool add name=pool-guest ranges=10.20.0.10-10.20.7.250
+/ip address add address=10.99.0.1/21 interface=vlan20-guest
+/ip pool add name=pool-guest ranges=10.99.0.10-10.99.7.250
 /ip dhcp-server add name=dhcp-guest interface=vlan20-guest address-pool=pool-guest lease-time=1h disabled=no
-/ip dhcp-server network add address=10.20.0.0/21 gateway=10.20.0.1 dns-server=1.1.1.1,8.8.8.8
+/ip dhcp-server network add address=10.99.0.0/21 gateway=10.99.0.1 dns-server=1.1.1.1,8.8.8.8
 
 # ---- NAT (salida a internet para ambas redes) ----
 /ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
@@ -176,15 +178,15 @@ directo).
 /ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=67 \
     action=accept comment="invitados: permitir DHCP hacia el router"
 /ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=53 \
-    dst-address=10.20.0.1 action=accept comment="invitados: permitir DNS (UDP) hacia el router"
+    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (UDP) hacia el router"
 /ip firewall filter add chain=input in-interface=vlan20-guest protocol=tcp dst-port=53 \
-    dst-address=10.20.0.1 action=accept comment="invitados: permitir DNS (TCP) hacia el router"
+    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (TCP) hacia el router"
 /ip firewall filter add chain=input in-interface=vlan20-guest action=drop \
     comment="invitados: bloquear todo lo demás hacia el router (Winbox/WebFig/API/SSH)"
 
 /ip firewall filter add chain=forward connection-state=established,related action=accept
 /ip firewall filter add chain=forward connection-state=invalid action=drop
-/ip firewall filter add chain=forward src-address=10.20.0.0/21 dst-address=10.10.0.0/24 action=drop \
+/ip firewall filter add chain=forward src-address=10.99.0.0/21 dst-address=10.10.0.0/24 action=drop \
     comment="invitados no acceden a la red interna, salvo excepciones explícitas abajo"
 
 # ---- Capacidad: subí el límite de la tabla de conexiones rastreadas ----
@@ -208,7 +210,7 @@ una vez tengas el RB3011 conectado — el máximo absoluto de RouterOS es
 
 ## Si el servidor Docker queda en la red interna (10.10.0.0/24)
 
-Aplica igual para las dos variantes. Los invitados (10.20.0.0/21) necesitan
+Aplica igual para las dos variantes. Los invitados (10.99.0.0/21) necesitan
 llegar SOLO al servidor, SOLO por los puertos que usa el portal (443 para
 HTTPS+WebSocket; 80 solo para el redirect inicial). Agregá esta regla
 **antes** de la regla de bloqueo general de arriba (el orden importa en
@@ -216,7 +218,7 @@ RouterOS — se evalúa de arriba hacia abajo):
 
 ```routeros
 # Reemplazá 10.10.0.50 por la IP real del servidor Docker
-/ip firewall filter add chain=forward src-address=10.20.0.0/21 dst-address=10.10.0.50 \
+/ip firewall filter add chain=forward src-address=10.99.0.0/21 dst-address=10.10.0.50 \
     dst-port=80,443 protocol=tcp action=accept place-before=[find comment="invitados no acceden a la red interna, salvo excepciones explícitas abajo"] \
     comment="invitados SI pueden llegar al portal cautivo"
 ```
@@ -253,7 +255,7 @@ ambas deberían funcionar normalmente.
 /ip address print                      # confirmar las IPs asignadas
 /ip dhcp-server lease print            # ver clientes conectados y sus IPs
 /ip firewall filter print stats        # ver qué reglas están bloqueando/aceptando tráfico real
-/ping 10.10.0.50 src-address=10.20.0.1 # desde el router, probar que la VLAN de invitados llega al servidor
+/ping 10.10.0.50 src-address=10.99.0.1 # desde el router, probar que la VLAN de invitados llega al servidor
 ```
 
 Desde un dispositivo conectado a la VLAN de invitados, probá:

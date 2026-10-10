@@ -21,7 +21,7 @@
 
 set -uo pipefail
 
-DESTINO="${1:-/srv/www/htdocs/portalwifi/registros}"
+DESTINO="${1:-/var/lib/portalwifi/registros}"
 PROYECTO="${PORTALWIFI_PROYECTO:-/opt/PORTALWIFI/sistema}"
 CONSERVAR=5
 

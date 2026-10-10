@@ -20,7 +20,18 @@
 
 param([string]$Version = "")
 
-$servidor = "192.168.1.204"
+# La IP del servidor sale de "servidor.txt", en esta misma carpeta (primera
+# linea). Si no esta, se pregunta una vez y se guarda para la proxima.
+$archivoServidor = Join-Path $PSScriptRoot "servidor.txt"
+$servidor = ""
+if (Test-Path $archivoServidor) {
+    $servidor = (@(Get-Content $archivoServidor | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith("#") }) | Select-Object -First 1)
+}
+if (-not $servidor) {
+    $servidor = (Read-Host "IP del servidor de PORTALWIFI").Trim()
+    if ($servidor) { Set-Content -Path $archivoServidor -Value $servidor -Encoding ascii }
+}
+if (-not $servidor) { Write-Host "Falta la IP del servidor." -ForegroundColor Red; exit 1 }
 $usuario = "root"
 
 $ErrorActionPreference = "Stop"

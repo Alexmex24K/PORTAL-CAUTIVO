@@ -1,8 +1,8 @@
 # PORTALWIFI — Manual de instalación en openSUSE Leap
 
-**Mudanza del sistema desde la PC de Windows a un servidor Linux, con los datos existentes.**
+**Instalación en un servidor Linux, de dos formas: vacía (empresa nueva) o mudando una instalación existente con sus datos.**
 
-Versión del sistema: 1.7.5
+Versión del sistema: 1.27.1. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
 
 | Sistema | ¿Funciona? |
 |---|---|
@@ -16,9 +16,17 @@ openSUSE Leap es la versión **libre** de SUSE: no necesita licencia ni registro
 
 ## 1. Qué hace esta instalación
 
-Deja el servidor Linux funcionando **como está hoy la PC de Windows**, no de cero.
+Hay dos formas de instalar, con el mismo instalador:
 
-Se lleva:
+| | Instalación vacía | Mudanza con datos |
+|---|---|---|
+| Para qué | Una empresa nueva | Pasar una instalación existente a otro servidor |
+| Paquete | `Crear-paquete-vacio.ps1` | `Crear-paquete.ps1` |
+| Base de datos | Arranca sin clientes | Se restaura la del equipo de origen |
+| Usuario del panel | Lo pide el instalador | Vienen en los datos |
+| Datos personales en el paquete | No | Sí (ver el aviso del punto 3) |
+
+En la **mudanza**, deja el servidor Linux funcionando como está hoy el equipo de origen, no de cero. Se lleva:
 
 | Qué | Dónde estaba |
 |---|---|
@@ -43,9 +51,9 @@ Se lleva:
 
 Para los clientes, la mudanza es invisible: se conectan al WiFi y el sistema ya los conoce. No se vuelven a registrar.
 
-### Si lo que querés es una instalación vacía
+### Instalación vacía (empresa nueva)
 
-Usá la carpeta **`Instalacion`** de la raíz del proyecto, no esta. Aquella instala el sistema sin un solo cliente, para abrir un local nuevo.
+Se arma el paquete con **`Crear-paquete-vacio.ps1`** en vez de `Crear-paquete.ps1` (punto 3). El instalador, al no encontrar datos, instala de cero: no restaura nada, el sistema crea sus tablas al arrancar, y en el paso 5 pide usuario y contraseña del panel. Todo lo demás de este manual vale igual.
 
 ---
 
@@ -88,9 +96,8 @@ El instalador activa solo los módulos que necesita, pero no puede registrar el 
 
 ### En la PC de Windows
 
-- El sistema **encendido y funcionando**. La copia de la base se saca del sistema andando; con Docker apagado el empaquetador se detiene y lo dice.
-- Docker Desktop abierto.
 - Un pendrive.
+- Solo para la **mudanza**: el sistema de origen encendido y Docker Desktop abierto (la copia de la base se saca del sistema andando). Para la instalación vacía no hace falta Docker.
 
 ### Decisiones a tomar antes
 
@@ -103,6 +110,8 @@ El instalador va a preguntar. Conviene llegar con esto resuelto:
 ---
 
 ## 3. Paso A — Armar el paquete (en la PC de Windows)
+
+> **Empresa nueva:** clic derecho sobre **`Crear-paquete-vacio.ps1`** → **Ejecutar con PowerShell**. Deja `Escritorio\PORTALWIFI-paquete-vacio\PORTALWIFI` (unos 2 MB), sin datos de nadie; no hace falta Docker. Lo que sigue de este punto es para la mudanza con datos.
 
 Con el sistema encendido:
 
@@ -184,7 +193,7 @@ Es seguro correrlo más de una vez: no reinstala lo que ya está, no pisa un `.e
 | 6 | Certificado HTTPS | Autofirmado, con la IP del servidor adentro. |
 | 7 | Firewall y servicios | Abre los puertos en firewalld (y los de UniFi si corresponde). Pone la redirección del portal si el 80 está ocupado, **revisa la red hacia el WiFi** (y ofrece corregirla), e instala la copia diaria de registros, el comando de versiones y la copia fuera del servidor. |
 | 8 | Compilando el panel | `npm install` + `npm run build`. Tarda un par de minutos. |
-| 9 | **Restaurando la base de datos** | Levanta solo Postgres, carga los datos y **comprueba tabla por tabla**. |
+| 9 | **Restaurando la base de datos** | Levanta solo Postgres, carga los datos y **comprueba tabla por tabla**. En una instalación vacía solo levanta la base. |
 | 10 | Levantando el sistema | Etiqueta las carpetas si hay SELinux, y `docker compose up`. |
 | 11 | Publicidad y permisos | Restaura el video y ajusta los dueños de las carpetas montadas. |
 | 12 | Portal cautivo en UniFi | Repara la base de UniFi si viene de antes (permisos, admin sin contraseña), deja el controlador listo y el Guest Hotspot apuntando a este servidor. |
@@ -217,7 +226,7 @@ Como root no pasa: root ya puede usar Docker.
 | Carpeta de las copias de seguridad | `/var/lib/portalwifi/respaldos`, o la que elijas. Fuera del sistema. |
 | App ID y token de cédulas | Los de `cedula.com.ve`, si los tenés. Sin esto el sistema guarda cédula y teléfono, pero no completa el nombre solo. |
 
-**No pregunta usuario ni contraseña del panel**, porque vienen en los datos (ver el punto 6).
+En una **mudanza no pregunta usuario ni contraseña del panel**, porque vienen en los datos (ver el punto 6). En una **instalación vacía** los pide.
 
 **Rehacer la configuración no pierde nada.** Si ya había un `.env`, al rehacerlo se conservan las claves de la base de datos y de las sesiones: Postgres guarda su contraseña la primera vez que arranca, y con una nueva el sistema quedaría afuera de su propia base.
 
@@ -251,6 +260,8 @@ Si alguna tabla no coincide, lo dice en rojo y pregunta si seguir igual. **Lo no
 ---
 
 ## 6. Al panel se entra con la contraseña de siempre
+
+> En una **instalación vacía** se entra con el usuario y la contraseña elegidos en el paso 5. Lo de este punto es para la mudanza.
 
 Los usuarios del panel vienen **adentro de los datos**. Se entra con **el mismo usuario y la misma contraseña que se usan hoy** en la PC de Windows.
 
@@ -341,7 +352,7 @@ Si elegiste instalarlo acá, el instalador lo deja **listo solo**: espera a que 
 
 Se entra en `https://IP_DEL_SERVIDOR:8443/`.
 
-> **Procesadores viejos: MongoDB 4.4.** El controlador guarda sus datos en MongoDB, y MongoDB 5.0 en adelante exige un procesador con instrucciones **AVX**. Sin ellas se cae al arrancar con "Illegal instruction" y se reinicia en bucle. El instalador lo detecta solo y usa MongoDB 4.4 (`UNIFI_MONGO_VERSION=4.4` en el `.env`). Pasó en el servidor de la primera instalación, que tiene un Intel Core i5 750 de 2009.
+> **Procesadores viejos: MongoDB 4.4.** El controlador guarda sus datos en MongoDB, y MongoDB 5.0 en adelante exige un procesador con instrucciones **AVX**. Sin ellas se cae al arrancar con "Illegal instruction" y se reinicia en bucle. El instalador lo detecta solo y usa MongoDB 4.4 (`UNIFI_MONGO_VERSION=4.4` en el `.env`). Pasó en una instalación real, con un Intel Core i5 750 de 2009.
 
 ### Adoptar el punto de acceso
 
@@ -355,17 +366,13 @@ La restauración se hace desde el navegador, en `https://IP_DEL_SERVIDOR:8443/` 
 
 > **Desde la versión 1.14.0 esto se hace desde el panel:** *Configuración → Puntos de acceso*. El AP nuevo aparece en "Esperando para sumarse"; se le pone nombre y se toca **Sumar**. El panel asegura la dirección de reporte, activa la malla si llega por aire, lo adopta, sigue el firmware y la configuración paso a paso, le pone el nombre y avisa en la campanita (o deja una alerta grave si a los 20 minutos no terminó, con un botón **Reintentar**). El rol sale solo de cómo llega: **por cable = principal**, **por aire = esclavo de malla**. Lo de abajo queda para entender qué pasa por dentro y para el caso raro en que haga falta la consola.
 >
-> Los equipos de la lista **Equipos ignorados** no se ofrecen ni se dejan adoptar, aunque se llame a la API a mano. Arranca con el **U6 LR de la oficina** (`60:22:32:fb:99:05`), que no es de PORTALWIFI.
-
-Desde el **2 de octubre de 2026 el AP principal es un U7 Pro** (`8c:ed:e1:7a:f1:f8`, nombre **PORTALWIFI**), en el puerto ether2 del MikroTik. Reemplazó al U6+ (`0c:ea:14:8c:1a:a1`), que se quitó del controlador.
+> Los equipos de la lista **Equipos ignorados** no se ofrecen ni se dejan adoptar, aunque se llame a la API a mano. La lista arranca vacía; un equipo se agrega con **Ignorar** (sirve para AP de otra red que el controlador ve pero no son del WiFi de invitados).
 
 **El problema que trabó la adopción, y que va a pasar con cualquier AP nuevo:** el controlador corre en Docker y, si nadie le dice otra cosa, le indica al AP que se reporte a su nombre de adentro del contenedor (`a60ca03d815d`) o a `unifi`, que el AP no encuentra. El AP acepta la adopción, nunca vuelve a reportarse, y queda trabado en **"Adoptando"**. En el registro del controlador aparece, una vez por minuto:
 
 ```
-two-phase-adoption: timed out for device[8c:ed:e1:7a:f1:f8]
+two-phase-adoption: timed out for device[aa:bb:cc:dd:ee:ff]
 ```
-
-El U6+ viejo andaba porque traía la dirección buena de la copia restaurada.
 
 **Cómo quedó arreglado:** en el controlador, la dirección de reporte de los AP es **192.168.88.254** (*Settings → System → Advanced → Inform Host*: override, `192.168.88.254`). **Desde la versión 1.10.7 la mantiene el backend solo:** al arrancar y cada 30 minutos revisa la dirección de reporte y, si no es la del servidor, la corrige. Toma la IP de la configuración del portal de UniFi (la misma a la que se manda a los invitados), así que no hay que configurarla en otro lugar. Si la corrige, lo deja en los registros del backend (`Dirección de reporte de los AP corregida`) y como aviso en la campanita. Cubre los tres casos en que se pierde: una instalación nueva, una copia de UniFi restaurada, o alguien que la cambia en el controlador. Además la revisan `portalwifi-unifi-reparar` y el instalador, que la corre de nuevo después de crear el administrador de UniFi. Con eso, un AP nuevo se adopta con el botón *Adopt* y nada más.
 
@@ -379,22 +386,22 @@ El U6+ viejo andaba porque traía la dirección buena de la copia restaurada.
    mca-cli-op set-inform http://192.168.88.254:8080/inform    # la dirección buena
    ```
    (En el firmware 7 en adelante el comando es `mca-cli-op`; `info` solo no existe.)
-3. En unos segundos el registro del controlador dice `adoption - completed`. Si el AP tiene firmware viejo, **el controlador lo actualiza solo** (el U7 Pro pasó de 7.0.64 a 8.7.11): son unos 4 minutos con el AP reiniciándose, sin WiFi.
+3. En unos segundos el registro del controlador dice `adoption - completed`. Si el AP tiene firmware viejo, **el controlador lo actualiza solo**: son unos 4 minutos con el AP reiniciándose, sin WiFi.
 4. Si lo "olvidaron" (*Forget*) a mitad de la adopción, el controlador avisa *"It will require factory reset to be adopted"*: reiniciarlo de fábrica (botón *reset* 10 segundos, o `syswrapper.sh restore-default` por SSH) y volver al paso 1.
 
 **Después de adoptarlo:**
 
 - Ponerle nombre (al principal, **PORTALWIFI**) y quitar del controlador el AP que reemplazó (*Forget*). Un AP viejo que sigue adoptado y desconectado deja el semáforo del panel en rojo ("AP caído") y hace saltar la alerta del reinicio nocturno.
 - Comprobar que tenga dirección **en la red de invitados** (lease en `dhcp-guest`): la necesita para interceptar a los teléfonos y mandarlos al portal.
-- Comprobar el semáforo del panel en verde y que se registre gente (el 02-10-2026: sesión nueva a las 14:37, a los 7 minutos de adoptado).
+- Comprobar el semáforo del panel en verde y que se registre gente.
 
 ### Agregar AP para la malla (mesh)
 
-> **Desde la 1.14.0, por el panel** (*Configuración → Puntos de acceso*), y **solo inalámbrico**, como lo pidió el usuario el 05-10-2026:
+> **Desde la 1.14.0, por el panel** (*Configuración → Puntos de acceso*), y **solo inalámbrico**:
 >
 > 1. **Antes del primer esclavo:** en *Salud de la malla*, **Fijar** el canal de 5 GHz del principal. La malla viaja por 5 GHz; en automático el principal puede saltar de canal y los esclavos se caen hasta encontrarlo. Se fija en el canal que ya usa, así nadie nota el cambio (si ese canal es de los compartidos con radares, del 52 al 144, se usa el 36).
 > 2. Enchufar el AP nuevo a la corriente (inyector PoE), **sin cable de red**, a no más de una o dos habitaciones de un AP que ya funcione. En 1 a 3 minutos aparece en *Esperando para sumarse* con la leyenda **"Llega por aire → será esclavo"**.
->    **Si dice que ningún AP lo escucha con fuerza suficiente** (UniFi: `E_NoQualifyAdopter`; en el log del controlador, `doesn't meet rssi requirement 4 < 5`): está demasiado lejos. Sumarlo **en la misma sala que el principal** y después llevarlo a su lugar. Pasó con el primer esclavo, el 05-10-2026.
+>    **Si dice que ningún AP lo escucha con fuerza suficiente** (UniFi: `E_NoQualifyAdopter`; en el log del controlador, `doesn't meet rssi requirement 4 < 5`): está demasiado lejos. Sumarlo **en la misma sala que el principal** y después llevarlo a su lugar.
 > 3. Ponerle nombre (por ejemplo `PORTALWIFI-Pasillo`) y **Sumar**. Tarda entre 3 y 8 minutos, casi siempre por la actualización de firmware; se puede salir de la pantalla. Los demás AP siguen dando WiFi mientras tanto.
 > 4. Al terminar aparece en *La malla*, debajo de su principal, con la **señal hacia el principal**: buena (−65 dBm o mejor), regular (hasta −75) o débil. Si es débil, acercarlo o sacar obstáculos (paredes, estanterías metálicas): cada salto por aire divide la velocidad.
 > 5. **Ubicar** hace parpadear la luz del AP 3 minutos, para reconocerlo en el local. En el menú **⋯** están *Cambiar el nombre*, *Reiniciar este AP* y *Quitarlo del controlador*. No deja quitar el último AP.
@@ -444,7 +451,7 @@ El instalador deja un registro completo en `/tmp/portalwifi-instalacion-FECHA.lo
 
 ### El puerto 80 lo usa otro programa
 
-Si el servidor ya tiene otra aplicación en el puerto 80 (un Apache, por ejemplo), el instalador **no se lo saca**: puede estar en uso. PORTALWIFI queda en otro puerto HTTP, el que elijas en el paso 5 (en el servidor de la primera instalación, el **8085**).
+Si el servidor ya tiene otra aplicación en el puerto 80 (un Apache, por ejemplo), el instalador **no se lo saca**: puede estar en uso. PORTALWIFI queda en otro puerto HTTP, el que elijas en el paso 5 (en una instalación real, el **8085**).
 
 El problema es que UniFi manda a los teléfonos del WiFi a `http://IP/guest/...`, sin número de puerto, o sea al 80. A UniFi no se le puede indicar otro.
 
@@ -460,11 +467,11 @@ systemctl disable --now portalwifi-redireccion-portal   # sacarla
 
 **La condición:** los teléfonos tienen que llegar al servidor con su dirección de la red del WiFi, sin que el router la cambie en el camino (sin NAT entre la red de invitados y el servidor). Es lo mismo que ya necesitaba la PC de Windows, y para lo que tenía configurada la ruta de vuelta. Se confirma con un teléfono real cuando se conectan los equipos: si el formulario no aparece, lo primero es revisar eso.
 
-> **Con firewalld activo**, un `firewall-cmd --reload` borra esta regla. Después de uno, `systemctl restart portalwifi-redireccion-portal`. En el servidor de la primera instalación firewalld está apagado.
+> **Con firewalld activo**, un `firewall-cmd --reload` borra esta regla. Después de uno, `systemctl restart portalwifi-redireccion-portal`. En una instalación real firewalld está apagado.
 
 ### La red hacia el WiFi
 
-Dos fallas de red que tuvo el servidor de la primera instalación al pasar a producción. Ninguna da un error que apunte a la causa, y por eso el instalador las revisa solo (paso 7):
+Dos fallas de red que tuvo una instalación real al pasar a producción. Ninguna da un error que apunte a la causa, y por eso el instalador las revisa solo (paso 7):
 
 **1. Falta la ruta de vuelta hacia los invitados.** Los teléfonos están en la red de invitados (`10.99.0.0/21`), detrás del MikroTik. Sin una ruta que diga "a esa red, por el MikroTik", el servidor les contesta por su salida a internet y la respuesta nunca vuelve: el teléfono queda **conectado sin internet** y el portal no aparece. Lo engañoso es que todo lo demás da verde. Los paquetes del teléfono llegan (se ven en el contador de la regla del portal en el MikroTik), pero nginx no registra nada, porque sin respuesta no llega a haber conexión.
 
@@ -483,10 +490,10 @@ Qué hace `corregir`:
 
 Lee la dirección del MikroTik y la red de invitados del `.env` (`MIKROTIK_URL`, `MIKROTIK_RED_INVITADOS`). Si el servidor todavía no está conectado al MikroTik, dice que lo revisa después: es lo normal antes de conectar los equipos. **Cuando se conecten, correr `portalwifi-red-wifi revisar`.**
 
-Así quedó el servidor de la primera instalación:
+Así quedó una instalación real (ejemplo):
 
 ```
-eth1  192.168.1.204   oficina; la ruta por defecto va por acá (192.168.1.203)
+eth1  192.168.1.50    oficina; la ruta por defecto va por acá (192.168.1.1)
 eth0  192.168.88.254  MikroTik; fija, SIN gateway
       10.99.0.0/21 via 192.168.88.1  (en /etc/sysconfig/network/ifroute-eth0)
 ```
@@ -515,7 +522,7 @@ Si pasan las tres cosas con el servidor en verde, el problema es el AP.
 
 **Qué hacer: reiniciar el AP.**
 
-- Desde UniFi: `https://192.168.1.204:8443/` → *Devices* → **PORTALWIFI** → *Restart*. Tarda unos 2 minutos en volver.
+- Desde UniFi: `https://IP-DEL-SERVIDOR:8443/` → *Devices* → **PORTALWIFI** → *Restart*. Tarda unos 2 minutos en volver.
 - Si UniFi no lo puede reiniciar: desenchufar el cable del AP (o su inyector PoE), esperar 10 segundos y volver a enchufarlo. Así se resolvió el 1 de octubre: el MikroTik registra que el enlace del AP se cortó y volvió a las 18:02 y a las 18:06 (lo que se ve al desenchufarlo y enchufarlo), y a las 18:12 volvieron los registros.
 
 Después de reiniciarlo, el AP puede volver **con otra dirección** de la red del MikroTik (el 1 de octubre pasó de 192.168.88.200 a 192.168.88.199). No afecta en nada: el AP busca al controlador por la dirección del servidor, no al revés.
@@ -637,7 +644,7 @@ Esas copias **también tienen cédulas y teléfonos**. Valen el mismo cuidado qu
 
 ### 12.1 Copia fuera del servidor
 
-Si el disco del servidor se daña, las copias se van con él. Por eso el servidor las lleva también a **otra PC de la red**, sin tocar la carpeta de siempre. En la empresa la otra PC es `\\192.168.1.39\sistemas\backup-portal-wifi`.
+Si el disco del servidor se daña, las copias se van con él. Por eso el servidor las lleva también a **otra PC de la red**, sin tocar la carpeta de siempre. La carpeta de la otra PC (`\\IP\recurso`) se elige con `portalwifi-copia-externa configurar`.
 
 **Qué queda en la otra PC:**
 
@@ -670,13 +677,13 @@ Cada archivo se escribe con otro nombre y se renombra recién al pasar la 4, as�
 **Comandos, en el servidor:**
 
 ```bash
-portalwifi-copia-externa configurar   # usuario y contraseña de la otra PC; prueba y enciende el reloj
+portalwifi-copia-externa configurar   # carpeta, usuario y contraseña de la otra PC; prueba y enciende el reloj
 portalwifi-copia-externa copiar       # hacerla ahora, sin esperar
 portalwifi-copia-externa probar       # solo ver que la otra PC responde y deja escribir
 portalwifi-copia-externa estado       # cómo salió la última vez y cuándo corre la próxima
 ```
 
-El instalador la deja instalada pero **apagada**. Se enciende con `configurar`, que pide la contraseña sin mostrarla y la guarda en `/etc/portalwifi/copia-externa.cred` (solo root puede leerla).
+El instalador la deja instalada pero **apagada**. Se enciende con `configurar`, que pide la carpeta compartida, el usuario y la contraseña (sin mostrarla) y la guarda en `/etc/portalwifi/copia-externa.cred` (solo root puede leerla).
 
 **Cambiar la PC de destino o cuántas se guardan:** editar `/etc/portalwifi/copia-externa.conf` (`DESTINO_RECURSO`, `DESTINO_CARPETA`, `DESTINO_VISIBLE`, `DIARIOS`, `SEMANALES`) y correr `portalwifi-copia-externa probar`.
 
@@ -711,7 +718,7 @@ Si a la 1:00 el backend estaba apagado (un reinicio del servidor, una versión n
 
 ```
 Reinicio nocturno de los AP programado …                       (al arrancar el backend)
-Reinicio nocturno de los AP: mandando la orden                  aps: ["PORTALWIFI (0c:ea:14:8c:1a:a1)"]
+Reinicio nocturno de los AP: mandando la orden                  aps: ["PORTALWIFI (aa:bb:cc:dd:ee:ff)"]
 Reinicio nocturno de los AP: orden enviada, esperando a que vuelvan
 Reinicio nocturno: el AP volvió en línea                        ap, volvioEn: "2 min 20 s", uptimeSegundos
 Reinicio nocturno de los AP: terminado bien
@@ -879,7 +886,7 @@ Además, sobre la copia de los datos:
 > **La comprobación que casi no comprobaba nada**
 > `docker compose exec` conecta la entrada estándar aunque se le pase `-T`. Como la comprobación del paso 9 consulta la base dentro del bucle que va leyendo el manifiesto, se comía el resto del archivo: medido, el bucle daba **1 vuelta de 5**. Habría mostrado la primera tabla en verde y dado la restauración por buena sin haber mirado las otras quince. Se arregló y se volvió a medir: 5 de 5.
 
-### Lo que salió mal en el servidor de la primera instalación, y ya está corregido
+### Lo que salió mal en la primera instalación en producción, y ya está corregido
 
 La instalación de verdad (SLES 15 SP7 sin registrar, 28 y 29 de septiembre de 2026) encontró lo que las pruebas no podían. Todo está corregido en el instalador o en un comando que el instalador deja puesto:
 

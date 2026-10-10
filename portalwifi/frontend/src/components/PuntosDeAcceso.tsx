@@ -392,10 +392,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
         const d = dialogo;
         confirmacion = {
             titulo: "Este equipo va a volver a aparecer para sumar.",
-            descripcion:
-                d.mac === "60:22:32:fb:99:05"
-                    ? "Es el U6 LR de la oficina, que se dejó afuera a propósito: no es de PORTALWIFI."
-                    : "No se suma solo: sólo vuelve a aparecer en la lista.",
+            descripcion: "No se suma solo: sólo vuelve a aparecer en la lista.",
             cambios: [{ etiqueta: d.mac, antes: "Ignorado", despues: "Se puede sumar" }],
             boton: "Sí, mostrarlo",
             accion: () => void hacer(`ignorar-${d.mac}`, () => api.ignorarAp(d.mac, false), "Ya no se ignora."),
@@ -696,7 +693,6 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                                     <li key={i.mac}>
                                         <span>
                                             {i.modelo ?? "Equipo"} <span className="ap-mac">{i.mac}</span>
-                                            {i.mac === "60:22:32:fb:99:05" && " · U6 LR de la oficina, no es de PORTALWIFI"}
                                             {!i.presente && " · no está a la vista ahora"}
                                         </span>
                                         <button

@@ -3,7 +3,7 @@
 # PORTALWIFI — Reparar el acceso al controlador UniFi de este servidor
 # =====================================================================
 # Arregla las dos fallas que dejó la restauración de la copia del controlador
-# de Windows en el servidor de la primera instalación (29-09-2026). Las dos dejan el
+# de Windows en una instalación real (29-09-2026). Las dos dejan el
 # controlador "andando" sin que nadie pueda usarlo:
 #
 # 1. PERMISOS DE LA BASE DE UNIFI

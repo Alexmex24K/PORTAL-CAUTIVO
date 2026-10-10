@@ -20,6 +20,48 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.27.1 — 2026-10-10
+
+Documentación para clientes nuevos, y lo que hacía falta en el sistema para
+que una empresa nueva se instale con el instalador vigente.
+
+- **[CLIENTE-NUEVO.md](CLIENTE-NUEVO.md)**: guía de punta a punta para una
+  empresa nueva (qué tener antes de ir, marca, paquete, servidor, instalador,
+  MikroTik, red de UniFi, AP, pruebas y entrega), con listas de verificación.
+- **Instalación vacía con el instalador vigente.** `Instalador-SUSE` solo
+  servía para mudar una instalación con sus datos; para una empresa nueva
+  remitía al instalador de `Instalacion`, que es el anterior y no tiene los
+  arreglos de después (SELinux, puerto 80 ocupado, procesadores sin AVX, red
+  hacia el WiFi, copias, versiones). Ahora:
+  - `Crear-paquete-vacio.ps1` (o `Crear-paquete.ps1 -Vacio`) arma el paquete
+    sin datos y sin necesitar Docker. Probado: 2 MB, sin `datos/`, sin `.env`.
+  - `instalar.sh`, sin datos y sin `.env`, hace una instalación vacía: no
+    restaura nada, pide el usuario del panel y el sistema crea sus tablas.
+    La mudanza con datos sigue igual.
+- **Copia fuera del servidor:** `portalwifi-copia-externa configurar` ahora
+  pide la carpeta compartida (`\\IP\recurso`); antes la carpeta venía fija.
+  Sin carpeta configurada no intenta copiar.
+- **Sin datos de la primera instalación en el sistema:**
+  - la base nueva arranca sin equipos ignorados (la migración 033 traía un AP
+    de aquel sitio) y la pantalla de Puntos de acceso ya no lo nombra;
+  - `validar-portal.sh` usa una MAC de AP de prueba (o `AP_PRUEBA=...`);
+  - rutas por defecto de copias y registros en `/var/lib/portalwifi/`;
+  - los scripts de versiones piden la IP del servidor y la guardan en
+    `servidor.txt`; el programa del panel para las PC necesita su
+    `servidor.txt` con IP y huella del certificado;
+  - `mikrotik-hex-s.rsc` trae una MAC de servidor para completar;
+  - dos textos del panel con fechas de aquella instalación.
+- **Manuales como producto:** README reescrito; el MANUAL explica los dos
+  modos (vacía y mudanza); la guía de reparación y los demás documentos sin
+  IP, MAC ni carpetas de aquel sitio; la red de invitados es `10.99.0.0/21`
+  en todos los documentos.
+- El instalador de `Instalacion/` y `Crear paquete de instalacion.ps1` quedan
+  marcados como anteriores (de esa carpeta se siguen usando el desinstalador
+  y la configuración del MikroTik).
+- Sin probar en un servidor real: el modo vacío del instalador (revisado con
+  `bash -n` y leyendo el flujo). Hacer la primera instalación de una empresa
+  nueva con esto en mente.
+
 ## 1.27.0 — 2026-10-10
 
 Primera versión sin marca: el mismo sistema, listo para instalar en cualquier

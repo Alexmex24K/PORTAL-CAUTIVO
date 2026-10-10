@@ -537,7 +537,7 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                         }
                     >
                         <div className="est-fila est-fila--1-1">
-                            <Tarjeta titulo="Reinicio nocturno de los AP" bajada="Para que arranquen el día frescos (desde el 01-10-2026).">
+                            <Tarjeta titulo="Reinicio nocturno de los AP" bajada="Para que arranquen el día frescos.">
                                 <Campo
                                     titulo={reinicioAp ? "Encendido" : "Apagado"}
                                     cambiado={cambiado("Reinicio nocturno de los AP")}

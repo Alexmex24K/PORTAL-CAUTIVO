@@ -9,8 +9,7 @@ documentación pública de Ubiquiti — todavía no hicimos esa parte en vivo.
 Avisame si algún menú se ve distinto — lo ajustamos juntos.
 
 > **En el servidor SUSE el controlador corre en Docker** (UniFi Network
-> 10.6.106 en `https://192.168.1.204:8443/`). Para adoptar un AP ahí —el
-> principal es un U7 Pro desde el 02-10-2026— la dirección de reporte de los AP
+> en `https://IP-DEL-SERVIDOR:8443/`). Para adoptar un AP ahí la dirección de reporte de los AP
 > tiene que ser `192.168.88.254`; si no, el AP queda trabado en "Adoptando".
 > Desde la versión 1.10.7 el backend la revisa y la corrige solo cada 30
 > minutos. Paso a paso: `MANUAL.md` punto 8 (*Adoptar un AP nuevo*, *Agregar AP
@@ -49,8 +48,8 @@ necesariamente la cuenta Ubiquiti/cloud) para `UNIFI_USERNAME` /
 **Settings → Networks → Create New Network** (el nombre exacto varía un poco
 entre versiones):
 - VLAN ID: `20` (mismo valor que usamos del lado del MikroTik en `mikrotik-setup.md`).
-- Subred: `10.20.0.0/21` (~2000 direcciones — dimensionada para 1000+
-  clientes, ver `mikrotik-setup.md`, sección "Capacidad"), gateway `10.20.0.1`
+- Subred: `10.99.0.0/21` (~2000 direcciones — dimensionada para 1000+
+  clientes, ver `mikrotik-setup.md`, sección "Capacidad"), gateway `10.99.0.1`
   (el MikroTik — hEX S en pruebas, RB3011 en producción).
 - DHCP: dejalo deshabilitado en UniFi si el MikroTik ya reparte DHCP para esa
   VLAN (evitar dos servidores DHCP compitiendo en la misma red).
@@ -58,7 +57,7 @@ entre versiones):
 ## 2. Crear el SSID de invitados
 
 **Settings → WiFi → Create New WiFi Network**:
-- Nombre (SSID): `la empresa-WiFi` (o el que prefieras — este valor llega
+- Nombre (SSID): `WiFi-Invitados` (o el que prefieras — este valor llega
   como parámetro `ssid` a nuestro portal cuando UniFi redirige al cliente).
 - Red/VLAN: la VLAN 20 creada en el paso 1.
 - Seguridad: **Open** (sin contraseña de WiFi — el control de acceso lo hace

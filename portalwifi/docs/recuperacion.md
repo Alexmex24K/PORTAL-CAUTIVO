@@ -1,6 +1,6 @@
 # Guía de recuperación
 
-> **En el servidor SUSE (192.168.1.204), usar primero `GUIA-DE-REPARACION.md`**
+> **En el servidor SUSE, usar primero `GUIA-DE-REPARACION.md`**
 > (en `documentacion\` de la carpeta compartida, o en `Instalador-SUSE/` del
 > proyecto). Tiene el paso a paso de cada falla que pasó en producción, con
 > los comandos que existen ahí (`portalwifi estado`, `portalwifi-red-wifi`,
