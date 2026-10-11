@@ -41,14 +41,26 @@ El nombre aparece en dos colores ("Portal" + "Wifi"):
 
 ## 4. Colores
 
-Dos colores de marca, definidos como variables:
+Viene con una paleta **azul y celeste sobre blanco** (desde la 1.29.0):
 
-- Panel: `--portal-verde` y `--portal-rojo` en `frontend/src/styles/index.css`
-  (aparecen en tres bloques `:root`: el claro y los dos oscuros; cambiar los tres).
-- Portal: `--verde` y `--rojo` al principio de `captive-portal/style.css`.
+| Variable | Valor | Para qué |
+|---|---|---|
+| `--portal-verde` (panel) / `--verde` (portal) | `#1d4ed8` azul | Color principal: botones, menú activo, sello, enlaces |
+| `--portal-rojo` (panel) / `--rojo` (portal) | `#0ea5e9` celeste | Color secundario: título del portal, círculos, paso del mouse |
 
-El verde se usa para lo que está bien o activo y el rojo para el peligro y
-los acentos: conviene que el reemplazo mantenga esa lectura.
+Los nombres de las variables quedaron de la versión original (verde y rojo):
+lo que manda es el valor. Para la marca de una empresa se cambian:
+
+- Panel: en `frontend/src/styles/index.css`, en los tres bloques `:root` (el
+  claro y los dos oscuros).
+- Portal: al principio de `captive-portal/style.css`.
+
+**Los colores de estado no siguen a la marca** y no hace falta tocarlos:
+verde "bien / conectado / funciona" (`--niv-bien`), rojo "grave / caída"
+(`--niv-grave`), naranja "atención", y en el portal el rojo de los errores y
+del bloqueo (`--error`). El nombre escrito por el cliente va en violeta.
+También cambiar el color del logo (`fill` del `logo.svg`, en el portal y en
+`frontend/public`).
 
 ## 5. Datos de la instalación (en el `.env`, no en el código)
 

@@ -1,6 +1,6 @@
 # Capturas de PORTALWIFI
 
-Imágenes del sistema para mostrarlo (versión 1.27.2, sin marca).
+Imágenes del sistema para mostrarlo (versión 1.29.0, sin marca, paleta azul).
 
 **Todos los datos son de demostración, inventados:** nombres, cédulas,
 teléfonos, equipos, MAC y cifras. Ninguno sale de una instalación real. En
@@ -25,6 +25,7 @@ las del portal se usó una empresa de ejemplo ("Empresa Demo C.A.").
 | `15-panel-en-telefono.png` | El panel desde un teléfono |
 | `16-portal-del-cliente.png` | Lo que ve el cliente al conectarse al WiFi |
 | `17-politica-de-privacidad.png` | La política de privacidad del portal |
+| `18-api-de-cedulas.png` | Configuración → API de cédulas: estado, Comprobar ahora y credenciales |
 
 Para volver a generarlas hace falta el panel corriendo con datos de
 demostración; no se sacan de una instalación con clientes reales.

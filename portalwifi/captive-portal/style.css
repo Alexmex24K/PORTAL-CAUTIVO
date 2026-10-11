@@ -1,6 +1,8 @@
 :root {
-    --verde: #008000;
-    --rojo: #d90000;
+    --verde: #1d4ed8;
+    --rojo: #0ea5e9;
+    /* Errores y bloqueo: rojo de verdad, no el color de la marca. */
+    --error: #dc2626;
     --texto: #1a1d23;
     --texto-muted: #6b7280;
     --borde: #ddd;
@@ -121,7 +123,7 @@ h1 {
 }
 
 .bloqueado-titulo {
-    color: var(--rojo);
+    color: var(--error);
     font-weight: 800;
     font-size: 20px;
     text-transform: uppercase;
@@ -206,7 +208,7 @@ h1 {
 }
 
 .ayuda-error {
-    color: var(--rojo);
+    color: var(--error);
 }
 
 #input-cedula:focus,
@@ -221,8 +223,8 @@ h1 {
 #input-cedula:focus,
 #input-telefono:focus,
 #input-nombre-entidad:focus {
-    border-color: var(--rojo);
-    box-shadow: 0 0 0 1.5px var(--rojo), 0 4px 12px rgba(0, 0, 0, 0.06);
+    border-color: var(--error);
+    box-shadow: 0 0 0 1.5px var(--error), 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 #input-cedula.campo-valido:focus,
@@ -293,7 +295,7 @@ h1 {
 }
 
 .mensaje.error {
-    color: var(--rojo);
+    color: var(--error);
 }
 
 #cooldown-segundos {

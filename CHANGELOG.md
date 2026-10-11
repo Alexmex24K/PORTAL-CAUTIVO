@@ -20,6 +20,23 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.29.0 — 2026-10-11
+
+Paleta propia para la versión sin marca: **azul y celeste sobre blanco**, para
+que se distinga de la instalación original (verde y rojo).
+
+- Color principal azul `#1d4ed8` (botones, menú activo, sello, enlaces) y
+  secundario celeste `#0ea5e9` (título del portal, círculos, paso del mouse).
+  Logo genérico en azul.
+- **Los estados no cambian:** las luces de la barra, "Bien", "Conectado",
+  "Funcionando" y "En línea" siguen en verde; "Grave" y "Caída" en rojo; los
+  errores y el "Usuario bloqueado" del portal también en rojo.
+- En el tema oscuro, lo activo/seleccionado pasa a azul claro `#60a5fa`.
+- El nombre escrito por el cliente pasa de azul a **violeta**, para no
+  confundirse con la marca.
+- Capturas de `capturas/` sacadas de nuevo con la paleta, y una más:
+  `18-api-de-cedulas.png`. MARCA.md explica qué variable es cada color.
+
 ## 1.28.0 — 2026-10-11
 
 La API de cédulas se maneja desde el panel, y el nombre que escribe el cliente
