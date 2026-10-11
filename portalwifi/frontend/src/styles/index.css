@@ -15,8 +15,8 @@
        y cualquier componente nuevo que usara .portal-btn fuera de esos
        contenedores se quedaba sin color de fondo. Ahora quedan disponibles
        en todos lados desde un solo lugar. */
-    --portal-verde: #008000;
-    --portal-rojo: #d90000;
+    --portal-verde: #1d4ed8;
+    --portal-rojo: #0ea5e9;
 
     /* Marca de cliente exclusivo. Es un tinte translúcido y no un amarillo
        pleno: así se apoya sobre el fondo de cada tema y el texto sigue siendo
@@ -454,8 +454,8 @@ input {
 .app-shell {
     display: flex;
     min-height: 100vh;
-    --portal-verde: #008000;
-    --portal-rojo: #d90000;
+    --portal-verde: #1d4ed8;
+    --portal-rojo: #0ea5e9;
 }
 
 .app-main {
@@ -1472,8 +1472,8 @@ th.col-fecha {
 }
 
 .modal-card {
-    --portal-verde: #008000;
-    --portal-rojo: #d90000;
+    --portal-verde: #1d4ed8;
+    --portal-rojo: #0ea5e9;
     width: 100%;
     max-width: 440px;
     background: var(--surface);
@@ -5439,12 +5439,12 @@ nav button {
 /* En oscuro, el verde de marca sobre fondo oscuro no se lee como texto. */
 :root[data-theme="dark"] .ap-rol--principal,
 :root[data-theme="dark"] .ap-llega--cable {
-    color: #4ade80;
+    color: #60a5fa;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .ap-rol--principal,
     :root:not([data-theme="light"]) .ap-llega--cable {
-        color: #4ade80;
+        color: #60a5fa;
     }
 }
 
@@ -5559,8 +5559,9 @@ nav button {
     border-radius: 50%;
 }
 .barra-punto--verde {
-    background: var(--portal-verde);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-verde) 20%, transparent);
+    /* Luz de estado: verde = anda. No sigue al color de la marca. */
+    background: var(--niv-bien);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--niv-bien) 20%, transparent);
 }
 .barra-punto--naranja {
     background: var(--warning);
@@ -5686,7 +5687,7 @@ nav button {
     white-space: nowrap;
 }
 .barra-ap-estado--verde {
-    color: var(--portal-verde);
+    color: var(--niv-bien);
 }
 .barra-ap-estado--naranja {
     color: var(--warning);
@@ -6397,12 +6398,12 @@ nav button {
 
 :root[data-theme="dark"] .cam-estado--resuelta,
 :root[data-theme="dark"] .notif-tema--activo {
-    color: #4ade80;
+    color: #60a5fa;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .cam-estado--resuelta,
     :root:not([data-theme="light"]) .notif-tema--activo {
-        color: #4ade80;
+        color: #60a5fa;
     }
 }
 
@@ -6449,9 +6450,9 @@ nav button {
    ===================================================================== */
 
 :root {
-    --niv-grave: var(--portal-rojo);
+    --niv-grave: #dc2626;
     --niv-atencion: var(--warning);
-    --niv-bien: var(--portal-verde);
+    --niv-bien: #16a34a;
     --niv-rutina: color-mix(in srgb, var(--text-muted) 55%, transparent);
 }
 :root[data-theme="dark"] {
@@ -7024,11 +7025,11 @@ nav button {
     transform: rotate(180deg);
 }
 :root[data-theme="dark"] .logs-fechas--elegido svg:first-child {
-    color: #4ade80;
+    color: #60a5fa;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .logs-fechas--elegido svg:first-child {
-        color: #4ade80;
+        color: #60a5fa;
     }
 }
 @media (max-width: 720px) {
@@ -7239,11 +7240,11 @@ nav button {
     color: var(--text-muted);
 }
 :root[data-theme="dark"] .chip-exclusivo {
-    color: #4ade80;
+    color: #60a5fa;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .chip-exclusivo {
-        color: #4ade80;
+        color: #60a5fa;
     }
 }
 
@@ -7349,18 +7350,18 @@ nav button {
 }
 :root[data-theme="dark"] .sidebar-item.activo,
 :root[data-theme="dark"] .sidebar-item.activo .sidebar-icono {
-    color: #4ade80;
+    color: #60a5fa;
 }
 :root[data-theme="dark"] .sidebar-item.activo::before {
-    background: #4ade80;
+    background: #60a5fa;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .sidebar-item.activo,
     :root:not([data-theme="light"]) .sidebar-item.activo .sidebar-icono {
-        color: #4ade80;
+        color: #60a5fa;
     }
     :root:not([data-theme="light"]) .sidebar-item.activo::before {
-        background: #4ade80;
+        background: #60a5fa;
     }
 }
 
@@ -7751,17 +7752,17 @@ tbody tr:nth-child(n + 10), .notif-lista > li:nth-child(n + 10) { animation-dela
 /* El nombre que escribió la persona en el portal: azul suave, para que no se
    confunda con el amarillo del exclusivo ni con el verde de conectado. */
 :root {
-    --nombre-cliente-fondo: color-mix(in srgb, #3b82f6 15%, transparent);
-    --nombre-cliente-texto: #1e4fa8;
+    --nombre-cliente-fondo: color-mix(in srgb, #8b5cf6 15%, transparent);
+    --nombre-cliente-texto: #6d28d9;
 }
 :root[data-theme="dark"] {
-    --nombre-cliente-fondo: color-mix(in srgb, #60a5fa 22%, transparent);
-    --nombre-cliente-texto: #bfdbfe;
+    --nombre-cliente-fondo: color-mix(in srgb, #a78bfa 24%, transparent);
+    --nombre-cliente-texto: #ddd6fe;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --nombre-cliente-fondo: color-mix(in srgb, #60a5fa 22%, transparent);
-        --nombre-cliente-texto: #bfdbfe;
+        --nombre-cliente-fondo: color-mix(in srgb, #a78bfa 24%, transparent);
+        --nombre-cliente-texto: #ddd6fe;
     }
 }
 .nombre-cliente {
@@ -7784,7 +7785,7 @@ tbody tr:nth-child(n + 10), .notif-lista > li:nth-child(n + 10) { animation-dela
     height: 10px;
     border-radius: 3px;
     background: var(--nombre-cliente-fondo);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, #3b82f6 35%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #8b5cf6 35%, transparent);
 }
 .conn-leyendas {
     display: inline-flex;
@@ -7798,4 +7799,15 @@ tbody tr:nth-child(n + 10), .notif-lista > li:nth-child(n + 10) { animation-dela
     display: flex;
     justify-content: flex-start;
     margin-top: 12px;
+}
+
+/* Paleta azul (1.29.0): la inicial del usuario sigue a la marca en el tema
+   oscuro; el estado "AP en línea", que comparte la regla de arriba, sigue verde. */
+:root[data-theme="dark"] .barra-usuario-inicial {
+    color: #60a5fa;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .barra-usuario-inicial {
+        color: #60a5fa;
+    }
 }
