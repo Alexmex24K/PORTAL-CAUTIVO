@@ -147,10 +147,24 @@ portalRouter.get("/promo/archivo", async (_req, res, next) => {
     }
 });
 
+// La página a la que el cliente quería ir (la manda UniFi en el enlace del
+// portal). Sólo se acepta una dirección web normal, http o https (1.28.1):
+// con "javascript:..." el portal ejecutaba código al redirigir. Si no sirve,
+// se descarta sin cortar el registro: el portal manda a la página por defecto.
+function soloPaginaWeb(valor: string | undefined): string | undefined {
+    if (!valor) return undefined;
+    try {
+        const u = new URL(valor);
+        return u.protocol === "http:" || u.protocol === "https:" ? u.href : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 const unifiParamsSchema = {
     apMac: z.string().trim().max(20).optional(),
     ssidName: z.string().trim().max(64).optional(),
-    redirectUrl: z.string().trim().max(1000).optional(),
+    redirectUrl: z.string().trim().max(1000).optional().transform(soloPaginaWeb),
 };
 
 function segundosAMinutos(sessionSeconds: number): number {

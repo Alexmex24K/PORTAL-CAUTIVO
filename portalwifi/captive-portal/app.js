@@ -187,7 +187,7 @@
     var unifiExtras = {
         apMac: params.get("ap") || undefined,
         ssidName: params.get("ssid") || undefined,
-        redirectUrl: params.get("url") || undefined,
+        redirectUrl: destinoSeguro(params.get("url")) || undefined,
     };
 
     var elCargando = document.getElementById("estado-cargando");
@@ -362,8 +362,22 @@
     // se comparte entre todos los que estén preguntando a la vez.
     var INTERVALO_CONSULTA_MS = 1500;
 
+    // Sólo se redirige a páginas web normales (1.28.1). La dirección viene en
+    // el enlace del portal y cualquiera puede escribir lo que quiera ahí: con
+    // "javascript:..." el navegador ejecutaba código en vez de abrir una
+    // página. Cualquier cosa que no sea http o https se ignora.
+    function destinoSeguro(texto) {
+        if (!texto) return null;
+        try {
+            var u = new URL(String(texto));
+            return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function redirigir(destino) {
-        window.location.href = destino || "https://www.google.com";
+        window.location.href = destinoSeguro(destino) || "https://www.google.com";
     }
 
     // Se llega acá cuando el portal ya soltó al teléfono MAX_SALIDAS veces y el
