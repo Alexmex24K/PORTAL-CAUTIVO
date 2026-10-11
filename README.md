@@ -1,7 +1,7 @@
 # PORTALWIFI
 
 Sistema de registro de invitados por WiFi, sin marca: listo para instalar en
-cualquier empresa. Versión actual: **1.29.0** (ver [CHANGELOG.md](CHANGELOG.md)).
+cualquier empresa. Versión actual: **1.29.1** (ver [CHANGELOG.md](CHANGELOG.md)).
 
 El cliente se conecta a la red, le aparece un portal cautivo en el celular,
 escribe su cédula y su teléfono, y sale a navegar. El nombre lo completa solo
