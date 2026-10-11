@@ -180,10 +180,11 @@
 # El place-before apunta siempre a la regla de fasttrack, así que cada una se
 # inserta justo antes y quedan en el orden en que se agregan acá.
 #
-# Puertos: 80 y 443 son el portal y el panel; 8880 y 8843 los de guest-hotspot
-# del controlador UniFi.
+# Puertos: 80 es el portal; 8880 y 8843 los de guest-hotspot del controlador
+# UniFi. El 443 (panel de administración) NO: el panel solo desde la red
+# cableada.
 /ip firewall filter add chain=forward action=accept protocol=tcp \
-    src-address=$redInvitados dst-address=$ipServidor dst-port=80,443,8880,8843 \
+    src-address=$redInvitados dst-address=$ipServidor dst-port=80,8880,8843 \
     place-before=[find comment="defconf: fasttrack"] \
     comment="invitados: SI llegan al portal cautivo y al controlador UniFi"
 
@@ -417,7 +418,7 @@
 #   #    permiso al portal va ANTES de los bloqueos de redes privadas.
 #   /ip firewall filter add chain=forward action=accept connection-state=established,related comment="aceptar conexiones ya establecidas"
 #   /ip firewall filter add chain=forward action=drop connection-state=invalid comment="descartar invalidas"
-#   /ip firewall filter add chain=forward action=accept protocol=tcp src-address=10.99.0.0/21 dst-address=192.168.88.254 dst-port=80,443,8880,8843 comment="invitados: SI llegan al portal y al controlador UniFi"
+#   /ip firewall filter add chain=forward action=accept protocol=tcp src-address=10.99.0.0/21 dst-address=192.168.88.254 dst-port=80,8880,8843 comment="invitados: SI llegan al portal y al controlador UniFi"
 #   /ip firewall filter add chain=forward action=drop src-address=10.99.0.0/21 dst-address=10.0.0.0/8 comment="invitados: NO acceden a redes privadas (10/8)"
 #   /ip firewall filter add chain=forward action=drop src-address=10.99.0.0/21 dst-address=172.16.0.0/12 comment="invitados: NO acceden a redes privadas (172.16/12)"
 #   /ip firewall filter add chain=forward action=drop src-address=10.99.0.0/21 dst-address=192.168.0.0/16 comment="invitados: NO acceden a redes privadas (192.168/16)"

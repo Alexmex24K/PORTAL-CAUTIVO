@@ -20,6 +20,22 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.29.2 — 2026-10-11
+
+Seguridad: el enlace del portal podía ejecutar código.
+
+- **El portal solo redirige a páginas web normales.** El parámetro `url` (la
+  página que el teléfono quería abrir) se usaba sin revisar: con
+  `url=javascript:...` el navegador ejecutaba código. Ahora solo se aceptan
+  `http://` y `https://` (`destinoSeguro()` en el portal, `soloPaginaWeb` en
+  el servidor); cualquier otra cosa se ignora y el cliente va a la página por
+  defecto, sin cortar el registro.
+- **El portal ya no se sirve por HTTPS**, solo por HTTP: por HTTPS compartía el
+  sitio con el panel. `/portal/` y `/guest/` por HTTPS responden 404.
+- Recomendado junto con esto: en el router, que la red de invitados solo llegue
+  al servidor por 80, 8880 y 8843 (no al 443 del panel). Ver
+  `Instalacion/mikrotik-hex-s.rsc`.
+
 ## 1.29.1 — 2026-10-11
 
 - Puntos de acceso: los indicadores de estado vuelven a verde (AP en línea,
