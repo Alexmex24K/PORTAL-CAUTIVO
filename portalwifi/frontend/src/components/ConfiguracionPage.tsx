@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import type { EstadoRespaldos, SettingsResponse } from "../api/types";
+import type { EstadoCedulaApi, EstadoRespaldos, SettingsResponse } from "../api/types";
 import { api, ApiError } from "../api/client";
 import { ConfirmDialog, type CambioPendiente } from "./ConfirmDialog";
 import { Toast, type MensajeToast } from "./Toast";
 import { Seccion, Tarjeta } from "./informe";
 import { PuntosDeAcceso } from "./PuntosDeAcceso";
 import { AdminActions } from "./AdminActions";
+import { ApiCedulas } from "./ApiCedulas";
 
 // CONFIGURACIÓN (rediseño 1.14.0)
 //
@@ -19,12 +20,13 @@ import { AdminActions } from "./AdminActions";
 // guardar lleva un punto. Lo que se hace al instante (sumar un AP, reiniciar,
 // respaldos) no pasa por esa barra: tiene su propia confirmación.
 
-type IdPestaña = "red" | "invitados" | "aps" | "mantenimiento" | "acciones";
+type IdPestaña = "red" | "invitados" | "aps" | "cedulas" | "mantenimiento" | "acciones";
 
 const PESTAÑAS: Array<{ id: IdPestaña; etiqueta: string }> = [
     { id: "red", etiqueta: "Red WiFi" },
     { id: "invitados", etiqueta: "Invitados" },
     { id: "aps", etiqueta: "Puntos de acceso" },
+    { id: "cedulas", etiqueta: "API de cédulas" },
     { id: "mantenimiento", etiqueta: "Mantenimiento" },
     { id: "acciones", etiqueta: "Acciones" },
 ];
@@ -107,6 +109,7 @@ function Numero(props: {
 export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRespaldoRestaurado }: Props) {
     const [pestaña, setPestaña] = useState<IdPestaña>(pestañaGuardada);
     const [pendientesAps, setPendientesAps] = useState(0);
+    const [estadoCedulas, setEstadoCedulas] = useState<EstadoCedulaApi | null>(null);
 
     const [sessionDuration, setSessionDuration] = useState("");
     const [reconnectCooldown, setReconnectCooldown] = useState("");
@@ -181,6 +184,26 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
         const id = window.setInterval(() => document.visibilityState === "visible" && consultar(), 60_000);
         return () => window.clearInterval(id);
     }, []);
+
+    // La API de cédulas (1.28.0): su pestaña lleva un aviso cuando está caída,
+    // igual que la de Puntos de acceso con un AP esperando.
+    useEffect(() => {
+        const consultar = () =>
+            api.cedulaApi()
+                .then(setEstadoCedulas)
+                .catch(() => undefined);
+        consultar();
+        const id = window.setInterval(() => document.visibilityState === "visible" && consultar(), 60_000);
+        return () => window.clearInterval(id);
+    }, []);
+
+    useEffect(() => {
+        if (pestaña === "cedulas") {
+            api.cedulaApi()
+                .then(setEstadoCedulas)
+                .catch(() => undefined);
+        }
+    }, [pestaña]);
 
     // Lo que cambió respecto de lo guardado, con la pestaña a la que pertenece.
     function calcularCambios(): Array<CambioPendiente & { pestaña: IdPestaña }> {
@@ -345,6 +368,11 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                 {p.id === "aps" && pendientesAps > 0 && (
                                     <span className="conf-menu-aviso" title={`${pendientesAps} esperando para sumarse`}>
                                         {pendientesAps}
+                                    </span>
+                                )}
+                                {p.id === "cedulas" && estadoCedulas?.caida && (
+                                    <span className="conf-menu-aviso" title="La API de cédulas no está respondiendo">
+                                        !
                                     </span>
                                 )}
                                 {conCambios && <span className="conf-menu-cambio" title="Tiene cambios sin guardar" />}
@@ -656,6 +684,11 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                             </Tarjeta>
                         </div>
                     </Seccion>
+                )}
+
+                {/* ========================== API DE CÉDULAS ========================== */}
+                {pestaña === "cedulas" && (
+                    <ApiCedulas estado={estadoCedulas} onEstado={setEstadoCedulas} onMensaje={setMensaje} />
                 )}
 
                 {/* ============================== ACCIONES ============================= */}

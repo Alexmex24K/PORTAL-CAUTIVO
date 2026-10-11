@@ -4,10 +4,13 @@ import { api, ApiError } from "../api/client";
 import type { PersonaRegistrada } from "../api/types";
 import { ConfirmDialog, type CambioPendiente } from "./ConfirmDialog";
 import { PasswordConfirmDialog } from "./PasswordConfirmDialog";
+import { NombreCliente } from "./NombreCliente";
 
 export interface OpcionPersona {
     cedula: string;
     nombre: string | null;
+    // El nombre lo escribió la persona en el portal (1.28.0).
+    nombrePorCliente?: boolean;
     telefonos: string[];
 }
 
@@ -337,7 +340,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                     >
                                         <span className="editar-lista-nombre">
                                             {tieneNombreReal(p) ? (
-                                                p.nombre
+                                                <NombreCliente nombre={p.nombre ?? ""} porCliente={p.nombrePorCliente} />
                                             ) : (
                                                 <em className="celda-secundaria">{p.nombre ?? "Sin nombre"}</em>
                                             )}
@@ -395,7 +398,12 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                 ) : (
                                     <>
                                         <div className="editar-valor-fijo">
-                                            {persona.nombre_completo ?? (
+                                            {persona.nombre_completo ? (
+                                                <NombreCliente
+                                                    nombre={persona.nombre_completo}
+                                                    porCliente={persona.nombre_por_cliente}
+                                                />
+                                            ) : (
                                                 <span className="celda-secundaria">
                                                     Pendiente — lo completa el sistema en la próxima consulta
                                                 </span>

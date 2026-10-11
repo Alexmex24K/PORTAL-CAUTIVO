@@ -271,6 +271,28 @@ que el sistema "adivine" solo). Si la persona técnica no configuró ese
 servicio, el nombre queda vacío en la tabla de clientes — el registro
 funciona igual, solo que sin ese dato. Esto es normal y no es un error.
 
+**La pestaña "API de cédulas"** (en Configuración, desde la versión 1.28.0):
+
+- Dice si el servicio funciona, cuántos nombres faltan completar y cuántos
+  clientes van a escribir el suyo.
+- El botón **Comprobar ahora** prueba la API en el momento, sin esperar los 30
+  minutos del ciclo automático. Si funciona, el aviso de "Servicio de nombres
+  caído" se va y los nombres pendientes se completan enseguida.
+- Ahí también se cambian el **App ID y el token** de la cuenta de
+  cedula.com.ve. Antes de guardarlos se prueban: si la API los rechaza, no se
+  guardan. Pide la contraseña del panel. Del token solo se ven los últimos 4
+  caracteres.
+
+**Cuando la cédula no aparece.** Cada cédula se consulta como máximo 2 veces.
+Si en las dos la API no la encuentra, no se vuelve a consultar: la próxima vez
+que la persona toque "Conectarme" en el portal le aparece una ventana que le
+pide su nombre completo (nombre y apellido, solo letras) y un botón **Listo**.
+Después se conecta normal, con la publicidad si está activa.
+
+**Nombre en azul.** En las listas de clientes, los nombres que escribió la
+propia persona en el portal se ven con un fondo azul suave ("Escrito por el
+cliente"). Sirve para saber cuáles no vienen del registro civil.
+
 ## La pantalla que ve el cliente
 
 Al conectarse al WiFi, el celular del cliente lo lleva automáticamente a una

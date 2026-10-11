@@ -7742,3 +7742,60 @@ tbody tr:nth-child(n + 10), .notif-lista > li:nth-child(n + 10) { animation-dela
         transform: translateX(18px);
     }
 }
+
+
+/* =====================================================================
+   API DE CÉDULAS Y NOMBRE ESCRITO POR EL CLIENTE (1.28.0)
+   ===================================================================== */
+
+/* El nombre que escribió la persona en el portal: azul suave, para que no se
+   confunda con el amarillo del exclusivo ni con el verde de conectado. */
+:root {
+    --nombre-cliente-fondo: color-mix(in srgb, #3b82f6 15%, transparent);
+    --nombre-cliente-texto: #1e4fa8;
+}
+:root[data-theme="dark"] {
+    --nombre-cliente-fondo: color-mix(in srgb, #60a5fa 22%, transparent);
+    --nombre-cliente-texto: #bfdbfe;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --nombre-cliente-fondo: color-mix(in srgb, #60a5fa 22%, transparent);
+        --nombre-cliente-texto: #bfdbfe;
+    }
+}
+.nombre-cliente {
+    display: inline;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--nombre-cliente-fondo);
+    color: var(--nombre-cliente-texto);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+.leyenda-nombre-cliente {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.leyenda-nombre-cliente::before {
+    content: "";
+    width: 12px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--nombre-cliente-fondo);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #3b82f6 35%, transparent);
+}
+.conn-leyendas {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+/* Pestaña API de cédulas: los botones de cada tarjeta, abajo y alineados. */
+.cedula-acciones {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 12px;
+}

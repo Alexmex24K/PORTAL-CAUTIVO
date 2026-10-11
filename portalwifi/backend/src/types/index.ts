@@ -8,6 +8,8 @@ export interface WifiClient {
     // La API de cédulas no pudo resolver el nombre: el portal se lo pide a la
     // persona antes de dejarla conectarse.
     requiere_nombre_manual: boolean;
+    // El nombre lo escribió la persona en el portal (1.28.0).
+    nombre_por_cliente: boolean;
     created_at: string;
     updated_at: string;
 }

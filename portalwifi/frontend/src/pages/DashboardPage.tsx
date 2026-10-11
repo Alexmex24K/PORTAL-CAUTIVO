@@ -375,7 +375,22 @@ export function DashboardPage() {
                         <div className="alerta-banner">
                             <strong>Servicio de nombres caído.</strong> La API de cédulas no responde desde hace{" "}
                             {status.cedula_api.fallosConsecutivos} intentos. Los clientes se siguen conectando
-                            normalmente; sus nombres se completarán solos cuando el servicio vuelva.
+                            normalmente; sus nombres se completarán solos cuando el servicio vuelva.{" "}
+                            <button
+                                type="button"
+                                className="enlace-boton"
+                                onClick={() => {
+                                    try {
+                                        localStorage.setItem("portalwifi.configuracion.pestana", "cedulas");
+                                    } catch {
+                                        /* sin almacenamiento: abre en la última pestaña */
+                                    }
+                                    setVista("configuracion");
+                                    setRecarga((n) => n + 1);
+                                }}
+                            >
+                                Comprobar ahora
+                            </button>
                         </div>
                     )}
 

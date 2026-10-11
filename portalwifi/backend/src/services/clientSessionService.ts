@@ -388,15 +388,7 @@ export async function registrarCliente({
                 if (!nombre) {
                     throw new NombreRequeridoError(cliente.cedula);
                 }
-                await dbClient.query(
-                    `UPDATE wifi_clients
-                     SET nombre_completo = $1,
-                         nombre_consultado_at = now(),
-                         requiere_nombre_manual = false,
-                         updated_at = now()
-                     WHERE id = $2`,
-                    [nombre, cliente.id]
-                );
+                await guardarNombreEscritoPorCliente(dbClient, cliente.id, nombre);
                 cliente.nombre_completo = nombre;
                 cliente.requiere_nombre_manual = false;
             }
@@ -489,15 +481,33 @@ export async function registrarCliente({
 interface ReconectarParams {
     mac: string;
     ip: string | null;
+    // Solo llega cuando el portal se lo pidió (ver más abajo).
+    nombreInput?: string | null;
 }
 
 // Para un MAC ya conocido dentro de la ventana de 24h: nueva sesión de 30
 // minutos sin volver a pedir cédula/teléfono.
-export async function reconectarCliente({ mac, ip }: ReconectarParams): Promise<ResultadoConexion> {
+export async function reconectarCliente({ mac, ip, nombreInput }: ReconectarParams): Promise<ResultadoConexion> {
     const estado = await evaluarEstadoMac(mac);
 
     if (estado.estado !== "conocido" || !estado.cliente || !estado.session) {
         throw new ValidationError("Este dispositivo no tiene un registro reciente válido para reconectar");
+    }
+
+    // Mismo corte que en registrarCliente (1.28.0). Antes el botón de
+    // reconexión no lo miraba, y quien tenía pendiente escribir su nombre
+    // entraba igual tocando "Conectarme": el pedido se salteaba justo con los
+    // clientes que vuelven, que son la mayoría.
+    const marca = await pool.query<{ requiere_nombre_manual: boolean }>(
+        "SELECT requiere_nombre_manual FROM wifi_clients WHERE id = $1",
+        [estado.session.client_id]
+    );
+    if (marca.rows[0]?.requiere_nombre_manual) {
+        const nombre = validarNombreManual(nombreInput);
+        if (!nombre) {
+            throw new NombreRequeridoError(estado.cliente.cedula);
+        }
+        await guardarNombreEscritoPorCliente(pool, estado.session.client_id, nombre);
     }
 
     // Reconectar no abre una transacción propia (no hay nada más que revertir
@@ -626,23 +636,32 @@ export async function obtenerSesionesVencidas(): Promise<WifiSessionRecord[]> {
 // `nombre_consultado_at IS NULL` con etiqueta puesta es el caso de los que
 // vuelven de un respaldo: el archivo trae el nombre pero no el seguimiento, así
 // que nunca se consultaron en esta base y entran al primer refresco.
-export async function obtenerClientesSinNombre(
-    limite: number,
-    diasParaRefrescar: number
-): Promise<Array<{ id: string; cedula: string }>> {
+//
+// DESDE LA 1.28.0 YA NO SE REFRESCAN. Una cédula que agotó sus 2 pasadas queda
+// como "No Encontrado" y el nombre lo escribe la persona en el portal: a la API
+// no se le vuelve a preguntar por ella (pedido explícito). Por eso acá solo
+// entran las que nunca se consultaron.
+export async function obtenerClientesSinNombre(limite: number): Promise<Array<{ id: string; cedula: string }>> {
     const { rows } = await pool.query<{ id: string; cedula: string }>(
         `SELECT id, cedula
          FROM wifi_clients
-         WHERE (nombre_completo IS NULL AND nombre_consultado_at IS NULL)
-            OR (nombre_completo = 'No Encontrado'
-                AND (nombre_consultado_at IS NULL
-                     OR nombre_consultado_at < now() - ($2 || ' days')::interval))
-         ORDER BY (nombre_completo IS NULL AND nombre_consultado_at IS NULL) DESC,
-                  created_at ASC
+         WHERE nombre_completo IS NULL AND nombre_consultado_at IS NULL
+         ORDER BY created_at ASC
          LIMIT $1`,
-        [limite, diasParaRefrescar]
+        [limite]
     );
     return rows;
+}
+
+// Cuántos nombres esperan su consulta y cuántas personas tienen que escribir
+// el suyo en el portal. Para la pestaña "API de cédulas" del panel.
+export async function contarNombresPendientes(): Promise<{ pendientes: number; pidenNombre: number }> {
+    const { rows } = await pool.query<{ pendientes: string; piden: string }>(
+        `SELECT count(*) FILTER (WHERE nombre_completo IS NULL AND nombre_consultado_at IS NULL) AS pendientes,
+                count(*) FILTER (WHERE requiere_nombre_manual) AS piden
+         FROM wifi_clients`
+    );
+    return { pendientes: Number(rows[0]?.pendientes ?? 0), pidenNombre: Number(rows[0]?.piden ?? 0) };
 }
 
 // Guarda el nombre encontrado y marca la cédula como ya consultada.
@@ -658,6 +677,7 @@ export async function guardarNombreCliente(clienteId: string, nombre: string): P
              nombre_consultado_at = now(),
              intentos_nombre = 0,
              requiere_nombre_manual = false,
+             nombre_por_cliente = false,
              updated_at = now()
          WHERE id = $2`,
         [nombre, clienteId]
@@ -700,12 +720,13 @@ export async function marcarNombreAgotado(clienteId: string, etiqueta: string): 
     );
 }
 
-// Un nombre escrito por la persona en el portal: al menos 3 palabras de más de
-// 2 letras cada una.
+// Un nombre escrito por la persona en el portal: al menos 2 palabras (nombre y
+// apellido) de 2 letras o más cada una.
 //
-// El mínimo de 3 letras por palabra es lo que descarta los rellenos ("a b c",
-// iniciales sueltas) sin bloquear apellidos cortos reales. Se aceptan acentos y
-// ñ; no se aceptan números ni símbolos, que en un nombre no tienen lugar.
+// Hasta la 1.27 se pedían 3 palabras de 3 letras, y eso dejaba afuera nombres
+// reales como "Ana Li" o "José de la Cruz". Con 2 letras por palabra siguen
+// quedando afuera las iniciales sueltas. Se aceptan acentos y ñ; no se aceptan
+// números ni símbolos, que en un nombre no tienen lugar.
 export function validarNombreManual(raw: string | null | undefined): string | null {
     if (!raw) return null;
 
@@ -715,8 +736,8 @@ export function validarNombreManual(raw: string | null | undefined): string | nu
         .split(" ")
         .filter((p) => p.length > 0);
 
-    if (palabras.length < 3) return null;
-    if (!palabras.every((p) => /^\p{L}+$/u.test(p) && p.length > 2)) return null;
+    if (palabras.length < 2) return null;
+    if (!palabras.every((p) => /^\p{L}+$/u.test(p) && p.length >= 2)) return null;
 
     return palabras.join(" ").toUpperCase();
 }
@@ -750,13 +771,19 @@ export function esDocumentoDePersona(nacionalidad: string): boolean {
     return DOCUMENTOS_DE_PERSONA.includes(nacionalidad.toUpperCase());
 }
 
-// Guarda el nombre que escribió la persona y apaga el pedido.
-export async function guardarNombreManual(clienteId: string, nombre: string): Promise<void> {
-    await pool.query(
+// Guarda el nombre que escribió la persona en el portal, apaga el pedido y
+// deja la marca de que lo escribió ella: el panel lo sombrea en azul.
+async function guardarNombreEscritoPorCliente(
+    db: { query: typeof pool.query },
+    clienteId: string,
+    nombre: string
+): Promise<void> {
+    await db.query(
         `UPDATE wifi_clients
          SET nombre_completo = $1,
              nombre_consultado_at = now(),
              requiere_nombre_manual = false,
+             nombre_por_cliente = true,
              updated_at = now()
          WHERE id = $2`,
         [nombre, clienteId]
@@ -865,6 +892,8 @@ export const BYTES_UMBRAL_NAVEGO = 512 * 1024;
 export interface ResumenCliente {
     cedula: string;
     nombre_completo: string | null;
+    // El nombre lo escribió la persona en el portal (1.28.0).
+    nombre_por_cliente: boolean;
     telefono: string | null;
     // null = está registrado pero nunca llegó a conectarse. Pasa con los
     // clientes que vuelven de un respaldo: el archivo trae a las personas pero
@@ -907,6 +936,7 @@ export async function obtenerResumenClientes(
     const { rows } = await pool.query<ResumenCliente>(
         `SELECT c.cedula,
                 c.nombre_completo,
+                c.nombre_por_cliente,
                 c.telefono,
                 MAX(s.started_at)                                            AS ultima_conexion,
                 COUNT(s.id) FILTER (WHERE s.consumo_bytes <= $3)::int        AS veces_conectado,
@@ -922,7 +952,7 @@ export async function obtenerResumenClientes(
                AND ($2::timestamptz IS NULL OR s.started_at <= $2)
          WHERE ($1::timestamptz IS NULL AND $2::timestamptz IS NULL)
             OR s.id IS NOT NULL
-         GROUP BY c.id, c.cedula, c.nombre_completo, c.telefono
+         GROUP BY c.id, c.cedula, c.nombre_completo, c.nombre_por_cliente, c.telefono
          ORDER BY MAX(s.started_at) DESC NULLS LAST, c.cedula`,
         [desde, hasta, BYTES_UMBRAL_NAVEGO]
     );

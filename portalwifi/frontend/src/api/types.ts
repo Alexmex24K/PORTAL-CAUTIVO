@@ -12,6 +12,25 @@ export interface EstadoApiCedula {
     ultimaEjecucion: string | null;
 }
 
+// Pestaña "API de cédulas" de Configuración (1.28.0).
+export type ResultadoPruebaCedula = "funciona" | "credenciales_invalidas" | "no_responde" | "error";
+
+export interface PruebaCedula {
+    resultado: ResultadoPruebaCedula;
+    motivo: string | null;
+    ms: number;
+}
+
+export interface EstadoCedulaApi extends EstadoApiCedula {
+    ultimaComprobacion: (PruebaCedula & { at: string }) | null;
+    origen: "panel" | "env";
+    appId: string;
+    // Solo los últimos 4 caracteres: el token completo nunca llega al panel.
+    tokenFinal: string;
+    pendientes: number;
+    pidenNombre: number;
+}
+
 export interface EstadoRedWifi {
     semaforo: "rojo" | "amarillo" | "verde";
     // null = el controlador no respondió; no se sabe cómo está el AP.
@@ -138,6 +157,8 @@ export interface ClienteConectado {
     sistemaOperativo: string | null;
     cedula: string | null;
     nombre: string | null;
+    // El nombre lo escribió la persona en el portal (1.28.0): se sombrea en azul.
+    nombrePorCliente?: boolean;
     autorizado: boolean;
     señal: number | null;
     consumoMb: number;
@@ -223,6 +244,7 @@ export interface ClienteHistorial {
     macs: EquipoRecordado[];
     cedula: string;
     nombre: string | null;
+    nombrePorCliente?: boolean;
     // El ultimo telefono usado.
     telefono: string | null;
     // Todos los que esa cedula registro alguna vez. Con mas de uno, la celda
@@ -242,6 +264,7 @@ export interface ClienteHistorial {
 export interface ResumenCliente {
     cedula: string;
     nombre_completo: string | null;
+    nombre_por_cliente?: boolean;
     telefono: string | null;
     // null = está registrado pero nunca llegó a conectarse. Pasa con los que
     // vuelven de un respaldo: el archivo trae a las personas, no su historial.
@@ -341,6 +364,7 @@ export interface PersonaRegistrada {
     id: string;
     cedula: string;
     nombre_completo: string | null;
+    nombre_por_cliente?: boolean;
     telefonos: string[];
     dispositivos: number;
     // Los equipos que se le recuerdan, del más reciente al más viejo. Se

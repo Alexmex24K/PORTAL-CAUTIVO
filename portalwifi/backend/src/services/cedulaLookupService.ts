@@ -1,9 +1,61 @@
 import https from "https";
 import { env } from "../config/env";
 import { logger } from "../config/logger";
+import { getSetting } from "./settingsService";
+
+// ---------------------------------------------------------------------
+// Credenciales (1.28.0)
+// ---------------------------------------------------------------------
+// Se cargan desde el panel (Configuración → API de cédulas) y quedan en la
+// tabla settings. Si ahí no hay nada, se usan las del .env, como hasta la 1.27:
+// así una instalación que nunca las tocó desde el panel sigue igual.
+//
+// Se guardan en memoria para que cedulaApiConfigurado() siga siendo inmediata
+// (la usa el estado que se muestra en el panel a cada rato). Se recargan al
+// arrancar y cada vez que se guardan desde el panel.
+//
+// Estas claves NO van a los respaldos: respaldoService usa una lista de
+// ajustes permitidos y estas no están, a propósito.
+export const CLAVE_APP_ID = "cedula_api_app_id";
+export const CLAVE_TOKEN = "cedula_api_token";
+
+export interface CredencialesCedula {
+    appId: string;
+    token: string;
+    origen: "panel" | "env";
+}
+
+let credenciales: CredencialesCedula = {
+    appId: env.cedulaApiAppId,
+    token: env.cedulaApiToken,
+    origen: "env",
+};
+
+export async function recargarCredencialesCedula(): Promise<CredencialesCedula> {
+    try {
+        const appId = (await getSetting(CLAVE_APP_ID, "")).trim();
+        const token = (await getSetting(CLAVE_TOKEN, "")).trim();
+        credenciales =
+            appId && token
+                ? { appId, token, origen: "panel" }
+                : { appId: env.cedulaApiAppId, token: env.cedulaApiToken, origen: "env" };
+    } catch (err) {
+        logger.warn({ err }, "No se pudieron leer las credenciales de cédulas del panel; se usan las del .env");
+    }
+    return credenciales;
+}
+
+export function credencialesCedula(): CredencialesCedula {
+    return credenciales;
+}
 
 export function cedulaApiConfigurado(): boolean {
-    return Boolean(env.cedulaApiAppId && env.cedulaApiToken);
+    return Boolean(credenciales.appId && credenciales.token);
+}
+
+// Para mostrar sin revelar: solo los últimos 4 caracteres.
+export function finalDelToken(token: string): string {
+    return token ? token.slice(-4) : "";
 }
 
 // Tipos de documento venezolanos: V (venezolano), E (extranjero), J (jurídico/empresa),
@@ -89,8 +141,8 @@ export async function buscarNombrePorCedula(cedula: string): Promise<ResultadoCe
     let respuesta: any;
     try {
         const url =
-            `${env.cedulaApiBaseUrl}?app_id=${encodeURIComponent(env.cedulaApiAppId)}` +
-            `&token=${encodeURIComponent(env.cedulaApiToken)}` +
+            `${env.cedulaApiBaseUrl}?app_id=${encodeURIComponent(credenciales.appId)}` +
+            `&token=${encodeURIComponent(credenciales.token)}` +
             `&nacionalidad=${encodeURIComponent(parsed.nacionalidad)}` +
             `&cedula=${encodeURIComponent(parsed.numero)}`;
 
@@ -133,4 +185,52 @@ export async function buscarNombrePorCedula(cedula: string): Promise<ResultadoCe
     }
 
     return { estado: "ok", nombre };
+}
+
+// ---------------------------------------------------------------------
+// Probar la API (1.28.0): "Comprobar ahora" y la prueba antes de guardar
+// credenciales nuevas.
+// ---------------------------------------------------------------------
+// Se consulta una cédula que no existe ("V-1"). Si las credenciales son
+// buenas, la API contesta RECORD_NOT_FOUND: eso ya prueba que el servicio
+// anda y que el token sirve, sin gastar la consulta en una persona real.
+export type ResultadoPrueba = "funciona" | "credenciales_invalidas" | "no_responde" | "error";
+
+export interface PruebaApiCedula {
+    resultado: ResultadoPrueba;
+    motivo: string | null;
+    ms: number;
+}
+
+const ERRORES_DE_CREDENCIALES = /TOKEN|APP_?ID|AUTH|KEY|CREDENTIAL|UNAUTHORIZED|FORBIDDEN/i;
+
+export async function probarApiCedula(cred: { appId: string; token: string } = credenciales): Promise<PruebaApiCedula> {
+    const inicio = Date.now();
+    if (!cred.appId || !cred.token) {
+        return { resultado: "credenciales_invalidas", motivo: "Faltan el App ID o el token", ms: 0 };
+    }
+    const url =
+        `${env.cedulaApiBaseUrl}?app_id=${encodeURIComponent(cred.appId)}` +
+        `&token=${encodeURIComponent(cred.token)}&nacionalidad=V&cedula=1`;
+    let respuesta: any;
+    try {
+        respuesta = await getJson(url);
+    } catch (err) {
+        return {
+            resultado: "no_responde",
+            motivo: err instanceof Error ? err.message : "error de red",
+            ms: Date.now() - inicio,
+        };
+    }
+    const ms = Date.now() - inicio;
+    if (!respuesta) {
+        return { resultado: "error", motivo: "respuesta vacía", ms };
+    }
+    if (respuesta.error === true) {
+        const motivo = String(respuesta.error_str ?? "error desconocido");
+        if (motivo === "RECORD_NOT_FOUND") return { resultado: "funciona", motivo: null, ms };
+        if (ERRORES_DE_CREDENCIALES.test(motivo)) return { resultado: "credenciales_invalidas", motivo, ms };
+        return { resultado: "error", motivo, ms };
+    }
+    return { resultado: "funciona", motivo: null, ms };
 }
