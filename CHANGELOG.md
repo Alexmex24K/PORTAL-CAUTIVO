@@ -20,6 +20,12 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.29.3 — 2026-10-11
+
+- **El portal vuelve a servirse también por HTTPS.** La protección principal
+  de la 1.29.2 sigue: el parámetro `url` solo acepta direcciones http/https,
+  en el portal y en el servidor.
+
 ## 1.29.2 — 2026-10-11
 
 Seguridad: el enlace del portal podía ejecutar código.
