@@ -193,14 +193,14 @@
 </div>
 
 <!-- Se le pide el nombre a la persona.
-     Solo aparece cuando el registro civil no resolvió esa cédula después de
-     varios intentos: para casi todos los clientes, esta ventana no existe. -->
+     Solo aparece cuando el registro civil no resolvió esa cédula en sus 2
+     intentos: para casi todos los clientes, esta ventana no existe. Sale al
+     tocar "Conectarme", tanto en el formulario como en la reconexión (1.28.0). -->
 <div id="panel-nombre" class="modal-nombre oculto">
     <form id="form-nombre" class="modal-nombre-caja">
         <p class="modal-nombre-titulo">Necesitamos tu nombre</p>
         <p class="modal-nombre-texto">
-            No pudimos encontrar tus datos con esa cédula. Escribí tu nombre completo
-            para activar el acceso.
+            Para darte acceso, requerimos que registres tu nombre completo.
         </p>
         <input
             type="text"
@@ -208,10 +208,11 @@
             autocomplete="name"
             autocapitalize="words"
             maxlength="120"
-            placeholder="Nombres y apellidos"
+            placeholder="Nombre y apellido"
+            aria-label="Nombre completo"
             required>
-        <p id="ayuda-nombre" class="ayuda">Al menos 3 palabras, de 3 letras o más cada una.</p>
-        <button type="submit" id="btn-nombre" disabled>Continuar</button>
+        <p id="ayuda-nombre" class="ayuda">Nombre y apellido, solo letras.</p>
+        <button type="submit" id="btn-nombre" disabled>Listo</button>
     </form>
 </div>
 

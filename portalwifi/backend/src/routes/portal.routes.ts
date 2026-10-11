@@ -346,6 +346,9 @@ portalRouter.post("/register", validateRateLimiter, async (req, res, next) => {
 });
 
 const reconnectSchema = z.object({
+    // Solo llega cuando el portal se lo pidió: a quien tiene pendiente escribir
+    // su nombre, el botón de reconexión también se lo pide (1.28.0).
+    nombre: z.string().trim().max(120).optional(),
     clientMac: z.string().trim().min(1).max(20),
     ...unifiParamsSchema,
 });
@@ -393,8 +396,22 @@ portalRouter.post("/reconnect", validateRateLimiter, async (req, res, next) => {
 
         let resultado;
         try {
-            resultado = await reconectarCliente({ mac: data.clientMac, ip: req.ip ?? null });
+            resultado = await reconectarCliente({
+                mac: data.clientMac,
+                ip: req.ip ?? null,
+                nombreInput: data.nombre ?? null,
+            });
         } catch (err) {
+            // Igual que en /register: el portal abre la ventana del nombre y
+            // vuelve a mandar la reconexión con él.
+            if (err instanceof NombreRequeridoError) {
+                res.status(409).json({
+                    authorized: false,
+                    requiereNombre: true,
+                    error: "Necesitamos tu nombre completo para activar el acceso.",
+                });
+                return;
+            }
             if (err instanceof ValidationError) {
                 res.status(400).json({ authorized: false, error: err.message });
                 return;

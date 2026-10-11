@@ -1,5 +1,11 @@
 import { logger } from "../config/logger";
-import { buscarNombrePorCedula, cedulaApiConfigurado } from "./cedulaLookupService";
+import {
+    buscarNombrePorCedula,
+    cedulaApiConfigurado,
+    probarApiCedula,
+    recargarCredencialesCedula,
+    type PruebaApiCedula,
+} from "./cedulaLookupService";
 import {
     obtenerClientesSinNombre,
     guardarNombreCliente,
@@ -26,8 +32,11 @@ import { recordAudit } from "./auditService";
 // cuenta para ninguno de los dos: en esa pasada nunca hubo una respuesta sobre
 // la persona. Contarlas significaría que una caída de dos horas deje marcada
 // a gente cuya cédula está perfectamente bien.
+//
+// Desde la 1.28.0 son 2 pasadas en los dos casos (pedido explícito): a la
+// segunda sin nombre, se le pide a la persona y no se vuelve a consultar.
 const PASADAS_SIN_REGISTRO = 2;
-const PASADAS_SIN_NOMBRE = 4;
+const PASADAS_SIN_NOMBRE = 2;
 
 // Una sola etiqueta para los dos casos. A nivel de API son indistinguibles:
 // RECORD_NOT_FOUND llega igual para una cédula mal tipeada que para una válida
@@ -44,22 +53,9 @@ const INTERVALO_MS = 30 * 60 * 1000; // 30 minutos
 // siguiente ciclo.
 const MAX_POR_CICLO = 30;
 
-// Cada cuántos días se le vuelve a preguntar a la API por una cédula que quedó
-// cerrada como "No Encontrado".
-//
-// POR QUÉ SE REFRESCAN. Antes eran definitivas: se consultaban hasta agotar las
-// pasadas y no se las miraba nunca más. Una cédula que el registro civil
-// todavía no tenía cargada —o que la API no resolvió ese día— quedaba marcada
-// para siempre, y la única salida era que la persona escribiera su nombre a
-// mano en el portal.
-//
-// POR QUÉ NO EN CADA CICLO. Reabrirlas siempre significaría preguntar por las
-// mismas cédulas 48 veces por día contra un servicio externo de pago, y peor:
-// como se ordenan por antigüedad, se comerían el cupo del ciclo y dejarían sin
-// resolver a los clientes que se acaban de registrar. Una vez por semana
-// alcanza — el registro civil no cambia de un día para el otro — y el cupo
-// queda libre para lo que sí es nuevo.
-const DIAS_PARA_REFRESCAR = 7;
+// Hasta la 1.27 las cédulas "No Encontrado" se volvían a consultar una vez por
+// semana. Desde la 1.28.0 no: quien agotó sus 2 pasadas escribe su nombre en
+// el portal y a la API no se le vuelve a preguntar por él.
 
 // Pausa entre consultas dentro del mismo ciclo, para no golpear la API.
 const PAUSA_ENTRE_CONSULTAS_MS = 500;
@@ -76,6 +72,8 @@ let fallosConsecutivos = 0;
 let apiCaida = false;
 let ultimoMotivoFallo: string | null = null;
 let ultimaEjecucion: Date | null = null;
+// La última vez que alguien tocó "Comprobar ahora" en el panel (1.28.0).
+let ultimaComprobacion: (PruebaApiCedula & { at: string }) | null = null;
 
 export interface EstadoApiCedula {
     configurada: boolean;
@@ -83,6 +81,7 @@ export interface EstadoApiCedula {
     fallosConsecutivos: number;
     ultimoMotivoFallo: string | null;
     ultimaEjecucion: string | null;
+    ultimaComprobacion: (PruebaApiCedula & { at: string }) | null;
 }
 
 export function obtenerEstadoApiCedula(): EstadoApiCedula {
@@ -92,6 +91,7 @@ export function obtenerEstadoApiCedula(): EstadoApiCedula {
         fallosConsecutivos,
         ultimoMotivoFallo,
         ultimaEjecucion: ultimaEjecucion?.toISOString() ?? null,
+        ultimaComprobacion,
     };
 }
 
@@ -116,7 +116,7 @@ async function registrarFallo(motivo: string): Promise<void> {
     }
 }
 
-async function registrarExito(): Promise<void> {
+export async function registrarExito(): Promise<void> {
     if (apiCaida) {
         logger.info("API de cédulas recuperada: volvió a responder correctamente.");
         await recordAudit({
@@ -146,7 +146,7 @@ export async function ejecutarCicloCedulas(): Promise<{
         return resumen;
     }
 
-    const pendientes = await obtenerClientesSinNombre(MAX_POR_CICLO, DIAS_PARA_REFRESCAR);
+    const pendientes = await obtenerClientesSinNombre(MAX_POR_CICLO);
     ultimaEjecucion = new Date();
 
     if (pendientes.length === 0) {
@@ -215,8 +215,29 @@ async function ejecutarCicloSeguro(): Promise<void> {
     }
 }
 
+// "Comprobar ahora" del panel (1.28.0). Prueba la API en el momento, sin
+// esperar al ciclo de 30 minutos:
+//   - si anda, levanta el aviso de caída y, si había nombres esperando, corre
+//     un ciclo enseguida (en segundo plano) para completarlos;
+//   - si no anda, cuenta como un fallo más, igual que en el ciclo.
+export async function comprobarApiAhora(): Promise<PruebaApiCedula> {
+    const prueba = await probarApiCedula();
+    ultimaComprobacion = { ...prueba, at: new Date().toISOString() };
+    if (prueba.resultado === "funciona") {
+        await registrarExito();
+        void ejecutarCicloSeguro();
+    } else {
+        await registrarFallo(prueba.motivo ?? prueba.resultado);
+    }
+    logger.info(prueba, "Comprobación de la API de cédulas desde el panel");
+    return prueba;
+}
+
 export function startCedulaBackfillScheduler(): void {
     if (timer) return;
+
+    // Las credenciales del panel, si las hay, mandan sobre las del .env.
+    void recargarCredencialesCedula();
 
     // Primera pasada al minuto de arrancar (no en el instante 0, para no
     // competir con el arranque del backend), y después cada 30 minutos.
@@ -227,7 +248,6 @@ export function startCedulaBackfillScheduler(): void {
         {
             intervaloMinutos: INTERVALO_MS / 60000,
             maxPorCiclo: MAX_POR_CICLO,
-            diasParaRefrescar: DIAS_PARA_REFRESCAR,
         },
         "Scheduler de completado de nombres por cédula iniciado"
     );

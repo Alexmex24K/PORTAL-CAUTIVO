@@ -6,6 +6,7 @@ import { textoAnchoDeBanda } from "../utils/velocidad";
 import { BotonAccion } from "./BotonAccion";
 import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
 import type { VistaRed } from "./TarjetaRed";
+import { NombreCliente, LeyendaNombreCliente } from "./NombreCliente";
 
 interface Props {
   clientes: ClienteConectado[];
@@ -125,7 +126,10 @@ export function ConnectedDevices({
             )}
           </p>
         </div>
-        <span className="reg-leyenda-exclusivo">Exclusivo</span>
+        <span className="conn-leyendas">
+          {clientes.some((c) => c.nombrePorCliente) && <LeyendaNombreCliente />}
+          <span className="reg-leyenda-exclusivo">Exclusivo</span>
+        </span>
       </header>
 
       <div className="est-cuerpo logs-nuevo">
@@ -202,7 +206,13 @@ export function ConnectedDevices({
                       className={`${esExclusivo ? "fila-exclusiva" : ""} ${bloqueado ? "conn-fila--bloqueado" : ""}`}
                     >
                       <td>
-                        <div className="celda-principal">{id.principal}</div>
+                        <div className="celda-principal">
+                          {c.nombre && c.cedula ? (
+                            <NombreCliente nombre={id.principal} porCliente={c.nombrePorCliente} />
+                          ) : (
+                            id.principal
+                          )}
+                        </div>
                         <div className="celda-secundaria mono">
                           {id.secundario}
                         </div>

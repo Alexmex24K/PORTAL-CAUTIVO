@@ -41,6 +41,8 @@ export interface PersonaRegistrada {
     id: string;
     cedula: string;
     nombre_completo: string | null;
+    // El nombre lo escribió la persona en el portal (1.28.0).
+    nombre_por_cliente: boolean;
     telefonos: string[];
     // Cuántos dispositivos tiene asociados: se muestra al editar para que
     // quede claro a cuánta gente afecta el cambio.
@@ -59,6 +61,7 @@ export async function obtenerPersona(cedulaInput: string): Promise<PersonaRegist
         `SELECT c.id,
                 c.cedula,
                 c.nombre_completo,
+                c.nombre_por_cliente,
                 COALESCE(
                     (SELECT array_agg(t.telefono ORDER BY t.created_at)
                      FROM wifi_client_telefonos t WHERE t.client_id = c.id),
@@ -134,6 +137,7 @@ export async function cambiarCedula(cedulaActual: string, cedulaNueva: string): 
                  nombre_consultado_at = NULL,
                  intentos_nombre = 0,
                  requiere_nombre_manual = false,
+                 nombre_por_cliente = false,
                  updated_at = now()
              WHERE id = $2`,
             [nueva.normalizada, existente.rows[0].id]
@@ -487,6 +491,7 @@ async function leerPersona(db: import("pg").PoolClient, id: string): Promise<Per
         `SELECT c.id,
                 c.cedula,
                 c.nombre_completo,
+                c.nombre_por_cliente,
                 COALESCE(
                     (SELECT array_agg(t.telefono ORDER BY t.created_at)
                      FROM wifi_client_telefonos t WHERE t.client_id = c.id),

@@ -64,6 +64,8 @@ const ACCIONES_LEGIBLES: Record<string, string> = {
     client_session_reset: "Restableció el tiempo de sesión",
     cedula_api_caida: "La API de cédulas dejó de responder",
     cedula_api_recuperada: "La API de cédulas se recuperó",
+    cedula_api_comprobada: "Comprobó la API de cédulas",
+    cedula_api_credenciales_cambiadas: "Cambió las credenciales de la API de cédulas",
     promo_subida: "Subió una promoción",
     promo_activada: "Activó la promoción",
     promo_desactivada: "Desactivó la promoción",

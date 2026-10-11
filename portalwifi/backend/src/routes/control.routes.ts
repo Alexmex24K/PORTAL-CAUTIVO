@@ -54,11 +54,18 @@ function leerMac(valor: unknown): string | null {
 // poniéndole el nombre del ex dueño al equipo acá, así que el equipo quitado
 // seguía apareciendo como suyo. La ficha es la única fuente que el
 // administrador edita, y por lo tanto la única que debe mandar.
-async function identidadesPorMac(macs: string[]): Promise<Map<string, { cedula: string; nombre: string | null }>> {
+async function identidadesPorMac(
+    macs: string[]
+): Promise<Map<string, { cedula: string; nombre: string | null; nombrePorCliente: boolean }>> {
     if (macs.length === 0) return new Map();
 
-    const { rows } = await pool.query<{ mac_address: string; cedula: string; nombre_completo: string | null }>(
-        `SELECT DISTINCT ON (m.mac_address) m.mac_address, c.cedula, c.nombre_completo
+    const { rows } = await pool.query<{
+        mac_address: string;
+        cedula: string;
+        nombre_completo: string | null;
+        nombre_por_cliente: boolean;
+    }>(
+        `SELECT DISTINCT ON (m.mac_address) m.mac_address, c.cedula, c.nombre_completo, c.nombre_por_cliente
          FROM wifi_client_macs m
          JOIN wifi_clients c ON c.id = m.client_id
          WHERE m.mac_address = ANY($1::text[])
@@ -66,7 +73,12 @@ async function identidadesPorMac(macs: string[]): Promise<Map<string, { cedula: 
         [macs]
     );
 
-    return new Map(rows.map((r) => [r.mac_address, { cedula: r.cedula, nombre: r.nombre_completo }]));
+    return new Map(
+        rows.map((r) => [
+            r.mac_address,
+            { cedula: r.cedula, nombre: r.nombre_completo, nombrePorCliente: r.nombre_por_cliente },
+        ])
+    );
 }
 
 function segundosHasta(expiresAt: string): number {
@@ -137,6 +149,7 @@ controlRouter.get("/connected", requireAuth, async (_req, res, next) => {
                 sistemaOperativo: c.sistemaOperativo,
                 cedula: identidad?.cedula ?? null,
                 nombre: identidad?.nombre ?? null,
+                nombrePorCliente: identidad?.nombrePorCliente ?? false,
                 autorizado: c.authorized,
                 señal: c.signal,
                 consumoMb: Math.round(((c.rxBytes + c.txBytes) / 1048576) * 10) / 10,
@@ -175,6 +188,7 @@ controlRouter.get("/history", requireAuth, async (_req, res, next) => {
                 macs: h.macs ?? [],
                 cedula: h.cedula,
                 nombre: h.nombre_completo,
+                nombrePorCliente: h.nombre_por_cliente,
                 telefono: h.telefono,
                 telefonos: h.telefonos ?? [],
                 ultimaConexion: h.ultima_conexion,

@@ -916,6 +916,9 @@
     // el botón no se habilite hasta que el nombre sirva, y allá porque el
     // navegador no es de fiar.
     var ultimoPayloadRegistro = null;
+    // A dónde se reenvía con el nombre: al registro o a la reconexión, según
+    // desde qué botón se pidió (1.28.0: la reconexión también lo pide).
+    var endpointConNombre = "/api/portal/register";
 
     function nombreValido(texto) {
         var palabras = String(texto || "")
@@ -926,10 +929,12 @@
                 return p.length > 0;
             });
 
-        if (palabras.length < 3) return false;
+        // Nombre y apellido como mínimo (1.28.0: antes eran 3 palabras de 3
+        // letras, y dejaba afuera nombres reales como "Ana Li").
+        if (palabras.length < 2) return false;
         return palabras.every(function (p) {
-            // Más de 2 letras, y solo letras: ni números ni símbolos.
-            return p.length > 2 && /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+$/.test(p);
+            // 2 letras o más, y solo letras: ni números ni símbolos.
+            return p.length >= 2 && /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+$/.test(p);
         });
     }
 
@@ -937,8 +942,8 @@
         var ok = nombreValido(inputNombre.value);
         btnNombre.disabled = !ok;
         ayudaNombre.textContent = ok
-            ? "Listo, ya podés continuar."
-            : "Al menos 3 palabras, de 3 letras o más cada una.";
+            ? "Tocá Listo para conectarte."
+            : "Nombre y apellido, solo letras.";
     }
 
     function abrirPedidoDeNombre() {
@@ -961,7 +966,7 @@
 
         ultimoPayloadRegistro.nombre = inputNombre.value;
 
-        autorizar(ultimoPayloadRegistro, "/api/portal/register")
+        autorizar(ultimoPayloadRegistro, endpointConNombre)
             .then(function (resultado) {
                 // Si vuelve a pedirlo, el nombre no pasó la validación del
                 // servidor: se deja la ventana abierta para corregirlo.
@@ -975,6 +980,7 @@
                 var conectado = manejarRespuestaConexion(resultado);
                 if (!conectado) {
                     validarFormulario();
+                    btnReconectar.disabled = false;
                 }
             })
             .catch(function () {
@@ -1003,6 +1009,7 @@
             pideNombreDeEntidad() ? { nombre: inputNombreEntidad.value.trim() } : {},
             unifiExtras
         );
+        endpointConNombre = "/api/portal/register";
 
         autorizar(ultimoPayloadRegistro, "/api/portal/register")
             .then(function (resultado) {
@@ -1035,6 +1042,14 @@
 
         autorizar(payload, "/api/portal/reconnect")
             .then(function (resultado) {
+                // A quien tiene pendiente escribir su nombre, la reconexión
+                // también se lo pide: misma ventana, y "Listo" reenvía acá.
+                if (resultado.data && resultado.data.requiereNombre) {
+                    ultimoPayloadRegistro = payload;
+                    endpointConNombre = "/api/portal/reconnect";
+                    abrirPedidoDeNombre();
+                    return;
+                }
                 var conectado = manejarRespuestaConexion(resultado);
                 if (!conectado) {
                     btnReconectar.disabled = false;

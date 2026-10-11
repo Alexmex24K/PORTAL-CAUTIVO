@@ -4,6 +4,7 @@ import type { ResumenCliente } from "../api/types";
 import { MenuDescarga } from "./MenuDescarga";
 import { SelectorCalendario, textoDelValor, type ValorCalendario } from "./SelectorCalendario";
 import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
+import { NombreCliente, LeyendaNombreCliente } from "./NombreCliente";
 
 interface Props {
     // MAC que UniFi ve conectadas ahora, para marcar "Conectado" en vez de la fecha.
@@ -171,6 +172,7 @@ export function RegisteredClients({ macsConectadas }: Props) {
                                 <span className="hist-leyenda hist-leyenda--solo">
                                     <strong>{totalConectado}</strong> solo conexión
                                 </span>
+                                {filtrados.some((c) => c.nombre_por_cliente) && <LeyendaNombreCliente />}
                                 {valor && modo !== "todo" && <span className="hist-periodo">{textoDelValor(valor)}</span>}
                             </>
                         )}
@@ -269,7 +271,13 @@ export function RegisteredClients({ macsConectadas }: Props) {
                                     return (
                                         <tr key={c.cedula} className={`hist-fila ${conectado ? "hist-fila--conectado" : ""}`}>
                                             <td>
-                                                <div className="celda-principal">{c.nombre_completo ?? c.cedula}</div>
+                                                <div className="celda-principal">
+                                                    {c.nombre_completo ? (
+                                                        <NombreCliente nombre={c.nombre_completo} porCliente={c.nombre_por_cliente} />
+                                                    ) : (
+                                                        c.cedula
+                                                    )}
+                                                </div>
                                                 <div className="celda-secundaria mono">{c.cedula}</div>
                                             </td>
                                             <td className="mono">{c.telefono ?? "—"}</td>

@@ -20,6 +20,36 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.28.0 — 2026-10-11
+
+La API de cédulas se maneja desde el panel, y el nombre que escribe el cliente
+queda identificado.
+
+- **Pestaña "API de cédulas"** en Configuración (con aviso "!" cuando está
+  caída):
+  - **Estado:** funcionando / caída / sin configurar, última comprobación,
+    último ciclo, último fallo, nombres por completar y clientes que escriben
+    el suyo.
+  - **Comprobar ahora:** prueba la API en el momento; si anda, levanta el aviso
+    y completa enseguida los nombres pendientes.
+  - **Credenciales (App ID y token):** se prueban contra la API antes de
+    guardarse (si las rechaza, no se guardan) y piden la contraseña del panel.
+    Del token solo se ven los últimos 4. Quedan en la base y mandan sobre las
+    del `.env`, que quedan de respaldo. No van a respaldos ni a la auditoría.
+  - Rutas: `GET /api/cedula-api`, `POST /api/cedula-api/comprobar`,
+    `PUT /api/cedula-api/credenciales`.
+- **2 intentos por cédula y no más:** si la API no la encuentra en 2 pasadas,
+  no se vuelve a consultar y el portal le pide el nombre a la persona.
+- **La ventana del nombre** sale al tocar "Conectarme" tanto en el registro
+  como en la reconexión (antes la reconexión la salteaba). Texto: "Para darte
+  acceso, requerimos que registres tu nombre completo.", botón **Listo**, y
+  después sigue el flujo normal (publicidad si está activa).
+- **Regla del nombre:** nombre y apellido (2 palabras o más, de 2 letras o
+  más, solo letras).
+- **Nombre escrito por el cliente en azul** en las listas de clientes y el
+  editor, con la leyenda "Escrito por el cliente". Migración 035
+  (`wifi_clients.nombre_por_cliente`).
+
 ## 1.27.2 — 2026-10-10
 
 - **Capturas del sistema** en `capturas/` (17 imágenes: el panel pantalla

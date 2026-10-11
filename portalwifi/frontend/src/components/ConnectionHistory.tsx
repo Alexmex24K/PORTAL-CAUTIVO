@@ -13,6 +13,7 @@ import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
 import { useTablaCorrida } from "../hooks/useTablaCorrida";
 import { textoAnchoDeBanda } from "../utils/velocidad";
 import { SelectorEquipos } from "./SelectorEquipos";
+import { NombreCliente, LeyendaNombreCliente } from "./NombreCliente";
 
 interface Props {
   clientes: ClienteHistorial[];
@@ -389,6 +390,7 @@ export function ConnectionHistory({
                   </span>
                 )}
                 <span className="reg-leyenda-exclusivo">Exclusivo</span>
+                {clientes.some((c) => c.nombrePorCliente) && <LeyendaNombreCliente />}
               </>
             )}
           </p>
@@ -517,7 +519,7 @@ export function ConnectionHistory({
                     >
                       <td className="col-cliente">
                         <div className="celda-principal">
-                          {c.nombre ?? c.cedula}
+                          {c.nombre ? <NombreCliente nombre={c.nombre} porCliente={c.nombrePorCliente} /> : c.cedula}
                         </div>
                         <div className="celda-secundaria mono">{c.cedula}</div>
                       </td>
@@ -674,6 +676,7 @@ export function ConnectionHistory({
           return {
             cedula: ced,
             nombre: fila?.nombre ?? null,
+            nombrePorCliente: fila?.nombrePorCliente ?? false,
             telefonos: fila?.telefonos ?? [],
           };
         })}

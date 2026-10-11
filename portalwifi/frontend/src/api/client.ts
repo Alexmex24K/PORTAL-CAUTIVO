@@ -14,6 +14,8 @@ import type {
     EntradaLog,
     Estadisticas,
     EstadoMalla,
+    EstadoCedulaApi,
+    PruebaCedula,
     AltaAp,
     ParametroPendiente,
     PersonaRegistrada,
@@ -516,6 +518,16 @@ export const api = {
     },
 
     // ---- Puntos de acceso y malla (Configuración → Puntos de acceso) ----
+    // API de cédulas (1.28.0)
+    cedulaApi: () => request<EstadoCedulaApi>("/cedula-api"),
+    comprobarCedulaApi: () =>
+        request<{ prueba: PruebaCedula; estado: EstadoCedulaApi }>("/cedula-api/comprobar", { method: "POST" }),
+    guardarCredencialesCedula: (datos: { appId: string; token?: string; forzar?: boolean }) =>
+        request<{ prueba: PruebaCedula; estado: EstadoCedulaApi }>("/cedula-api/credenciales", {
+            method: "PUT",
+            body: JSON.stringify(datos),
+        }),
+
     malla: () => request<EstadoMalla>("/aps"),
     sumarAp: (mac: string, nombre: string) =>
         request<AltaAp>(`/aps/${encodeURIComponent(mac)}/sumar`, { method: "POST", body: JSON.stringify({ nombre }) }),

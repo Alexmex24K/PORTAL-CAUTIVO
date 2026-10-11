@@ -859,6 +859,8 @@ export interface EquipoRecordado {
 export interface ClienteHistorial {
     cedula: string;
     nombre_completo: string | null;
+    // El nombre lo escribió la persona en el portal (1.28.0).
+    nombre_por_cliente: boolean;
     // El último teléfono usado. Se conserva porque es lo que muestran los
     // reportes y las demás pantallas cuando alcanza con uno.
     telefono: string | null;
@@ -917,7 +919,7 @@ export async function obtenerHistorialConectados(): Promise<ClienteHistorial[]> 
              ORDER BY s.client_id, s.started_at DESC
          )
          SELECT u.mac_address,
-                c.cedula, c.nombre_completo, c.telefono,
+                c.cedula, c.nombre_completo, c.nombre_por_cliente, c.telefono,
                 COALESCE(
                     (SELECT array_agg(t.telefono ORDER BY t.created_at)
                      FROM wifi_client_telefonos t WHERE t.client_id = c.id),
