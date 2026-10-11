@@ -1,6 +1,6 @@
 # Capturas de PORTALWIFI
 
-Imágenes del sistema para mostrarlo (versión 1.29.0, sin marca, paleta azul).
+Imágenes del sistema para mostrarlo (versión 1.29.1, sin marca, paleta azul).
 
 **Todos los datos son de demostración, inventados:** nombres, cédulas,
 teléfonos, equipos, MAC y cifras. Ninguno sale de una instalación real. En

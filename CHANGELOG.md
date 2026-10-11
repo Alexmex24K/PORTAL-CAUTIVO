@@ -20,6 +20,15 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.29.1 — 2026-10-11
+
+- Puntos de acceso: los indicadores de estado vuelven a verde (AP en línea,
+  señal buena, salud de la malla, alta lista y pasos hechos), que con la
+  paleta azul habían quedado del color de la marca. "Principal" y "por cable"
+  siguen en azul: son rol, no estado.
+- Capturas sacadas de nuevo en resolución completa (en la 1.29.0 se habían
+  sacado más chicas por falta de memoria en la PC).
+
 ## 1.29.0 — 2026-10-11
 
 Paleta propia para la versión sin marca: **azul y celeste sobre blanco**, para

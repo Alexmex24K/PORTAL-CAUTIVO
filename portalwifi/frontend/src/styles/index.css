@@ -4992,8 +4992,8 @@ nav button {
     border-radius: 50%;
 }
 .ap-estado--bien {
-    background: var(--portal-verde);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--portal-verde) 18%, transparent);
+    background: var(--niv-bien);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--niv-bien) 18%, transparent);
 }
 .ap-estado--trabajando {
     background: var(--accent);
@@ -5068,7 +5068,7 @@ nav button {
     border-radius: inherit;
 }
 .ap-senal--buena .ap-senal-relleno {
-    background: var(--portal-verde);
+    background: var(--niv-bien);
 }
 .ap-senal--regular .ap-senal-relleno {
     background: var(--warning);
@@ -5177,7 +5177,7 @@ nav button {
     color: #fff;
 }
 .ap-salud--bien .ap-salud-marca {
-    background: var(--portal-verde);
+    background: var(--niv-bien);
 }
 .ap-salud--bien .ap-salud-marca::after {
     content: "✓";
@@ -5305,7 +5305,7 @@ nav button {
     font-weight: 600;
 }
 .ap-alta--listo .ap-alta-tiempo {
-    color: var(--portal-verde);
+    color: var(--niv-bien);
     font-weight: 600;
 }
 .ap-alta-detalle {
@@ -5356,11 +5356,11 @@ nav button {
     color: var(--text);
 }
 .ap-paso--hecho::before {
-    background: var(--portal-verde);
+    background: var(--niv-bien);
 }
 .ap-paso--hecho .ap-paso-marca {
-    border-color: var(--portal-verde);
-    background: var(--portal-verde);
+    border-color: var(--niv-bien);
+    background: var(--niv-bien);
 }
 .ap-paso--actual {
     color: var(--accent);
