@@ -1901,7 +1901,11 @@ configurar_portal_unifi() {
         g.portal_enabled = true;
         g.auth = "custom";              // portal externo: el nuestro
         g.custom_ip = process.argv[3];  // a dónde mandar a los invitados
-        g.portal_use_hostname = false;  // por IP, no por nombre
+        // Por IP, salvo que ya se haya pasado a un NOMBRE (1.29.4): eso
+        // solo se enciende con el nombre resolviendo en el router (entrada
+        // DNS estática), y apagarlo acá volvería a mostrar la IP en la barra
+        // del teléfono. Se respeta como esté.
+        if (!(g.portal_use_hostname && g.portal_hostname)) g.portal_use_hostname = false;
         g.redirect_https = false;       // por HTTP, sin certificado de por medio
         fs.writeFileSync(process.argv[2], JSON.stringify(g));
         process.stdout.write(g._id);
@@ -1922,7 +1926,7 @@ configurar_portal_unifi() {
         const mal = [];
         if (!g.portal_enabled) mal.push("portal_enabled");
         if (g.auth !== "custom") mal.push("auth");
-        if (g.portal_use_hostname) mal.push("portal_use_hostname");
+        if (g.portal_use_hostname && !g.portal_hostname) mal.push("portal_use_hostname sin nombre");
         if (g.redirect_https) mal.push("redirect_https");
         if (g.custom_ip !== process.argv[2]) mal.push("custom_ip");
         if (mal.length) { console.error("no quedaron aplicados: " + mal.join(", ")); process.exit(1); }

@@ -2,7 +2,7 @@
 
 **Instalación en un servidor Linux, de dos formas: vacía (empresa nueva) o mudando una instalación existente con sus datos.**
 
-Versión del sistema: 1.29.3. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
+Versión del sistema: 1.29.4. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
 
 | Sistema | ¿Funciona? |
 |---|---|
@@ -556,6 +556,32 @@ Si alguna vez movés la carpeta de respaldos a otro disco, etiquetá la nueva:
 ```bash
 sudo chcon -R -t container_file_t /ruta/nueva/de/respaldos
 ```
+
+### Mostrar un nombre en vez de la IP en el teléfono
+
+Para que la barra del navegador del teléfono muestre un nombre (por ejemplo
+**wifi.portal**) y no la IP del servidor, UniFi tiene que redirigir a ese
+nombre. Hace falta que las tres piezas estén:
+
+1. En el MikroTik, la entrada DNS `wifi.portal → 192.168.88.254`
+   (sección 6 de `mikrotik-hex-s.rsc`). Los invitados usan al router como DNS.
+2. En UniFi, *Guest Hotspot*: "Usar nombre de host" encendido, con
+   `wifi.portal`.
+3. Comprobar desde el servidor: `dig +short @192.168.88.1 wifi.portal`
+   tiene que dar `192.168.88.254`.
+
+Si el portal deja de aparecer y se sospecha del nombre, apagar "Usar nombre de
+host" en UniFi vuelve a la IP al instante. El instalador respeta el ajuste
+como esté (desde la 1.29.4).
+
+**"DNS privado" en los teléfonos:** usar un nombre no agrega riesgo frente a
+la IP. En Android, la ventana del portal se salta el DNS privado aunque esté
+en modo estricto (código de Android: `CaptivePortalLoginActivity` usa
+`getPrivateDnsBypassingCopy()`), así que el nombre se resuelve con el router.
+Los teléfonos con DNS cifrado que no ven el portal fallan en la *detección*,
+que no depende del nombre, y les pasa igual con la IP; se arregla poniendo el
+DNS privado en "Automático". El único caso nuevo es muy raro: alguien abre a
+mano un navegador con "DNS seguro" de un proveedor fijo.
 
 ### Dos ajustes de UniFi que rompen el portal sin dar ningún error
 
