@@ -1,6 +1,6 @@
 {
   "name": "portalwifi-backend",
-  "version": "1.29.4",
+  "version": "1.30.0",
   "description": "Backend del portal cautivo WiFi de PortalWifi (registro por cédula/teléfono)",
   "main": "dist/server.js",
   "scripts": {

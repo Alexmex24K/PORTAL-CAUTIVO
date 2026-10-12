@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import { ConfirmDialog, type CambioPendiente } from "./ConfirmDialog";
 import { Toast, type MensajeToast } from "./Toast";
 import { Seccion, Tarjeta } from "./informe";
+import { QrRed } from "./QrRed";
 import { PuntosDeAcceso } from "./PuntosDeAcceso";
 import { AdminActions } from "./AdminActions";
 import { ApiCedulas } from "./ApiCedulas";
@@ -452,6 +453,10 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                     />
                                 </Campo>
                             </Tarjeta>
+                        </div>
+
+                        <div className="est-fila">
+                            <QrRed ssid={ssidActual} oculta={!ssidVisibleActual} />
                         </div>
                     </Seccion>
                 )}

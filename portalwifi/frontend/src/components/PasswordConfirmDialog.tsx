@@ -8,6 +8,13 @@ interface Props {
     descripcion?: string;
     cambios?: CambioPendiente[];
     textoConfirmar?: string;
+    // Para usarla en algo que no es destructivo (abrir UniFi, 1.30.0): otro
+    // encabezado y otro texto del campo, botón normal en vez de rojo, y quien
+    // la usa verifica la contraseña con su propia ruta.
+    encabezado?: string;
+    etiquetaPassword?: string;
+    peligro?: boolean;
+    verificar?: (password: string) => Promise<boolean>;
     onConfirmar: () => void;
     onCancelar: () => void;
 }
@@ -22,6 +29,10 @@ export function PasswordConfirmDialog({
     descripcion,
     cambios = [],
     textoConfirmar = "Sí, confirmar",
+    encabezado = "¿Estás seguro?",
+    etiquetaPassword = "Escribí tu contraseña para confirmar",
+    peligro = true,
+    verificar,
     onConfirmar,
     onCancelar,
 }: Props) {
@@ -52,8 +63,8 @@ export function PasswordConfirmDialog({
         setError(null);
         setVerificando(true);
         try {
-            const r = await api.verifyPassword(password);
-            if (!r.ok) {
+            const ok = verificar ? await verificar(password) : (await api.verifyPassword(password)).ok;
+            if (!ok) {
                 setError("Contraseña incorrecta.");
                 return;
             }
@@ -76,7 +87,7 @@ export function PasswordConfirmDialog({
                 aria-modal="true"
                 aria-labelledby="password-confirm-titulo"
             >
-                <h3 id="password-confirm-titulo">¿Estás seguro?</h3>
+                <h3 id="password-confirm-titulo">{encabezado}</h3>
                 <p className="modal-subtitulo">{titulo}</p>
                 {descripcion && <p className="modal-descripcion">{descripcion}</p>}
 
@@ -96,7 +107,7 @@ export function PasswordConfirmDialog({
                 )}
 
                 <label className="modal-password-campo">
-                    Escribí tu contraseña para confirmar
+                    {etiquetaPassword}
                     <input
                         type="password"
                         value={password}
@@ -112,7 +123,7 @@ export function PasswordConfirmDialog({
                     <button className="btn-secondary" type="button" onClick={onCancelar}>
                         Cancelar
                     </button>
-                    <button className="portal-btn portal-btn-peligro" type="submit" disabled={verificando}>
+                    <button className={peligro ? "portal-btn portal-btn-peligro" : "portal-btn"} type="submit" disabled={verificando}>
                         {verificando ? "Verificando..." : textoConfirmar}
                     </button>
                 </div>

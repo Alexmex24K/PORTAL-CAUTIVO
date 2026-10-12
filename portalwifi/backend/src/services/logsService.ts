@@ -38,6 +38,7 @@ const ACCIONES_LEGIBLES: Record<string, string> = {
     cliente_telefono_borrado: "Borró un teléfono de un cliente",
     cliente_borrado: "Borró un cliente registrado",
     unifi_ssid_changed: "Cambió el nombre de la red WiFi",
+    unifi_panel_abierto: "Abrió el panel de UniFi",
     promo_original_restaurada: "Volvió a la publicidad original (sin optimizar)",
     ap_sumar_pedido: "Pidió sumar un punto de acceso",
     ap_sumar_reintento: "Reintentó sumar un punto de acceso",

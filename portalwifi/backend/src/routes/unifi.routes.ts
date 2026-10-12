@@ -1,11 +1,73 @@
 import { Router } from "express";
+import bcrypt from "bcrypt";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth";
+import { loginRateLimiter } from "../middleware/rateLimiter";
+import { pool } from "../db/pool";
+import { env } from "../config/env";
 import { reiniciarApsUnifi, obtenerRedWifi, actualizarRedWifi } from "../services/unifiService";
 import { invalidarCacheDelAp } from "../services/networkStatusService";
 import { recordAudit } from "../services/auditService";
 
 export const unifiRouter = Router();
+
+// Dónde abre el navegador el panel de UniFi. UNIFI_CONTROLLER_URL es la
+// dirección con la que ESTE servidor le habla al controlador; si es un nombre
+// interno de Docker ("unifi") o el propio equipo (localhost/127.x), al
+// navegador no le sirve, y se devuelve host null: el panel usa entonces la
+// misma dirección con la que se entró al panel, con el puerto del controlador.
+//
+// La ruta va directo al tablero del sitio (/manage/<sitio>/dashboard), NO a
+// /manage (1.30.0): en UniFi 10 instalado por cuenta propia, entrar por
+// /manage o /manage/ termina en "UniFi está teniendo problemas con esta
+// dirección". Visto en el registro de UniFi: /manage → /manage/site/default
+// falló dos veces y /manage/default/dashboard anduvo. Su pantalla de error
+// sale sola, sin que haya ningún fallo real, cuando el informe de errores
+// (Sentry) no está activo, y en una instalación local nunca lo está.
+function enlaceUnifi(): { host: string | null; puerto: string; ruta: string } {
+    const ruta = `/manage/${encodeURIComponent(env.unifiSiteName || "default")}/dashboard`;
+    try {
+        const u = new URL(env.unifiControllerUrl);
+        const h = u.hostname;
+        const interno = !h.includes(".") || h === "localhost" || h.startsWith("127.");
+        return { host: interno ? null : h, puerto: u.port || "8443", ruta };
+    } catch {
+        return { host: null, puerto: "8443", ruta };
+    }
+}
+
+const abrirPanelSchema = z.object({ password: z.string().min(1).max(200) });
+
+// POST /api/unifi/abrir-panel — pide la clave de administrador antes de dar
+// la dirección del panel de UniFi (1.30.0). Por ahora la clave es la misma
+// del panel: se compara con la del usuario de la sesión. Mismo límite de
+// intentos que el login. UniFi pide además su propio usuario y contraseña.
+unifiRouter.post("/abrir-panel", requireAuth, loginRateLimiter, async (req, res, next) => {
+    try {
+        const parsed = abrirPanelSchema.safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: "Falta la contraseña" });
+            return;
+        }
+        const { rows } = await pool.query<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [
+            req.user!.id,
+        ]);
+        const ok = rows[0] ? await bcrypt.compare(parsed.data.password, rows[0].password_hash) : false;
+        if (!ok) {
+            res.json({ ok: false });
+            return;
+        }
+        await recordAudit({
+            action: "unifi_panel_abierto",
+            actor: req.user?.username,
+            actorId: req.user?.id,
+            ipAddress: req.ip ?? null,
+        });
+        res.json({ ok: true, ...enlaceUnifi() });
+    } catch (err) {
+        next(err);
+    }
+});
 
 // GET /api/unifi/ssid — nombre y visibilidad actuales de la red de invitados.
 unifiRouter.get("/ssid", requireAuth, async (_req, res, next) => {
