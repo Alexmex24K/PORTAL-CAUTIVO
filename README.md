@@ -1,7 +1,7 @@
 # PORTALWIFI
 
 Sistema de registro de invitados por WiFi, sin marca: listo para instalar en
-cualquier empresa. Versión actual: **1.30.0** (ver [CHANGELOG.md](CHANGELOG.md)).
+cualquier empresa. Versión actual: **1.30.1** (ver [CHANGELOG.md](CHANGELOG.md)).
 
 El cliente se conecta a la red, le aparece un portal cautivo en el celular,
 escribe su cédula y su teléfono, y sale a navegar. El nombre lo completa solo
@@ -26,6 +26,8 @@ Datos de demostración, inventados ([todas las capturas](capturas/LEEME.md)).
 | **Puntos de acceso**: los AP en malla y sumar uno nuevo | **Publicidad**: lo que ve el cliente al conectarse |
 | ![Portal del cliente](capturas/16-portal-del-cliente.png) | ![Tema oscuro](capturas/14-tema-oscuro.png) |
 | **El portal** en el teléfono del cliente | **Tema oscuro** |
+| ![QR del WiFi](capturas/19-qr-del-wifi.png) | ![Hoja del QR para imprimir](capturas/20-hoja-qr-para-imprimir.png) |
+| **QR para conectarse**, con el nombre actual de la red | **La hoja para imprimir** y pegar en la tienda |
 
 ---
 
