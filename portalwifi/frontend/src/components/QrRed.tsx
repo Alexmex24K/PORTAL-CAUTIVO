@@ -23,23 +23,23 @@ const escaparHtml = (t: string): string =>
 
 // Hoja para pegar en la tienda: logo, el QR grande, el nombre de la red y qué
 // hacer después. Se escribe en una ventana aparte y se manda a imprimir.
-function hojaParaImprimir(ssid: string, qr: string): string {
+function hojaParaImprimir(ssid: string, qr: string, logo: string | null): string {
     const red = escaparHtml(ssid);
-    const logo = `${window.location.origin}/logo.svg`;
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>WiFi ${red}</title>
 <style>
   @page { size: A4 portrait; margin: 16mm; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #111; text-align: center; }
   .hoja { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 10mm; }
-  img.logo { max-height: 28mm; max-width: 80mm; object-fit: contain; }
+  /* Alto fijo: un logo SVG sin tamaño propio (el genérico) se achica a nada. */
+  img.logo { height: 28mm; width: auto; max-width: 80mm; object-fit: contain; }
   h1 { font-size: 34pt; margin: 0; }
   .sub { font-size: 16pt; margin: 0; color: #333; }
   img.qr { width: 120mm; height: 120mm; image-rendering: pixelated; }
   .red { font-size: 22pt; font-weight: 700; margin: 0; }
   ol { text-align: left; font-size: 14pt; line-height: 1.6; margin: 6px 0 0; }
 </style></head><body><div class="hoja">
-  <img class="logo" src="${logo}" alt="" onerror="this.remove()">
+  ${logo ? `<img class="logo" src="${logo}" alt="">` : ""}
   <h1>WiFi gratis</h1>
   <p class="sub">Escanea con la cámara de tu teléfono</p>
   <img class="qr" src="${qr}" alt="QR del WiFi">
@@ -59,6 +59,29 @@ function hojaParaImprimir(ssid: string, qr: string): string {
 export function QrRed({ ssid, oculta }: { ssid: string | null; oculta: boolean }) {
     const [qr, setQr] = useState<string | null>(null);
     const [aviso, setAviso] = useState<string | null>(null);
+    // El logo va DENTRO de la hoja (como data URL): la ventana que se escribe
+    // con document.write no llegaba a pedir /logo.svg y salía sin logo.
+    const [logo, setLogo] = useState<string | null>(null);
+
+    useEffect(() => {
+        let vigente = true;
+        fetch("/logo.svg")
+            .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("sin logo"))))
+            .then(
+                (blob) =>
+                    new Promise<string>((ok, mal) => {
+                        const lector = new FileReader();
+                        lector.onload = () => ok(String(lector.result));
+                        lector.onerror = () => mal(lector.error);
+                        lector.readAsDataURL(blob);
+                    })
+            )
+            .then((url) => vigente && setLogo(url))
+            .catch(() => undefined);
+        return () => {
+            vigente = false;
+        };
+    }, []);
 
     useEffect(() => {
         let vigente = true;
@@ -82,7 +105,7 @@ export function QrRed({ ssid, oculta }: { ssid: string | null; oculta: boolean }
             setAviso("El navegador no dejó abrir la ventana para imprimir. Usá «Descargar imagen».");
             return;
         }
-        ventana.document.write(hojaParaImprimir(ssid, qr));
+        ventana.document.write(hojaParaImprimir(ssid, qr, logo));
         ventana.document.close();
     }
 

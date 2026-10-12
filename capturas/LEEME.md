@@ -26,6 +26,9 @@ las del portal se usó una empresa de ejemplo ("Empresa Demo C.A.").
 | `16-portal-del-cliente.png` | Lo que ve el cliente al conectarse al WiFi |
 | `17-politica-de-privacidad.png` | La política de privacidad del portal |
 | `18-api-de-cedulas.png` | Configuración → API de cédulas: estado, Comprobar ahora y credenciales |
+| `19-qr-del-wifi.png` | Configuración → Red WiFi: el QR para conectarse, con Imprimir y Descargar |
+| `20-hoja-qr-para-imprimir.png` | La hoja A4 del QR, lista para pegar en la tienda |
+| `21-abrir-unifi.png` | Configuración → Acciones → Abrir UniFi: la ventana que pide la clave |
 
 Para volver a generarlas hace falta el panel corriendo con datos de
 demostración; no se sacan de una instalación con clientes reales.

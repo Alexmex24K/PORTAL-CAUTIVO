@@ -20,6 +20,16 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.30.1 — 2026-10-12
+
+- **La hoja del QR para imprimir sale con el logo.** La ventana que arma la
+  hoja no llegaba a pedir `/logo.svg` y la hoja salía sin logo. Ahora el
+  panel lee el logo antes y lo pone dentro de la hoja; además tiene un alto
+  fijo, porque un logo SVG sin tamaño propio se achicaba a nada.
+- **Capturas nuevas:** `19-qr-del-wifi.png`, `20-hoja-qr-para-imprimir.png`
+  y `21-abrir-unifi.png`; `11-configuracion.png` sacada de nuevo (ahora con
+  el QR). Datos de demostración. Las dos del QR también están en el README.
+
 ## 1.30.0 — 2026-10-12
 
 - **QR para conectarse al WiFi** (Configuración → Red WiFi → "QR para
