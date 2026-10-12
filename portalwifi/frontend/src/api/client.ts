@@ -260,6 +260,12 @@ export const api = {
             method: "POST",
         }),
 
+    abrirPanelUnifi: (password: string) =>
+        request<{ ok: boolean; host?: string | null; puerto?: string; ruta?: string }>("/unifi/abrir-panel", {
+            method: "POST",
+            body: JSON.stringify({ password }),
+        }),
+
     getSsid: () => request<{ nombre: string | null; oculta: boolean }>("/unifi/ssid"),
 
     // Los dos campos son opcionales; se manda solo lo que cambió.

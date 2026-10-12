@@ -2,7 +2,7 @@
 
 **Instalación en un servidor Linux, de dos formas: vacía (empresa nueva) o mudando una instalación existente con sus datos.**
 
-Versión del sistema: 1.29.4. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
+Versión del sistema: 1.30.0. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
 
 | Sistema | ¿Funciona? |
 |---|---|
@@ -350,7 +350,7 @@ Y los comandos y servicios del sistema que deja puestos:
 
 Si elegiste instalarlo acá, el instalador lo deja **listo solo**: espera a que arranque (la primera vez tarda un par de minutos), le crea el administrador con el usuario y la contraseña que indicaste, y comprueba que se pueda entrar. No hace falta pasar por su asistente en el navegador.
 
-Se entra en `https://IP_DEL_SERVIDOR:8443/`.
+Se entra en `https://IP_DEL_SERVIDOR:8443/manage/default/dashboard` (por `/manage` solo, UniFi 10 puede mostrar "UniFi está teniendo problemas con esta dirección"; ver CHANGELOG 1.30.0). Desde el panel: Configuración → Acciones → **Abrir UniFi**.
 
 > **Procesadores viejos: MongoDB 4.4.** El controlador guarda sus datos en MongoDB, y MongoDB 5.0 en adelante exige un procesador con instrucciones **AVX**. Sin ellas se cae al arrancar con "Illegal instruction" y se reinicia en bucle. El instalador lo detecta solo y usa MongoDB 4.4 (`UNIFI_MONGO_VERSION=4.4` en el `.env`). Pasó en una instalación real, con un Intel Core i5 750 de 2009.
 

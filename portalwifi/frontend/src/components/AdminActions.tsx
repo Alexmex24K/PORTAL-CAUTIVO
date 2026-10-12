@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { PasswordConfirmDialog } from "./PasswordConfirmDialog";
@@ -24,6 +24,36 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
     const [confirmBorrado, setConfirmBorrado] = useState(false);
     const [borrando, setBorrando] = useState(false);
     const [respaldoAbierto, setRespaldoAbierto] = useState(false);
+    const [claveUnifi, setClaveUnifi] = useState(false);
+    // La dirección que dio el servidor al aceptar la clave. Va en una ref y
+    // no en estado: el diálogo llama a onConfirmar enseguida de verificar, sin
+    // esperar a que se vuelva a dibujar la pantalla.
+    const enlaceUnifi = useRef<string | null>(null);
+
+    async function verificarClaveUnifi(password: string): Promise<boolean> {
+        const r = await api.abrirPanelUnifi(password);
+        if (!r.ok) return false;
+        // Sin host propio (UniFi corre en Docker en este mismo servidor): la
+        // misma dirección con la que se entró al panel, con el puerto de UniFi.
+        const host = r.host ?? window.location.hostname;
+        enlaceUnifi.current = `https://${host}:${r.puerto ?? "8443"}${r.ruta ?? "/manage/default/dashboard"}`;
+        return true;
+    }
+
+    function abrirUnifi(url: string | null): void {
+        setClaveUnifi(false);
+        if (!url) return;
+        // Se abre a los pocos milisegundos del clic en "Abrir UniFi"; si el
+        // navegador igual la frena como ventana emergente, el aviso da la
+        // dirección para entrar a mano.
+        const ventana = window.open(url, "_blank");
+        if (ventana) {
+            ventana.opener = null;
+            setMensaje({ texto: `UniFi se abrió en otra pestaña: ${url}`, tipo: "ok" });
+        } else {
+            setMensaje({ texto: `El navegador no dejó abrir la pestaña. Entrá a ${url}`, tipo: "error" });
+        }
+    }
 
     async function handleRestart(): Promise<void> {
         setConfirmReinicio(false);
@@ -99,6 +129,23 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
                 </Tarjeta>
             </div>
 
+            <div className="est-fila">
+                <Tarjeta
+                    titulo="Panel de UniFi"
+                    bajada="Abre la configuración del controlador UniFi en otra pestaña. Pide la clave de administrador."
+                >
+                    <p className="est-nota">
+                        Solo desde un equipo por cable. UniFi pide después su propio usuario y contraseña, y el
+                        navegador avisa que el certificado no es de confianza: es normal, elegí continuar.
+                    </p>
+                    <div>
+                        <button className="btn-secondary" type="button" onClick={() => setClaveUnifi(true)}>
+                            Abrir UniFi
+                        </button>
+                    </div>
+                </Tarjeta>
+            </div>
+
             {/* TEMPORAL: pedido solo para poder repetir el registro durante las
                 pruebas. Quitar cuando se pida. */}
             <div className="est-fila">
@@ -139,6 +186,18 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
                 textoConfirmar="Sí, reiniciar"
                 onConfirmar={() => void handleRestart()}
                 onCancelar={() => setConfirmReinicio(false)}
+            />
+
+            <PasswordConfirmDialog
+                abierto={claveUnifi}
+                encabezado="Abrir el panel de UniFi"
+                titulo="Para entrar a la configuración de UniFi hace falta la clave de administrador."
+                etiquetaPassword="Clave de administrador"
+                textoConfirmar="Abrir UniFi"
+                peligro={false}
+                verificar={verificarClaveUnifi}
+                onConfirmar={() => abrirUnifi(enlaceUnifi.current)}
+                onCancelar={() => setClaveUnifi(false)}
             />
 
             <PasswordConfirmDialog

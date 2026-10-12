@@ -4838,6 +4838,49 @@ nav button {
 }
 
 /* Cómo se ve la red en la lista de WiFi de un teléfono. */
+/* QR para conectarse al WiFi (1.30.0). El QR va siempre sobre blanco, también
+   en el tema oscuro: los lectores lo leen mejor con fondo claro. */
+.conf-qr {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.conf-qr-imagen {
+    width: 180px;
+    height: 180px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    color: #555;
+    font-size: var(--fs-xs);
+}
+.conf-qr-imagen img {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+.conf-qr-lado {
+    flex: 1 1 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+.conf-qr-red {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.conf-qr-botones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
 .conf-vista-previa {
     display: flex;
     flex-direction: column;

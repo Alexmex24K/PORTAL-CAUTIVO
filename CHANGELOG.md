@@ -20,6 +20,33 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.30.0 — 2026-10-12
+
+- **QR para conectarse al WiFi** (Configuración → Red WiFi → "QR para
+  conectarse"). Se arma con el nombre de la red **guardado** en UniFi; si se
+  cambia el nombre (o se oculta la red), el QR del panel cambia solo. El
+  impreso hay que volver a imprimirlo.
+  - **Imprimir:** hoja A4 lista para pegar (logo, "WiFi gratis", el QR grande,
+    el nombre de la red y los 3 pasos para registrarse).
+  - **Descargar imagen:** el QR en PNG de 1024 px.
+  - Formato estándar de WiFi (`WIFI:T:nopass;S:<red>;;`, con `H:true` si la
+    red está oculta): la red de invitados es abierta y el registro lo sigue
+    haciendo el portal. Dependencia nueva del panel: `qrcode` 1.5.4 (se arma
+    en el navegador, sin pasar por internet).
+- **Botón "Abrir UniFi"** (Configuración → Acciones → "Panel de UniFi"). Pide
+  la clave de administrador (por ahora, la misma del panel, comprobada en el
+  servidor con el mismo límite de intentos que el login) y abre UniFi en otra
+  pestaña. Queda en Logs: "Abrió el panel de UniFi".
+  - Abre `https://<dirección del panel>:8443/manage/<sitio>/dashboard`, no
+    `/manage`: entrando por `/manage`, UniFi 10 instalado por cuenta propia
+    muestra "UniFi está teniendo problemas con esta dirección" (su pantalla de
+    error sale sola cuando su informe de errores no está activo, y en una
+    instalación local nunca lo está). El manual dice ahora esa dirección.
+  - Solo sirve desde un equipo por cable: el WiFi de invitados no llega al
+    8443.
+- `PasswordConfirmDialog` admite encabezado, texto del campo, botón no rojo y
+  verificación propia; las otras ventanas que piden contraseña no cambian.
+
 ## 1.29.4 — 2026-10-11
 
 - **El instalador respeta el nombre del portal.** Si en UniFi se encendió
