@@ -20,6 +20,17 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.29.4 — 2026-10-11
+
+- **El instalador respeta el nombre del portal.** Si en UniFi se encendió
+  "Usar nombre de host" (con un nombre cargado, por ejemplo `wifi.portal`),
+  volver a correr el instalador ya no lo apaga; antes lo forzaba siempre a la
+  IP, y la barra del teléfono volvía a mostrarla.
+- **Manual:** sección nueva "Mostrar un nombre en vez de la IP en el
+  teléfono": las tres piezas (DNS en el MikroTik, ajuste en UniFi, cómo
+  comprobarlo), cómo volver atrás, y qué pasa con el "DNS privado" de los
+  teléfonos (no agrega riesgo frente a la IP).
+
 ## 1.29.3 — 2026-10-11
 
 - **El portal vuelve a servirse también por HTTPS.** La protección principal
