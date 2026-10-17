@@ -1,7 +1,7 @@
 # PORTALWIFI
 
 Sistema de registro de invitados por WiFi, sin marca: listo para instalar en
-cualquier empresa. Versión actual: **1.30.1** (ver [CHANGELOG.md](CHANGELOG.md)).
+cualquier empresa. Versión actual: **1.30.2** (ver [CHANGELOG.md](CHANGELOG.md)).
 
 El cliente se conecta a la red, le aparece un portal cautivo en el celular,
 escribe su cédula y su teléfono, y sale a navegar. El nombre lo completa solo
@@ -140,6 +140,18 @@ Cada cambio lleva número de versión y entrada en [CHANGELOG.md](CHANGELOG.md).
 ---
 
 ## Documentación
+
+En `Instalador-SUSE/` (lo de producción):
+
+| Archivo | Para qué |
+|---|---|
+| `QUE HACER SI FALLA EL WIFI.txt` | Guía corta para la oficina, sin comandos |
+| `GUIA-DE-REPARACION.md` | Cada falla conocida, paso a paso (Sistemas) |
+| `MANUAL.md` | El manual del servidor: instalación, red, UniFi, AP, copias |
+| `OPERACION-DOCKER.md` | El día a día: encender, apagar, registros |
+
+Problemas conocidos anotados para mejorar más adelante: [`PENDIENTES.md`](PENDIENTES.md).
+
 
 | Archivo | Para qué |
 |---|---|

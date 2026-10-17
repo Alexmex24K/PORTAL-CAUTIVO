@@ -1,282 +1,232 @@
 # Configuración de MikroTik (RouterOS)
 
-> **La configuración vigente es `Instalacion/mikrotik-hex-s.rsc`** (va en el paquete de instalación). Este documento explica el diseño; sus ejemplos de red interna (`10.10.0.x`) son de una versión anterior: la red interna real es la del MikroTik (`192.168.88.0/24`, servidor en `192.168.88.254`) y la de invitados `10.99.0.0/21`. Ante cualquier diferencia, manda el `.rsc`.
+> **Lo vigente (versión 1.30.2, octubre 2026).** La configuración real del
+> router es el archivo **`Instalacion/mikrotik-hex-s.rsc`**: está aplicada y
+> verificada en el **hEX S** de producción desde el 04-09-2026, con los
+> cambios a mano del 11-10-2026 ya incorporados (CHANGELOG 1.28.3). Ese
+> archivo trae comentado el porqué de cada línea, la verificación paso a paso
+> y qué hacer si el router no tiene la configuración de fábrica. Este
+> documento lo resume; **ante cualquier diferencia, manda el `.rsc`**.
+>
+> Las versiones anteriores de esta guía (agosto 2026) usaban la red
+> `10.20.0.0/21`, la LAN `10.10.0.0/24`, la VLAN sobre `ether2` y dejaban a
+> los invitados llegar al 443. **Nada de eso sirve hoy** y aplicarlo rompe el
+> portal: ver por qué en cada sección.
 
-**Estado: sin probar contra hardware real todavía.** Hay dos equipos en juego:
+Hay dos equipos en juego:
 
-- **hEX S (RB760iGS)** — el que vas a usar ahora para las pruebas.
-- **RB3011UiAS-RM** — el equipo final que va a quedar instalado en producción.
+- **hEX S (RB760iGS)** — el que está **instalado en producción** hoy.
+- **RB3011UiAS-RM** (o un RB5009) — el reemplazo si algún día hacen falta
+  más de ~700 dispositivos a la vez (ver "Capacidad" al final). No está
+  instalado.
 
 Ambos corren RouterOS y la lógica (VLANs, firewall, NAT) es idéntica — lo
 único que cambia entre uno y otro son los **puertos físicos disponibles**
-(el hEX S tiene 5 Ethernet + 1 SFP; el RB3011 tiene 10 Ethernet + 1 SFP). Por
-eso esta guía tiene una sección de conceptos compartida y después **dos
-variantes del script**, una por equipo — probá y validá todo en el hEX S
-primero, y cuando pases al RB3011 real usá la Variante B (vas a tener más
-puertos libres para repartir).
+(el hEX S tiene 5 Ethernet + 1 SFP; el RB3011 tiene 10 Ethernet + 1 SFP).
 
 ## Rol del router en esta arquitectura (aplica a los dos equipos)
 
 Con la decisión de arquitectura que tomamos (UniFi maneja el Portal Cautivo vía
-"Portal Externo"), el router **no necesita saber nada sobre cédulas, teléfonos
-ni el backend** — su trabajo es el de siempre: ser el router/gateway de la
-tienda:
+"Portal Externo"), el router **no necesita saber nada sobre cédulas ni
+teléfonos**. Su trabajo:
 
-- Routing + NAT hacia internet (WAN).
-- DHCP para las redes internas.
-- Firewall básico.
-- Separar la red de invitados con VLAN, entregándosela "en bandeja" al AP de
-  UniFi por un puerto trunk.
+- Routing + NAT hacia internet (WAN, `ether1`).
+- DHCP para la LAN del AP y el servidor, y para la red de invitados.
+- Firewall: invitados aislados de todas las redes privadas, salvo el portal.
+- Separar la red de invitados con VLAN 20, entregándosela al AP de UniFi
+  etiquetada por `ether2`.
+- DNS para los invitados, incluido el nombre del portal (**wifi.portal**).
+- **Aplicar el límite de velocidad de los invitados.** UniFi acepta el límite
+  pero no lo cumple (medido el 04-09-2026); las colas del router sí. Las crea
+  y mantiene el backend solo, por la API REST del router (ver "Límite de
+  velocidad" más abajo).
 
-UniFi (controlador + APs) es quien intercepta al cliente no autenticado y lo
-redirige al portal cautivo (`https://tu-dominio-o-ip/portal/`), donde el
-cliente se registra con cédula + teléfono. El router solo necesita que esa
-VLAN/red pueda:
+UniFi (controlador en Docker en el servidor + APs) es quien intercepta al
+cliente no autenticado y lo redirige al portal cautivo. Desde el 11-10-2026
+lo manda a `http://wifi.portal/guest/...` (antes, a la IP
+192.168.88.254). El router necesita que la red de invitados pueda:
 1. Salir a internet (NAT) — para cuando el cliente ya se registró y tiene
    sesión activa.
-2. Llegar al servidor donde corre `portalwifi` (Docker) — para que la
-   página del portal cargue y pueda llamar a la API, **incluso antes de que
-   el cliente esté registrado**. Si el servidor Docker está en la misma red
-   que management/POS, esto ya funciona solo. Si lo separás en otra VLAN, hay
-   que permitirlo explícitamente (ver sección de firewall más abajo).
+2. Llegar al servidor (192.168.88.254) **solo por los puertos 80, 8880 y
+   8843** — para que el portal cargue **incluso antes de que el cliente esté
+   registrado**.
 
-## Supuestos comunes a ambas variantes
+## Cómo está armada la red (producción)
 
-- VLAN 20 = red de invitados (WiFi), rango `10.99.0.0/21` (~2000 direcciones —
-  ver la sección "Capacidad para 1000+ clientes" más abajo, un `/24` común
-  (254 direcciones) no alcanza).
-- Red interna (POS/servidor): `10.10.0.0/24` (bridge normal, sin VLAN).
-- `ether1` = WAN, por DHCP client (si tu ISP usa PPPoE en vez de entregar IP
-  por DHCP, avisame para ajustar esa parte del script).
-- `ether2` = trunk hacia el AP de UniFi (lleva la VLAN de invitados taggeada).
+| Qué | Valor |
+|---|---|
+| Router | hEX S, `192.168.88.1` en el bridge `bridge` (LAN, VLAN 1) |
+| WAN | `ether1`, IP fija `192.168.1.19/24`, gateway `192.168.1.203` (la oficina) |
+| AP de UniFi | `ether2`: VLAN 1 sin etiquetar (gestión del AP) + VLAN 20 etiquetada (invitados) |
+| Servidor PORTALWIFI | `192.168.88.254` (reserva DHCP por MAC de la placa que va al router) |
+| Red de invitados | VLAN 20, `10.99.0.0/21`, gateway `10.99.0.1`, pool `10.99.0.100-10.99.7.250`, arriendo 30 min, DNS = el router |
+| Nombre del portal | DNS estático `wifi.portal → 192.168.88.254` |
 
-Ajustá los rangos IP a lo que realmente tengas. Si el router ya tiene algo
-configurado, no pises nada sin revisar primero `/export` de la configuración
-actual.
+Puntos que no son obvios (el detalle, en el `.rsc`):
+
+- **Por qué 10.99 y no 10.20.** El DHCP de la oficina reparte una ruta para
+  `10.20.0.0/24`: con ese rango el servidor contestaba a los invitados por la
+  oficina y el portal no abría, sin dejar rastro. Antes de cambiar el rango,
+  comprobar que nadie lo enrute ya. Y **no achicarlo** en una instalación
+  andando: los teléfonos con dirección del rango viejo quedan sin respuesta.
+- **La interfaz `vlan20-guest` va sobre el `bridge`, no sobre `ether2`**, y
+  `ether2` sigue siendo puerto del bridge: el AP manda su gestión sin
+  etiquetar y, sacándolo del bridge, el controlador deja de verlo.
+- La tabla de VLANs se llena **antes** de activar `vlan-filtering`, y la VLAN 1
+  va **sin** `tagged=bridge`.
+- El servidor necesita una **ruta de vuelta** hacia `10.99.0.0/21` por
+  `192.168.88.1`, y su placa hacia el router **sin gateway** (no debe salir a
+  internet por el MikroTik). Lo revisa y corrige `portalwifi-red-wifi`
+  (`Instalador-SUSE/MANUAL.md`, punto 9).
+
+## Cómo se aplica
+
+1. El router con la **configuración de fábrica** (bridge `bridge`, DHCP
+   `defconf`, reglas `defconf: ...`). Si se reseteó sin configuración, el
+   `.rsc` trae al final la sección "SI EL RESET NO DEJÓ LA CONFIGURACIÓN DE
+   FÁBRICA" con los comandos a mano.
+2. Respaldo: `/export file=backup-antes-de-portalwifi`.
+3. Revisar los valores del principio del `.rsc` (IP y MAC del servidor, WAN).
+4. Conectarse por `ether3`-`ether5` (no por `ether2`), con el AP
+   desconectado para la primera prueba.
+5. Winbox → Files → arrastrar `mikrotik-hex-s.rsc` → New Terminal:
+   `/import mikrotik-hex-s.rsc`.
 
 ---
 
-## Variante A — hEX S (para las pruebas ahora)
+## Variante A — hEX S (instalado)
+
+Es exactamente `Instalacion/mikrotik-hex-s.rsc`. No se copia acá para que no
+haya dos versiones que puedan diferir.
 
 El hEX S (RB760iGS) tiene **5 puertos Gigabit Ethernet** (`ether1`-`ether5`) y
-**1 puerto SFP** (`sfp1`). Con solo 3 puertos libres después de WAN y el
-trunk de UniFi, `ether3`-`ether5` van a ser el **uplink hacia un switch**
-(para las cajas POS, oficina, y el servidor Docker), no cada cosa conectada
-directo al router — con tan pocos puertos, un switch downstream no es
-opcional para probar con varios dispositivos a la vez.
-
-```routeros
-# ---- Identidad ----
-/system identity set name="hEX-S-la empresa-PRUEBAS"
-
-# ---- WAN ----
-/interface ethernet set [ find default-name=ether1 ] comment="WAN"
-/ip dhcp-client add interface=ether1 disabled=no
-
-# ---- Bridge para la red interna (POS, oficina, servidor Docker) ----
-/interface bridge add name=bridge-lan
-/interface bridge port add bridge=bridge-lan interface=ether3
-/interface bridge port add bridge=bridge-lan interface=ether4
-/interface bridge port add bridge=bridge-lan interface=ether5
-/ip address add address=10.10.0.1/24 interface=bridge-lan
-/ip pool add name=pool-lan ranges=10.10.0.100-10.10.0.200
-/ip dhcp-server add name=dhcp-lan interface=bridge-lan address-pool=pool-lan disabled=no
-/ip dhcp-server network add address=10.10.0.0/24 gateway=10.10.0.1 dns-server=1.1.1.1,8.8.8.8
-
-# ---- VLAN de invitados (WiFi), entregada por trunk al AP de UniFi ----
-# /21 en vez de /24: ~2000 direcciones, para tener margen sobre 1000+ clientes
-/interface vlan add name=vlan20-guest interface=ether2 vlan-id=20
-/ip address add address=10.99.0.1/21 interface=vlan20-guest
-/ip pool add name=pool-guest ranges=10.99.0.10-10.99.7.250
-/ip dhcp-server add name=dhcp-guest interface=vlan20-guest address-pool=pool-guest lease-time=1h disabled=no
-/ip dhcp-server network add address=10.99.0.0/21 gateway=10.99.0.1 dns-server=1.1.1.1,8.8.8.8
-
-# ---- NAT (salida a internet para ambas redes) ----
-/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
-
-# ---- Firewall básico ----
-/ip firewall filter add chain=input connection-state=established,related action=accept
-/ip firewall filter add chain=input connection-state=invalid action=drop
-/ip firewall filter add chain=input in-interface=ether1 action=drop comment="bloquea acceso a admin desde WAN"
-
-# ---- Invitados: NUNCA administración del router, solo lo mínimo para que la red funcione ----
-# Sin esto, los invitados quedarían con Winbox/WebFig/API/SSH del router
-# abiertos — solo los usuarios cableados (red interna) deben poder administrar.
-/ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=67 \
-    action=accept comment="invitados: permitir DHCP hacia el router"
-/ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=53 \
-    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (UDP) hacia el router"
-/ip firewall filter add chain=input in-interface=vlan20-guest protocol=tcp dst-port=53 \
-    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (TCP) hacia el router"
-/ip firewall filter add chain=input in-interface=vlan20-guest action=drop \
-    comment="invitados: bloquear todo lo demás hacia el router (Winbox/WebFig/API/SSH)"
-
-/ip firewall filter add chain=forward connection-state=established,related action=accept
-/ip firewall filter add chain=forward connection-state=invalid action=drop
-/ip firewall filter add chain=forward src-address=10.99.0.0/21 dst-address=10.10.0.0/24 action=drop \
-    comment="invitados no acceden a la red interna, salvo excepciones explícitas abajo"
-```
-
-**Nota de capacidad**: el hEX S es un equipo chico (CPU/RAM limitados) — sirve
-para validar que la lógica de VLAN/firewall funciona, pero **no lo uses para
-probar carga real con cientos de clientes simultáneos**. Para eso, la prueba
-de verdad es contra el RB3011 (Variante B) — ver la sección "Capacidad para
-1000+ clientes" al final de este documento.
+**1 puerto SFP** (`sfp1`): `ether1` WAN, `ether2` AP, y en la LAN hoy hay dos
+cables, el AP y el servidor.
 
 ---
 
-## Variante B — RB3011UiAS-RM (equipo final de producción)
+## Variante B — RB3011UiAS-RM (si hace falta cambiar el router)
 
-El RB3011 tiene **10 puertos Gigabit Ethernet** (`ether1`-`ether10`) y 1 SFP —
-bastante más margen que el hEX S. Acá sí alcanza para repartir puertos sin
-depender tanto de un switch (aunque para 60+ cajas POS igual vas a necesitar
-uno; `ether3`-`ether10` es el uplink hacia esa red, no 8 cajas conectadas
-directo).
+No hay script propio. Si se cambia el router, **partir del `.rsc` del hEX S**
+y ajustar solo lo físico: los puertos que van en la VLAN 1
+(`untagged=ether2,...,ether10,sfp1`), el nombre del equipo, y revisar los
+límites de la tabla de conexiones según la RAM del equipo nuevo. La red de
+invitados, la IP del servidor, el firewall, el DNS del portal y las colas de
+velocidad quedan iguales.
 
-```routeros
-# ---- Identidad ----
-/system identity set name="RB3011-la empresa"
-
-# ---- WAN ----
-/interface ethernet set [ find default-name=ether1 ] comment="WAN"
-/ip dhcp-client add interface=ether1 disabled=no
-
-# ---- Bridge para la red interna (POS, oficina, servidor Docker) ----
-/interface bridge add name=bridge-lan
-/interface bridge port add bridge=bridge-lan interface=ether3
-/interface bridge port add bridge=bridge-lan interface=ether4
-/interface bridge port add bridge=bridge-lan interface=ether5
-/interface bridge port add bridge=bridge-lan interface=ether6
-/interface bridge port add bridge=bridge-lan interface=ether7
-/interface bridge port add bridge=bridge-lan interface=ether8
-/interface bridge port add bridge=bridge-lan interface=ether9
-/interface bridge port add bridge=bridge-lan interface=ether10
-/ip address add address=10.10.0.1/24 interface=bridge-lan
-/ip pool add name=pool-lan ranges=10.10.0.100-10.10.0.200
-/ip dhcp-server add name=dhcp-lan interface=bridge-lan address-pool=pool-lan disabled=no
-/ip dhcp-server network add address=10.10.0.0/24 gateway=10.10.0.1 dns-server=1.1.1.1,8.8.8.8
-
-# ---- VLAN de invitados (WiFi), entregada por trunk al AP de UniFi ----
-# /21 en vez de /24: ~2000 direcciones, para tener margen sobre 1000+ clientes
-/interface vlan add name=vlan20-guest interface=ether2 vlan-id=20
-/ip address add address=10.99.0.1/21 interface=vlan20-guest
-/ip pool add name=pool-guest ranges=10.99.0.10-10.99.7.250
-/ip dhcp-server add name=dhcp-guest interface=vlan20-guest address-pool=pool-guest lease-time=1h disabled=no
-/ip dhcp-server network add address=10.99.0.0/21 gateway=10.99.0.1 dns-server=1.1.1.1,8.8.8.8
-
-# ---- NAT (salida a internet para ambas redes) ----
-/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
-
-# ---- Firewall básico ----
-/ip firewall filter add chain=input connection-state=established,related action=accept
-/ip firewall filter add chain=input connection-state=invalid action=drop
-/ip firewall filter add chain=input in-interface=ether1 action=drop comment="bloquea acceso a admin desde WAN"
-
-# ---- Invitados: NUNCA administración del router, solo lo mínimo para que la red funcione ----
-# Sin esto, los invitados quedarían con Winbox/WebFig/API/SSH del router
-# abiertos — solo los usuarios cableados (red interna) deben poder administrar.
-/ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=67 \
-    action=accept comment="invitados: permitir DHCP hacia el router"
-/ip firewall filter add chain=input in-interface=vlan20-guest protocol=udp dst-port=53 \
-    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (UDP) hacia el router"
-/ip firewall filter add chain=input in-interface=vlan20-guest protocol=tcp dst-port=53 \
-    dst-address=10.99.0.1 action=accept comment="invitados: permitir DNS (TCP) hacia el router"
-/ip firewall filter add chain=input in-interface=vlan20-guest action=drop \
-    comment="invitados: bloquear todo lo demás hacia el router (Winbox/WebFig/API/SSH)"
-
-/ip firewall filter add chain=forward connection-state=established,related action=accept
-/ip firewall filter add chain=forward connection-state=invalid action=drop
-/ip firewall filter add chain=forward src-address=10.99.0.0/21 dst-address=10.10.0.0/24 action=drop \
-    comment="invitados no acceden a la red interna, salvo excepciones explícitas abajo"
-
-# ---- Capacidad: subí el límite de la tabla de conexiones rastreadas ----
-# Por defecto RouterOS lo autoajusta según la RAM del equipo. Con 1000+
-# clientes navegando (cada uno con decenas de conexiones simultáneas —
-# pestañas, apps, anuncios, etc.), conviene fijarlo explícito y generoso
-# (necesita auto-max-entries=no para que el valor manual no se pise solo):
-/ip firewall connection tracking set auto-max-entries=no max-entries=524288
-```
-Confirmá el valor real aplicado con `/ip firewall connection tracking print`
-una vez tengas el RB3011 conectado — el máximo absoluto de RouterOS es
-1048576 (2^20), y el límite práctico depende de la RAM del equipo.
-
-> Cuando migres de las pruebas (hEX S) al equipo final (RB3011), no es un
-> simple "copiar y pegar" de la config: revisá cableado físico real (qué
-> queda en qué puerto), y si el hEX S quedó con datos de prueba en el switch
-> de invitados (leases DHCP, etc.) no hace falta migrar nada de eso — el
-> RB3011 arranca de cero con el script de la Variante B.
+> Cuando se migre, no es un simple "copiar y pegar": revisá el cableado
+> físico real (qué queda en qué puerto). Las colas de velocidad no hace falta
+> migrarlas: las repone el backend solo al arrancar o al guardar la
+> velocidad en el panel.
 
 ---
 
-## Si el servidor Docker queda en la red interna (10.10.0.0/24)
+## Qué pueden alcanzar los invitados en el servidor
 
-Aplica igual para las dos variantes. Los invitados (10.99.0.0/21) necesitan
-llegar SOLO al servidor, SOLO por los puertos que usa el portal (443 para
-HTTPS+WebSocket; 80 solo para el redirect inicial). Agregá esta regla
-**antes** de la regla de bloqueo general de arriba (el orden importa en
-RouterOS — se evalúa de arriba hacia abajo):
+Una sola regla de permiso, **antes** de los bloqueos (el orden importa en
+RouterOS — se evalúa de arriba hacia abajo; al revés, el bloqueo de
+192.168.0.0/16 se lleva puesto al portal sin ningún error visible):
 
 ```routeros
-# Reemplazá 10.10.0.50 por la IP real del servidor Docker
-/ip firewall filter add chain=forward src-address=10.99.0.0/21 dst-address=10.10.0.50 \
-    dst-port=80,443 protocol=tcp action=accept place-before=[find comment="invitados no acceden a la red interna, salvo excepciones explícitas abajo"] \
-    comment="invitados SI pueden llegar al portal cautivo"
+/ip firewall filter add chain=forward action=accept protocol=tcp \
+    src-address=10.99.0.0/21 dst-address=192.168.88.254 dst-port=80,8880,8843 \
+    place-before=[find comment="defconf: fasttrack"] \
+    comment="invitados: SI llegan al portal cautivo y al controlador UniFi"
 ```
+
+- **80**: el portal. En el servidor Apache tiene el 80, y la regla de iptables
+  `portalwifi-redireccion-portal` desvía al 8085 de PORTALWIFI **solo** lo que
+  llega al 80 desde 10.99.0.0/21. Para eso los teléfonos tienen que llegar
+  con su dirección de invitados: **sin NAT** entre la red de invitados y el
+  servidor.
+- **8880 / 8843**: la redirección del portal del controlador UniFi (el AP
+  manda primero al teléfono ahí, y el controlador lo reenvía a PORTALWIFI).
+- **443 NO** (desde el 11-10-2026): el panel de administración solo se usa
+  desde la red cableada. Tampoco 8443 (panel de UniFi).
+
+Después vienen los tres bloqueos que cubren todo el espacio privado
+(`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`): los invitados no llegan a
+ninguna red de la empresa ni se ven entre ellos.
 
 ## Los invitados no pueden llegar a la administración (router ni UniFi) — solo los cableados
 
-Requisito explícito: **solo los usuarios cableados (red interna) pueden
-administrar el MikroTik o el controlador UniFi — los invitados de WiFi no.**
-Con las reglas de este documento, ya queda así por dos motivos distintos:
+Requisito explícito: **solo los usuarios cableados pueden administrar el
+MikroTik, el controlador UniFi o el panel de PORTALWIFI — los invitados de WiFi
+no.** Queda así por dos motivos:
 
-1. **Administración del propio router (Winbox/WebFig/API/SSH)**: el bloque
-   de firewall de la sección "Invitados: NUNCA administración del router"
-   (arriba, en cada variante) es explícito — solo deja pasar DHCP y DNS
-   desde la VLAN de invitados hacia el router, y bloquea todo lo demás.
-2. **Panel del controlador UniFi**: si el controlador corre en la red
-   interna (ej. en el mismo servidor Docker o en otro equipo de
-   `10.10.0.0/24`), la regla de arriba ("invitados SI pueden llegar al
-   portal cautivo") solo abre el puerto 80/443 hacia la IP **específica**
-   del servidor del portal — nunca abre el resto de la red interna ni otros
-   puertos (como el 8443 típico del panel de UniFi). La regla general
-   ("invitados no acceden a la red interna") bloquea todo lo demás,
-   incluyendo el panel de UniFi esté donde esté.
+1. **Administración del propio router (Winbox/WebFig/API/SSH)**: la cadena
+   `input` solo deja pasar DHCP y DNS desde la lista `GUEST` (la VLAN de
+   invitados) hacia el router; lo demás lo descarta la regla de fábrica "drop
+   all not coming from LAN".
+2. **Panel de PORTALWIFI (443) y de UniFi (8443)**: la regla de arriba solo abre
+   80, 8880 y 8843 hacia la IP **específica** del servidor; los bloqueos de
+   redes privadas descartan todo lo demás.
 
-**Para confirmarlo en la práctica** una vez tengas un dispositivo conectado
-a la VLAN de invitados: probá abrir `https://192.168.88.1` (o la IP que
-tenga el router) y el panel del controlador UniFi desde ese dispositivo —
-las dos cosas deberían fallar. Desde un dispositivo cableado (red interna),
-ambas deberían funcionar normalmente.
+**Para confirmarlo en la práctica**, desde un teléfono en la red de invitados:
+`https://192.168.88.1`, `https://192.168.88.254` y
+`https://192.168.88.254:8443` tienen que fallar. Desde una PC cableada, las
+tres funcionan (UniFi, por `/manage/default/dashboard`).
+
+## Nombre del portal (wifi.portal)
+
+Los invitados usan al router como DNS (`allow-remote-requests=yes`), y el
+router tiene la entrada estática `wifi.portal → 192.168.88.254`. Con eso,
+UniFi ("Usar nombre de host" en el Guest Hotspot) redirige al nombre y la
+barra del teléfono no muestra la IP. **Sin la entrada DNS, encender ese ajuste
+en UniFi rompe el portal en silencio.** Comprobar desde el servidor:
+
+```bash
+dig +short @192.168.88.1 wifi.portal     # tiene que dar 192.168.88.254
+```
+
+Detalle y cómo volver atrás: `Instalador-SUSE/MANUAL.md`, punto 9, *Mostrar un
+nombre en vez de la IP en el teléfono*.
+
+## Límite de velocidad
+
+No se configura a mano en el router: lo hace el backend de PORTALWIFI por la
+API REST (`MIKROTIK_URL=http://192.168.88.1`, usuario y contraseña en el
+`.env`), con la velocidad que se elige en el panel. Crea:
+
+```
+/queue type    portalwifi-subida / portalwifi-bajada   (pcq)
+/queue simple  "PORTALWIFI invitados"   comentario PORTALWIFI:base
+/queue simple  "PORTALWIFI <mac>"       comentario PORTALWIFI:mac=...
+```
+
+Todo lo que lleva el comentario `PORTALWIFI:` lo maneja el backend: **no
+editarlo a mano**, se pisa en la próxima sincronización. Si el router se
+resetea, las colas las repone el backend solo. El backend también usa la API
+para vigilar los cortes del proveedor en `ether1` (1.13.0).
 
 ## Verificación una vez tengas el equipo conectado
 
+La lista completa, en orden, está al final del `.rsc`. Lo esencial:
+
 ```routeros
-/interface print                      # confirmar que las interfaces existen (ether1-ether5 en hEX S, ether1-ether10 en RB3011)
-/ip address print                      # confirmar las IPs asignadas
-/ip dhcp-server lease print            # ver clientes conectados y sus IPs
-/ip firewall filter print stats        # ver qué reglas están bloqueando/aceptando tráfico real
-/ping 10.10.0.50 src-address=10.99.0.1 # desde el router, probar que la VLAN de invitados llega al servidor
+/ip address print                              # 192.168.88.1 (bridge) y 10.99.0.1 (vlan20-guest)
+/interface vlan print                          # vlan20-guest sobre "bridge", NO sobre "ether2"
+/ip firewall filter print where chain=forward  # el permiso al portal ANTES de los tres bloqueos
+/ip dns static print                           # wifi.portal -> 192.168.88.254
+/ip dhcp-server lease print                    # leases de dhcp-guest (teléfonos) y del servidor
+/ip firewall filter print stats where chain=forward   # qué regla toca cada paquete
 ```
 
-Desde un dispositivo conectado a la VLAN de invitados, probá:
-```bash
-curl -vk https://10.10.0.50/api/health
-```
-Si eso responde `{"status":"ok",...}`, el camino de red está bien armado — lo
-que falte después es la configuración de UniFi (ver `unifi-setup.md`).
+Si el permiso al portal está en cero mientras los bloqueos suben, el orden
+quedó mal. Si en el *Log* dejan de aparecer las líneas `dhcp-guest assigned`
+con el servidor en verde, el AP dejó de pasar el tráfico del WiFi (MANUAL,
+punto 9).
 
-## Capacidad para 1000+ clientes simultáneos
+Desde un teléfono conectado a la red de invitados: recibe una IP `10.99.x.x`,
+se le abre el portal solo, y no puede abrir el router ni el panel. Desde el
+servidor: `portalwifi-red-wifi revisar` y `scripts/validar-portal.sh`.
 
-Auditoría completa (agosto 2026) de qué aguanta y qué no a esa escala:
+## Capacidad
 
 | Capa | Estado | Detalle |
 |---|---|---|
-| DHCP de invitados | ✅ Corregido | Pasó de `/24` (254 direcciones — no alcanzaba) a `/21` (~2000), en ambas variantes de este documento. |
-| Tabla de conexiones rastreadas (RB3011) | ✅ Corregido | Fijada explícita en 524288 entradas (ver Variante B) — 1000 clientes navegando en simultáneo generan fácilmente 10.000-50.000 conexiones rastreadas; el valor por defecto autoajustado según RAM debería alcanzar igual, pero fijarlo explícito quita la duda. |
-| Pool de Postgres / rate limiting del backend | ✅ Revisado | Ver `docs/produccion.md`, sección "Capacidad" — el tráfico de navegación de los clientes **no pasa por el backend**, solo el registro inicial. |
-| **AP(s) WiFi (UniFi U7)** | ❌ **Sin resolver — depende de hardware, no de configuración** | Un solo AP U7 soporta, según ficha técnica de Ubiquiti, entre ~300 (U7 Pro) y ~500 (U7 Pro Max) clientes concurrentes **en el mejor de los casos** — en un local real con paredes/interferencia, bastante menos. Para 1000+ clientes reales y estables **hacés falta varios APs** (probablemente 3 o más, según tamaño y forma del local), no ajustable por software. Esto es una decisión de compra/instalación, no algo que yo pueda resolver en el código. |
-
-**Sin resolver, necesita tu decisión**: ¿cuántos AP U7 vas a instalar, y de qué
-modelo exacto (U7 Pro / U7 Pro Max / etc.)? Con esa info puedo calcular si el
-número de APs planeados alcanza para 1000+ clientes reales, y ajustar la
-segmentación de VLAN/roaming si hace falta más de un AP en el mismo SSID.
+| DHCP de invitados | ✅ | `/21` (2046 direcciones) a propósito: un teléfono que se va sigue ocupando su dirección hasta que vence el arriendo (30 min). |
+| Tabla de conexiones (hEX S) | ✅ | `tcp-established-timeout=1h`, `udp-timeout=30s`: de fábrica las TCP establecidas duran un día y la tabla se llena de conexiones muertas. |
+| **Router hEX S** | ⚠ **Es el techo** | Dos núcleos a 880 MHz, 256 MB. Cómodo 300-400 dispositivos, al límite 600-700, techo ~800-900. Configuración dimensionada para 500. Para más de 700 hay que cambiar el router (RB5009 o RB3011); agregar APs no mueve este techo. |
+| Pool de Postgres / rate limiting del backend | ✅ | Ver `docs/produccion.md`, sección "Capacidad" — el tráfico de navegación de los clientes **no pasa por el backend**, solo el registro inicial. |
+| AP(s) WiFi | En curso | Principal: U7 Pro (desde el 02-10-2026). Desde la 1.14.0 se suman APs a la malla desde el panel (Configuración → Puntos de acceso). Más APs = más cobertura y más gente asociada, no más capacidad del router. |

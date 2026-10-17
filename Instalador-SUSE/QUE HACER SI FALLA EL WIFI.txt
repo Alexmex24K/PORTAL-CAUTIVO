@@ -1,0 +1,186 @@
+=====================================================================
+ PORTALWIFI - QUÉ HACER SI FALLA EL WIFI DE CLIENTES
+ Guía para la oficina. No hace falta saber de computación.
+ Actualizada: 12-10-2026 (versión 1.30.2)
+=====================================================================
+
+Lo primero, siempre: abrir el PANEL y mirar las 4 luces de arriba.
+
+  Cómo se abre el panel:
+    - Desde una PC de la oficina CONECTADA POR CABLE.
+    - Con el programa "Panel PORTALWIFI (servidor).exe", o en el
+      navegador: https://IP-DEL-SERVIDOR
+    - Desde un teléfono o desde el WiFi NO abre. Es a propósito.
+
+  Las 4 luces:
+    VERDE    = anda bien
+    NARANJA  = está trabajando, o hay un aviso
+    ROJO     = falla (la luz late)
+    GRIS     = todavía no hay datos
+
+    Portal    -> la página donde el cliente se registra
+    APs       -> las antenas WiFi (al tocarla dice cuál falla)
+    Internet  -> el internet del proveedor
+    Panel     -> la conexión de esta pantalla con el servidor
+
+  Cada luz se toca y explica qué pasa.
+
+
+---------------------------------------------------------------------
+ 1. NINGÚN CLIENTE PUEDE ENTRAR AL WIFI
+    (no les sale la página de registro, o "conectado sin internet")
+---------------------------------------------------------------------
+
+  1. Mirar las luces del panel.
+  2. Si la luz APs o Portal está en rojo, o todas en verde pero igual
+     no entra nadie:
+       Panel -> Configuración -> Acciones -> "Reiniciar todos".
+     Los clientes pierden el WiFi unos 2 minutos. Esperar y probar
+     con un teléfono.
+  3. Si no hay panel o no se puede reiniciar desde ahí: desenchufar
+     la antena WiFi (o su cargador / inyector) 10 segundos y volver
+     a enchufarla. Esperar 2 minutos.
+  4. Si sigue igual: LLAMAR A SISTEMAS.
+
+  La antena se reinicia sola todas las noches a la 1:00.
+
+
+---------------------------------------------------------------------
+ 2. A UN SOLO CLIENTE NO LE SALE LA PÁGINA DE REGISTRO
+---------------------------------------------------------------------
+
+  Casi nunca es una falla del sistema. Pedirle al cliente que:
+  1. Apague y vuelva a prender el WiFi del teléfono.
+  2. Si no sale: que entre a los ajustes del WiFi, toque la red,
+     "Olvidar", y se vuelva a conectar.
+  3. En Android: Ajustes -> Red -> "DNS privado" tiene que estar en
+     "Automático" (si lo tiene puesto a mano, nunca le sale la
+     página).
+  4. En iPhone: a veces tarda unos 15 segundos en aparecer. Esperar
+     antes de tocar nada.
+
+  Si ya se registró hace poco y tiene tiempo, NO le sale la página
+  porque ya está conectado. Eso es normal.
+
+  PROBLEMA CONOCIDO: hoy la página tarda unos 25 segundos en salir
+  después de conectarse al WiFi. Sistemas lo tiene anotado para
+  mejorarlo. Mientras tanto, pedirle al cliente que espere medio
+  minuto antes de tocar nada. Si pasa claramente de 40 segundos para
+  todos, es otra cosa: ver el punto 1.
+
+
+---------------------------------------------------------------------
+ 3. LOS CLIENTES SE CONECTAN PERO NO NAVEGAN
+    (luz Internet en rojo; la campanita dice "Sin internet del
+    proveedor")
+---------------------------------------------------------------------
+
+  No es falla del sistema: se cayó el internet del proveedor.
+  1. Revisar el módem o la antena del proveedor: que tenga luces.
+  2. Apagarlo 30 segundos y volver a prenderlo.
+  3. Si sigue: llamar al proveedor de internet.
+
+  La luz vuelve a verde sola cuando regresa el internet, y la
+  campanita avisa "Volvió internet del proveedor".
+
+
+---------------------------------------------------------------------
+ 4. EL PANEL NO ABRE
+---------------------------------------------------------------------
+
+  1. ¿Es desde un teléfono o desde el WiFi? No va a abrir nunca:
+     usar una PC con cable.
+  2. ¿Es desde una PC con cable? Probar en otra PC.
+  3. ¿El servidor está encendido? Si hubo un corte de luz, todo
+     arranca solo: esperar 5 minutos y volver a probar.
+  4. Si sigue sin abrir: LLAMAR A SISTEMAS.
+
+
+---------------------------------------------------------------------
+ 5. LA CAMPANITA TIENE UN NÚMERO EN ROJO
+---------------------------------------------------------------------
+
+  Es una alerta grave. Tocar la campanita y leerla.
+  Se quita SOLA cuando el sistema comprueba que se arregló.
+
+    "El AP no volvió después del reinicio nocturno"
+        -> Desenchufar la antena 10 segundos y volver a enchufarla.
+
+    "Sin internet del proveedor"
+        -> Ver el punto 3.
+
+    "No se pudo sumar el AP ..."
+        -> Configuración -> Puntos de acceso -> "Reintentar".
+           Si no se resuelve: llamar a Sistemas.
+
+    "La copia de seguridad se detuvo..." o
+    "Hace más de 24 horas que no hay copia fuera del servidor"
+        -> Los clientes no se ven afectados. Avisar a Sistemas.
+
+    Cualquier otra que no se entienda
+        -> Avisar a Sistemas.
+
+
+---------------------------------------------------------------------
+ 6. LOS CLIENTES NUEVOS QUEDAN SIN NOMBRE
+    (en Configuración, la pestaña "API de cédulas" tiene un "!")
+---------------------------------------------------------------------
+
+  El WiFi sigue funcionando: si el sistema no encuentra el nombre,
+  la página le pide al cliente que lo escriba.
+  1. Panel -> Configuración -> API de cédulas -> "Comprobar ahora".
+  2. Si el "!" sigue: avisar a Sistemas (puede que haya que cargar
+     claves nuevas de la API).
+
+
+---------------------------------------------------------------------
+ 7. EL QR IMPRESO NO CONECTA
+---------------------------------------------------------------------
+
+  Seguramente se cambió el nombre de la red después de imprimirlo.
+  Imprimir uno nuevo:
+    Panel -> Configuración -> Red WiFi -> "QR para conectarse"
+    -> "Imprimir".
+  Se escanea con la cámara del teléfono (en Android también con
+  Google Lens).
+
+
+---------------------------------------------------------------------
+ 8. UNIFI (la configuración de las antenas) MUESTRA
+    "UniFi está teniendo problemas con esta dirección"
+---------------------------------------------------------------------
+
+  Se entró por la dirección equivocada. No está roto.
+    Panel -> Configuración -> Acciones -> "Abrir UniFi"
+    (pide la clave del panel). Si vuelve a salir, repetir.
+  A mano, la dirección correcta es:
+    https://IP-DEL-SERVIDOR:8443/manage/default/dashboard
+
+
+---------------------------------------------------------------------
+ LO QUE NO HAY QUE HACER
+---------------------------------------------------------------------
+
+  - No apagar ni desenchufar el SERVIDOR para "arreglar" algo.
+  - No tocar la configuración del router (MikroTik) ni de UniFi sin
+    Sistemas.
+  - No usar "Borrar todo" (Configuración -> Acciones): borra todos
+    los clientes registrados y no se puede deshacer.
+  - No copiar los respaldos ni los registros a lugares abiertos:
+    tienen cédulas y teléfonos de clientes.
+
+
+---------------------------------------------------------------------
+ CUÁNDO LLAMAR A SISTEMAS
+---------------------------------------------------------------------
+
+  - Si después de seguir el paso que corresponde, el problema sigue
+    más de 10 minutos.
+  - Si la luz Portal o Panel queda en rojo.
+  - Si hay una alerta grave que no se va.
+
+  Al llamar, decir: qué luces están en rojo, qué dice la campanita,
+  desde qué hora pasa, y qué se probó.
+
+  Sistemas tiene la guía técnica: GUIA-DE-REPARACION.md (en esta
+  misma carpeta).

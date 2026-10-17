@@ -19,6 +19,66 @@ en sus repositorios normales, y el instalador lo baja solo.
 Solo hace falta que el servidor tenga salida a internet durante la
 instalacion.
 
+El servidor de la empresa (IP-DEL-SERVIDOR) es un SUSE Linux Enterprise
+Server 15 SP7 SIN registrar, con los repositorios de openSUSE Leap 15.6
+agregados a mano (ver CHANGELOG.md, version 1.8.0).
+
+
+ESTADO HOY (version 1.30.2, octubre 2026)
+-------------------------------------------
+
+PORTALWIFI YA ESTA INSTALADO en el servidor IP-DEL-SERVIDOR y atiende el WiFi
+desde el 29-09-2026. La PC de Windows quedo solo para desarrollo y pruebas.
+
+Por eso:
+
+    - Este instalador NO hace falta para el dia a dia. Sirve para
+      reinstalar el servidor, o para instalar en otro.
+
+    - Las versiones nuevas NO se instalan con esto: se publican desde la
+      PC de desarrollo con "Versiones PORTALWIFI\Publicar version.ps1", y
+      se vuelve atras en el servidor con "portalwifi volver-atras" (ver
+      "portalwifi versiones"). Volver atras es siempre manual.
+
+    - OJO: los datos de la PC de Windows son VIEJOS: quedaron como
+      estaban al pasar a produccion (fines de septiembre de 2026).
+      Si hubiera que reinstalar el servidor, NO armar el paquete desde
+      Windows: instalar y despues importar en el panel la copia .json
+      mas nueva (Configuracion -> Acciones -> Respaldo a mano ->
+      Exportar / Importar). Esa copia trae clientes, telefonos y
+      configuracion, pero no el historial. Ver GUIA-DE-REPARACION.md,
+      punto 8.
+
+Donde esta cada cosa en el servidor:
+
+    Sistema en uso       /opt/PORTALWIFI/sistema
+                         (apunta a /opt/PORTALWIFI/versiones/<version>)
+    Configuracion        /opt/PORTALWIFI/compartido/.env  (solo root)
+    Panel                https://IP-DEL-SERVIDOR
+                         Solo desde una PC por cable: desde el WiFi de
+                         invitados no abre, a proposito.
+    Portal               HTTP en el 8085 (Apache tiene el 80 para otras
+                         aplicaciones; el 80 del WiFi se desvia al 8085)
+                         y tambien por HTTPS. Los telefonos ven
+                         "wifi.portal" en la barra, no la IP.
+    Controlador UniFi    https://IP-DEL-SERVIDOR:8443/manage/default/dashboard
+                         Entrar por esa direccion completa: por /manage
+                         solo, UniFi 10 dice "UniFi esta teniendo
+                         problemas con esta direccion". O desde el panel:
+                         Configuracion -> Acciones -> Abrir UniFi.
+                         Solo desde una PC por cable.
+    Copias cada 4 horas  /srv/www/htdocs/portalwifi/respaldos
+                         (en la red: \\IP-DEL-SERVIDOR\htdocs\portalwifi\portal-wifi\respaldos)
+    Copia fuera del      \\IP\recurso
+    servidor             INSTALADA PERO APAGADA hasta que alguien corra
+                         "portalwifi-copia-externa configurar" con la
+                         contrasena del usuario "sistemas" de esa PC.
+
+Si algo no anda: GUIA-DE-REPARACION.md. Para el dia a dia:
+OPERACION-DOCKER.md. Lo que trajo cada version: CHANGELOG.md (en la
+carpeta compartida, documentacion\CHANGELOG.md).
+
+
 QUE ES ESTO
 -------------
 
@@ -29,6 +89,10 @@ configuracion y la publicidad.
 
 No es una instalacion de cero. Los clientes no se vuelven a registrar:
 entran al WiFi y el sistema ya los conoce.
+
+(Asi se paso el sistema de la PC de Windows al servidor en septiembre de
+2026. Lo de "como esta hoy la PC de Windows" vale para esa mudanza; hoy
+los datos buenos estan en el servidor: ver ESTADO HOY, arriba.)
 
 
 EN QUE SE DIFERENCIA DEL OTRO INSTALADOR
@@ -56,8 +120,9 @@ LOS ARCHIVOS DE ESTA CARPETA
                         preguntar, y que hacer cuando algo falla.
 
     OPERACION-DOCKER.md Para el dia a dia: como encender, apagar y
-                        reiniciar el sistema, ver sus registros, y
-                        comprobar en un minuto que todo funciona.
+                        reiniciar el sistema, ver sus registros,
+                        entrar a UniFi, y comprobar en un minuto que
+                        todo funciona.
 
     GUIA-DE-REPARACION.md
                         Cuando algo falla: el paso a paso de cada falla

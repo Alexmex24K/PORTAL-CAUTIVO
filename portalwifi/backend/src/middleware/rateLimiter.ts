@@ -2,9 +2,12 @@ import rateLimit from "express-rate-limit";
 
 // Protege los endpoints públicos del portal cautivo (/api/portal/check,
 // /api/portal/register, /api/portal/reconnect) contra abuso/fuerza bruta.
+// Es para el local entero, no por teléfono: todos los invitados llegan con la
+// misma dirección (ver api_validate en nginx.conf). 15 se quedaba corto en hora
+// pico; 120 por minuto, igual que nginx (1.30.3).
 export const validateRateLimiter = rateLimit({
     windowMs: 60_000,
-    limit: 15,
+    limit: 120,
     standardHeaders: true,
     legacyHeaders: false,
     message: { authorized: false, error: "Demasiados intentos. Intenta de nuevo en un minuto." },
