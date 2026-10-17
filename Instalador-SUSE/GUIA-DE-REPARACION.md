@@ -11,6 +11,10 @@ cd /opt/PORTALWIFI/sistema
 
 El detalle de cada tema está en el `MANUAL.md` y en `OPERACION-DOCKER.md`. Esta guía dice qué hacer y dónde leer más.
 
+**Para la oficina, sin comandos:** `QUE HACER SI FALLA EL WIFI.txt`, en la misma carpeta. Dice qué puede hacer cualquiera desde el panel y cuándo llamar a Sistemas. Esta guía es la de Sistemas.
+
+Actualizada para la versión **1.30.2** (12-10-2026).
+
 ---
 
 ## 0. La comprobación de un minuto
@@ -21,7 +25,7 @@ El detalle de cada tema está en el `MANUAL.md` y en `OPERACION-DOCKER.md`. Esta
 |---|---|---|
 | **Portal** | los teléfonos no ven el formulario o no se pueden registrar (o UniFi dejó de mandarlos al servidor) | 2 |
 | **APs** (el desplegable dice cuál) | ese AP está caído | 3 |
-| **Internet** | se cortó el proveedor: revisar cable y módem del proveedor (MANUAL 12.4) | — |
+| **Internet** | se cortó el proveedor: revisar cable y módem del proveedor | 11 |
 | **Panel** | esta pantalla perdió la conexión en vivo con el servidor | 1 |
 
 Desde la consola, esto dice dónde está el problema:
@@ -76,7 +80,7 @@ Es el caso que más tiempo costó. Se revisa **de afuera hacia adentro**, en est
 El 1 de octubre de 2026 el AP se colgó en hora pico: seguía conectado por cable y UniFi lo mostraba en línea, pero ningún teléfono conseguía dirección.
 
 - **Revisar:** en el MikroTik (*Log*), ¿aparecen líneas `dhcp-guest assigned …` de teléfonos? Si no aparecen, o aparece `dhcp-guest offering lease … without success`, el AP está colgado.
-- **Arreglar:** reiniciar el AP desde UniFi (`https://IP-DEL-SERVIDOR:8443/` → *Devices* → PORTALWIFI → *Restart*) o desenchufarlo 10 segundos. Desde la versión 1.10.0 se reinicia solo todas las noches a la 1:00.
+- **Arreglar:** reiniciar el AP desde el panel (*Configuración → Puntos de acceso*, o *Acciones → Reiniciar todos*), desde UniFi (`https://IP-DEL-SERVIDOR:8443/manage/default/dashboard` → *Devices* → PORTALWIFI → *Restart*) o desenchufarlo 10 segundos. Desde la versión 1.10.0 se reinicia solo todas las noches a la 1:00.
 - Detalle: MANUAL punto 9, *El AP deja de pasar el tráfico del WiFi*.
 
 ### 2.2 ¿Ese teléfono ya está autorizado?
@@ -101,8 +105,33 @@ A un teléfono que ya se registró y tiene sesión **no se le muestra el portal*
 
 ### 2.6 ¿El portal de UniFi apunta al servidor?
 
-- **Revisar:** en UniFi, *Settings → Hotspot / Guest Portal*: portal externo (*External portal server*) con la IP **192.168.88.254**, por IP y no por nombre, y por HTTP (no HTTPS).
-- **Arreglar:** volver a correr el instalador (`bash /opt/PORTALWIFI/instalar.sh`): el paso 12 lo deja bien y lo comprueba. A mano: `sistema/docs/unifi-setup.md`, sección 3.
+- **Revisar:** en UniFi, *Settings → Hotspot / Guest Portal*: portal externo (*External portal server*) con la IP **192.168.88.254**, por HTTP (no HTTPS). Desde el 11-10-2026 además está encendido **"Usar nombre de host"** con `wifi.portal`, para que el teléfono no muestre la IP (ver 2.7).
+- **Arreglar:** volver a correr el instalador (`bash /opt/PORTALWIFI/instalar.sh`): el paso 12 lo deja bien y lo comprueba, y desde la 1.28.4 respeta el nombre. A mano: `sistema/docs/unifi-setup.md`, sección 3.
+
+### 2.7 ¿El nombre `wifi.portal` responde?
+
+UniFi manda a los teléfonos a `http://wifi.portal/...`. Ese nombre solo existe en el MikroTik (una entrada de DNS que apunta a 192.168.88.254). **Si alguien la borra, el portal no aparece para nadie y nginx no registra nada.**
+
+- **Revisar:** `nslookup wifi.portal 192.168.88.1` tiene que contestar `192.168.88.254`. En el MikroTik: *IP → DNS → Static*.
+- **Arreglar:** volver a crear la entrada (`/ip dns static add name=wifi.portal address=192.168.88.254`).
+- **Salida rápida mientras tanto:** en UniFi, *Hotspot → Guest Portal*, apagar "Usar nombre de host". Vuelve a la IP al instante (el teléfono muestra la IP en la barra, pero funciona).
+- Detalle: MANUAL, *Mostrar un nombre en vez de la IP en el teléfono*.
+
+### 2.8 Solo a algunos teléfonos no les aparece
+
+- **Ya tiene sesión:** ver 2.2.
+- **"DNS privado" o "DNS seguro" puesto a mano** (Android: *Ajustes → Red → DNS privado*): el teléfono no detecta el portal, con nombre o con IP. Ponerlo en **Automático** y volver a conectarse.
+- **Apagar y prender el WiFi del teléfono**, u "Olvidar red" y conectarse de nuevo, resuelve la mayoría de los casos sueltos.
+- **iPhone:** a veces tarda unos 15 segundos en mostrar el formulario; esperar antes de tocar.
+
+### 2.9 La ventana tarda unos 25 segundos en salir (problema conocido, pendiente de mejorar)
+
+**Problema conocido, anotado para mejorar más adelante** (ver `PENDIENTES.md`, punto 1). No es una caída: el portal funciona, pero se nota. Medido el 17-10-2026 con unos 190 teléfonos: entre que el teléfono se conecta (el router le da IP) y que sale la ventana del portal pasan **unos 25 segundos** (mediana 26; casi ninguno menos de 21). Igual en iPhone y Android, y en los dos AP. Por ahora no se tocó UniFi.
+
+- **Qué es:** el AP recién manda al teléfono al portal cuando el controlador UniFi registra la conexión, y eso pasa unos 25 s después de que el teléfono recibe IP (mediana 25). Lo más probable: el teléfono se vuelve a conectar a los pocos segundos (a la otra antena o de 2,4 a 5 GHz; la red tiene la *transición BSS* encendida y hay dos U7 Pro desde el 05-10). Sin confirmar.
+- **Descartado con pruebas en producción:** el servidor (contesta en milisegundos), el nombre `wifi.portal` (8 minutos con la IP: igual), el DNS en la pre-autorización de UniFi (8 minutos: igual) y la comunicación AP↔controlador (cada ~1 s, respuesta en 1 ms).
+- **Para mejorarlo (pendiente):** probar apagando la *transición BSS* de la red WiFi-Invitados unos minutos y medir igual. El plan está en `PENDIENTES.md`.
+- **Cómo medirlo:** el AP pone la hora de la intercepción en la dirección (`/guest/s/default/?...&id=MAC&t=HORA`). Se cruza con `dhcp-guest assigned ... for MAC` del log del MikroTik (hora local) y con el log de nginx (UTC). Mientras siga en unos 25 s es este problema conocido; si pasa claramente de 30-40 s, es otra cosa: seguir el resto del punto 2.
 
 **Comprobar:** un minuto después, el contador de la redirección sube y aparecen sesiones nuevas:
 ```bash
@@ -191,6 +220,9 @@ Las alertas graves no se quitan por verlas. Se quitan solas cuando el sistema co
 |---|---|
 | **El AP no volvió después del reinicio nocturno** | Revisar que el AP esté enchufado y desenchufarlo 10 segundos. Se quita sola cuando vuelve. |
 | **No se pudo hacer el reinicio nocturno del AP** | Revisar el controlador UniFi: `docker compose ps unifi` y punto 6. Se quita sola cuando un reinicio sale bien. |
+| **El reinicio nocturno no llegó a todos los AP** | Igual que la anterior: algún AP no recibió la orden. Revisar en el panel, *Puntos de acceso*, cuál está desconectado (punto 3). |
+| **No se pudo sumar el AP …** | El alta desde *Configuración → Puntos de acceso* falló: tocar **Reintentar** en la tarjeta *En marcha* (punto 5). Se quita sola cuando el AP queda sumado. |
+| **Sin internet del proveedor** | Ver punto 11. Se quita sola cuando vuelve internet. |
 | **La copia de seguridad se detuvo tras 3 intentos** | Revisar la carpeta de las copias (permisos, espacio) y en el panel *Configuración* → guardar con la copia automática encendida. Se quita sola con la próxima copia buena. |
 | **Hace más de 24 horas que no hay copia fuera del servidor** | `portalwifi-copia-externa estado` dice qué comprobación falló. Si la PC de destino está apagada, encenderla; si cambió su contraseña, `portalwifi-copia-externa configurar`. |
 
@@ -232,7 +264,69 @@ Si el servidor **no se encendió solo** después del corte, es el BIOS: la opci�
 
 ---
 
-## 11. Dónde está cada cosa
+## 11. Sin internet del proveedor (luz Internet en rojo)
+
+**Se reconoce:** la luz **Internet** del panel está roja y la campanita dice *Sin internet del proveedor*. Los teléfonos se conectan al WiFi y hasta pueden registrarse, pero no navegan. No es una falla de PORTALWIFI.
+
+**Revisar y arreglar:**
+1. El módem o la antena del proveedor: ¿tiene luces normales? Apagarlo 30 segundos y volver a prenderlo.
+2. El cable del proveedor al MikroTik (`ether1`).
+3. Si sigue, llamar al proveedor de internet.
+
+**Comprobar:** la luz vuelve a verde sola (se revisa cada 15 segundos) y la campanita avisa *Volvió internet del proveedor*. Si la campanita dice *El enlace del proveedor parpadeó*, hubo un corte corto que ya pasó: si se repite seguido, avisar al proveedor. Detalle: MANUAL 12.4.
+
+---
+
+## 12. No se puede entrar a UniFi, o dice "UniFi está teniendo problemas con esta dirección"
+
+**Se reconoce:** al abrir UniFi en el navegador aparece una pantalla oscura con ese mensaje y un botón *Recargar*, aunque el controlador anda bien.
+
+**Por qué:** UniFi 10 instalado en un servidor propio falla si se entra por `https://IP-DEL-SERVIDOR:8443/manage` (o `/manage/`). Es un problema de la página de UniFi, no del servidor ni del navegador (se encontró el 12-10-2026 en el registro de accesos de UniFi).
+
+**Arreglar:**
+- Entrar siempre por **`https://IP-DEL-SERVIDOR:8443/manage/default/dashboard`**.
+- O desde el panel: *Configuración → Acciones → Panel de UniFi → Abrir UniFi* (pide la clave del panel y abre esa dirección).
+- Si pide iniciar sesión y después vuelve a mostrar el error, abrir otra vez esa misma dirección.
+
+**Si UniFi no abre nada (ni la página de inicio de sesión):**
+- Hay que estar en una PC **por cable**: desde el WiFi de invitados no se llega al 8443 (a propósito).
+- `docker compose ps unifi` tiene que decir *Up*; si se acaba de reiniciar el servidor, UniFi tarda unos minutos en arrancar.
+- `curl -sk https://127.0.0.1:8443/status` tiene que decir `"up":true`. Si no: punto 6 (`portalwifi-unifi-reparar`).
+
+---
+
+## 13. El panel no abre desde el WiFi o desde el teléfono
+
+**Es a propósito** (decisión del 11-10-2026): el panel y UniFi solo se abren desde equipos conectados **por cable** a la red de la oficina. El MikroTik deja que los teléfonos del WiFi lleguen al servidor solo por los puertos 80, 8880 y 8843 (el portal), no por el 443 (el panel).
+
+- **Para entrar:** una PC de la oficina con cable, en `https://IP-DEL-SERVIDOR` o con `Panel PORTALWIFI (servidor).exe`.
+- **Si tampoco abre por cable:** punto 1.
+- No abrir el 443 a la red de invitados para "arreglarlo": dejaría el panel al alcance de cualquiera en el WiFi.
+
+---
+
+## 14. La API de cédulas no anda (los nombres no se completan)
+
+**Se reconoce:** en *Configuración*, la pestaña **API de cédulas** tiene un aviso **!** y dice *caída*; los clientes nuevos quedan sin nombre, o el portal les pide que escriban su nombre completo.
+
+**Mientras tanto el WiFi sigue funcionando:** el registro no se corta. Si la API no encuentra una cédula en 2 intentos, el portal le pide el nombre a la persona (en el panel sale resaltado, como *Escrito por el cliente*).
+
+**Revisar y arreglar** (en *Configuración → API de cédulas*):
+1. Tocar **Comprobar ahora**. Si contesta, el aviso se va y se completan solos los nombres pendientes.
+2. Si dice que las credenciales no sirven: cargar el **App ID** y el **token** nuevos en la misma pestaña (pide la clave del panel; se prueban antes de guardarse).
+3. Si la API está caída del lado del proveedor, no hay nada que hacer en el servidor: se vuelve a probar sola.
+
+---
+
+## 15. El QR del WiFi no conecta
+
+- **Se cambió el nombre de la red** después de imprimirlo: el QR impreso tiene el nombre viejo. Imprimir uno nuevo desde *Configuración → Red WiFi → QR para conectarse → Imprimir*. El QR del panel siempre está al día.
+- **El teléfono no lo lee:** usar la cámara normal (iPhone) o la cámara / Google Lens (Android), con buena luz y sin reflejo en el papel.
+- **Se conecta pero no sale el registro:** no es el QR; ver punto 2.
+
+---
+
+## 16. Dónde está cada cosa
 
 | Qué | Dónde |
 |---|---|
@@ -240,8 +334,11 @@ Si el servidor **no se encendió solo** después del corte, es el BIOS: la opci�
 | Configuración y contraseñas | `/opt/PORTALWIFI/compartido/.env` (solo root) |
 | Copias de seguridad | `/var/lib/portalwifi/respaldos` (o la carpeta elegida al instalar) |
 | Copia diaria de registros (5 días) | `/var/lib/portalwifi/registros` (al lado de la de copias) |
-| Controlador UniFi | `https://IP-DEL-SERVIDOR:8443/` (usuario y contraseña en el `.env`: `UNIFI_USERNAME`, `UNIFI_PASSWORD`) |
-| Panel | `https://IP-DEL-SERVIDOR/`; en las PC de la oficina, `Panel PORTALWIFI (servidor).exe` (se genera con `Panel para las PC de la oficina/compilar.ps1`) |
+| Controlador UniFi | `https://IP-DEL-SERVIDOR:8443/manage/default/dashboard` o *Configuración → Acciones → Abrir UniFi* (usuario y contraseña en el `.env`: `UNIFI_USERNAME`, `UNIFI_PASSWORD`). Solo por cable. |
+| Panel | `https://IP-DEL-SERVIDOR/`; en las PC de la oficina, `Panel PORTALWIFI (servidor).exe` (se genera con `Panel para las PC de la oficina/compilar.ps1`). Solo por cable. |
+| Nombre del portal (si se usa) | `wifi.portal` → 192.168.88.254 (DNS estático del MikroTik) |
+| QR del WiFi | Panel → *Configuración → Red WiFi → QR para conectarse* |
+| Guía para la oficina | `QUE HACER SI FALLA EL WIFI.txt` |
 | MikroTik | `http://192.168.88.1` (usuario y contraseña en el `.env`: `MIKROTIK_*`) |
 | AP principal | El que va por cable al MikroTik (se ve en *Configuración → Puntos de acceso*) |
 | Historial de versiones | `documentacion/CHANGELOG.md` |

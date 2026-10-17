@@ -20,6 +20,31 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.30.2 — 2026-10-17
+
+Lo mismo que la instalación original en sus versiones 1.30.2 a 1.30.5, sin marca.
+
+- **El portal ya no rechaza teléfonos en hora pico por "demasiados
+  intentos".** El límite del portal (`check`, `promo`, `register`,
+  `reconnect`) era de 15 por minuto **para todo el local**: todos los
+  invitados llegan a nginx con la misma dirección (el `REDIRECT` del 80 al
+  8085 pasa por docker-proxy). Ahora **120 por minuto, ráfaga de 30**, en nginx
+  (`api_validate`) y en el backend (`validateRateLimiter`).
+- **Nuevo `PENDIENTES.md`:** problemas conocidos anotados para mejorar más
+  adelante (la ventana del portal tarda ~25 s en salir; todos los invitados
+  llegan con la misma dirección).
+- **Nuevo `Instalador-SUSE/QUE HACER SI FALLA EL WIFI.txt`:** guía para la
+  oficina, sin comandos (las luces del panel, qué hacer en cada falla, cuándo
+  llamar a Sistemas).
+- **Manuales al día:** guía de reparación (nombre del portal y su DNS,
+  teléfonos con DNS privado, sin internet del proveedor, error de UniFi, panel
+  solo por cable, API de cédulas, QR, la demora de ~25 s), MANUAL (dirección
+  correcta de UniFi `/manage/default/dashboard`, paso 12 y nombre de host),
+  manual del administrador, operación diaria, UniFi, recuperación, respaldos,
+  instalación, producción, desarrollador y MikroTik (se quitaron los scripts
+  viejos que abrían el 443 a los invitados; manda `Instalacion/mikrotik-hex-s.rsc`).
+  Las direcciones de la primera instalación quedan como `IP-DEL-SERVIDOR`.
+
 ## 1.30.1 — 2026-10-12
 
 - **La hoja del QR para imprimir sale con el logo.** La ventana que arma la

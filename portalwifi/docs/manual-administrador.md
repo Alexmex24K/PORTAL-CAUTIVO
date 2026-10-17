@@ -13,7 +13,10 @@ escribir sus datos — solo toca un botón para reconectarse.
 
 ## Entrar al panel de administración
 
-1. Abrí en el navegador: `https://IP-o-dominio-del-servidor/`
+1. Abrí en el navegador: `https://IP-o-dominio-del-servidor/` (en la empresa,
+   `https://IP-DEL-SERVIDOR`, o el programa `Panel PORTALWIFI (servidor).exe`).
+   **Solo desde una PC conectada por cable**: desde el WiFi de invitados el
+   panel no abre, a propósito.
 2. Usuario y contraseña: los que te haya dado quien instaló el sistema
    (`ADMIN_DEFAULT_USERNAME` / `ADMIN_DEFAULT_PASSWORD` la primera vez).
 3. **Cambiá la contraseña por defecto la primera vez que entres.** Todavía no
@@ -54,17 +57,31 @@ conectados: la pantalla actual queda en la dirección (por ejemplo
 `#estadisticas`), así que recarga en el mismo lugar y el botón Atrás del
 navegador vuelve a la pantalla anterior.
 
-**Configuración** (rediseñada en la 1.14.0): un menú arriba con cinco
+**Configuración** (rediseñada en la 1.14.0): un menú arriba con seis
 pestañas. Los ajustes se cambian en cualquiera y se guardan juntos con la barra
 de abajo, que aparece sólo si hay algo sin guardar (y la pestaña con cambios
 lleva un punto naranja).
 - *Red WiFi*: nombre y visibilidad, con una vista previa de cómo se ve en el
-  teléfono.
+  teléfono. Abajo, el **QR para conectarse** (desde la 1.30.0): los clientes
+  lo escanean con la cámara y el teléfono se conecta solo a la red; después
+  sale el portal de siempre. **Imprimir** arma una hoja A4 para pegar en la
+  tienda (logo, el QR, el nombre de la red y los pasos); **Descargar imagen**
+  baja el QR en PNG. El QR usa el nombre guardado: si se cambia el nombre de
+  la red, el del panel se actualiza solo, pero **el impreso hay que volver a
+  imprimirlo**.
 - *Invitados*: tiempo de navegación, espera para volver a entrar, velocidad y
   modo prueba.
 - *Puntos de acceso*: la malla, su salud y sumar AP nuevos (ver abajo).
 - *Mantenimiento*: reinicio nocturno y copia de seguridad automática.
-- *Acciones*: reiniciar todos los AP, respaldo a mano y borrar usuarios.
+- *API de cédulas*: si la API que completa los nombres anda, con
+  **Comprobar ahora** y las credenciales (ver *Sobre el nombre del cliente*).
+- *Acciones*: reiniciar todos los AP, respaldo a mano, **Abrir UniFi** y
+  borrar usuarios. *Abrir UniFi* (desde la 1.29.0) pide la clave de
+  administrador (por ahora, la misma del panel) y abre la configuración de
+  UniFi en otra pestaña, directo en su tablero. UniFi pide después su propio
+  usuario y contraseña. A mano, la dirección es
+  `https://IP-DEL-SERVIDOR:8443/manage/default/dashboard`: **no** entrar por `/manage` solo, que
+  muestra "UniFi está teniendo problemas con esta dirección".
 
 **Publicidad** (rediseñada en la 1.17.0, con la misma línea que Configuración):
 arriba a la derecha dice si está *En el aire*, *Apagada* o *Sin publicidad*, y
@@ -317,7 +334,13 @@ política hace falta una versión nueva del sistema: está en
 
 | Pasa esto | Probablemente sea | Qué hacer |
 |---|---|---|
-| El panel no abre | El servidor está apagado o sin red | Avisar a soporte técnico |
+| El panel no abre | Si es desde el teléfono o el WiFi: es a propósito, el panel solo abre por cable. Si es desde una PC con cable: el servidor está apagado o sin red | Probar desde una PC con cable; si tampoco, avisar a soporte técnico |
+| A ningún cliente le aparece la página de registro | El AP colgado, o falla algo de la red | Mirar las luces de la barra. Reiniciar los AP (Configuración → Acciones → Reiniciar todos) y esperar 2 minutos; si sigue, avisar a soporte técnico |
+| La página de registro tarda en aparecer después de conectarse | Problema conocido: tarda **unos 25 segundos** (medido el 17-10-2026). Está anotado para mejorarlo más adelante (`PENDIENTES.md`) | Pedirle al cliente que espere. Si pasa claramente de 40 segundos para todos, es otra cosa: ver la fila de abajo |
+| A un solo cliente no le aparece la página de registro | Ya tiene sesión, o el teléfono tiene el "DNS privado" puesto a mano | Que apague y prenda el WiFi del teléfono; en Android, poner *DNS privado* en *Automático* |
+| UniFi muestra "UniFi está teniendo problemas con esta dirección" | Se entró por la dirección equivocada | Usar *Configuración → Acciones → Abrir UniFi*, o la dirección `https://IP-DEL-SERVIDOR:8443/manage/default/dashboard` |
+| La pestaña "API de cédulas" tiene un **!** | La API que completa los nombres no contesta | Tocar **Comprobar ahora**. Mientras tanto el WiFi anda: el portal le pide el nombre al cliente |
+| El QR impreso no conecta | Se cambió el nombre de la red después de imprimirlo | Imprimir uno nuevo desde Configuración → Red WiFi → QR para conectarse |
 | Un cliente dice que no lo deja escribir el teléfono | El campo solo acepta exactamente 11 dígitos numéricos, ni más ni menos | Confirmar que esté escribiendo el número completo, sin espacios ni guiones |
 | Un cliente dice que se quedó sin internet de golpe | Se le acabaron sus 30 minutos de navegación | Es el comportamiento normal — puede reconectarse solo, sin pedir nada en caja |
 | Un cliente vuelve a los pocos minutos y el sistema le pide los datos de nuevo | Pasaron más de 24 horas desde su último registro, o es un dispositivo distinto (otro celular) | Es el comportamiento normal — hay que volver a registrarse |
@@ -327,5 +350,7 @@ política hace falta una versión nueva del sistema: está en
 | La campanita dice "Sin internet del proveedor" | Se cayó el enlace con el proveedor (o no hay salida a internet). Nadie en el WiFi navega mientras dura | Revisar el cable y el módem del proveedor; si se repite, reclamar con la lista de Estadísticas → "Cortes del proveedor de internet". La alerta se quita sola al volver |
 | Alerta "El AP no volvió después del reinicio nocturno" | El punto de acceso no arrancó después de la 1:00 | Revisar que esté enchufado y desenchufarlo 10 segundos. La alerta se quita sola cuando vuelve |
 
-Para problemas más técnicos (el sistema no arranca, hay que restaurar un
-respaldo, etc.), esa parte es para soporte técnico — ver `docs/recuperacion.md`.
+Para la oficina, la guía corta es `QUE HACER SI FALLA EL WIFI.txt` (en la
+carpeta `documentacion`). Para problemas más técnicos (el sistema no arranca,
+hay que restaurar un respaldo, etc.), esa parte es para soporte técnico: ver
+`GUIA-DE-REPARACION.md` y `docs/recuperacion.md`.

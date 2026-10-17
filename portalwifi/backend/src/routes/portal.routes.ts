@@ -232,7 +232,7 @@ portalRouter.get("/check", validateRateLimiter, async (req, res, next) => {
 // conectados está cacheada 5 s en unifiService y se comparte entre todos los
 // que estén preguntando, así que consultar seguido no golpea al controlador.
 //
-// Va SIN validateRateLimiter a propósito: ese límite es de 15 por minuto y,
+// Va SIN validateRateLimiter a propósito: ese límite es de 120 por minuto y,
 // como nginx le entrega al backend siempre la misma IP, se reparte entre TODOS
 // los invitados. Un endpoint que se consulta cada segundo lo agotaría para
 // todo el mundo. Queda cubierto por generalRateLimiter (600/min), que ya se

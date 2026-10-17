@@ -1,8 +1,10 @@
 # PORTALWIFI — Operar Docker en el servidor
 
-**Cómo encender, apagar, reiniciar y comprobar que PORTALWIFI funciona, en openSUSE Leap.**
+**Cómo encender, apagar, reiniciar y comprobar que PORTALWIFI funciona, en el servidor SUSE (openSUSE Leap o SLES).**
 
 En Linux Docker no tiene ventana: todo se hace desde la terminal. Esta guía tiene los comandos para el día a día, qué debería responder cada uno cuando todo está bien, y qué hacer cuando no.
+
+> **Al día con la versión 1.30.2.** En la empresa el servidor es el **IP-DEL-SERVIDOR** (SLES 15 SP7). Ahí Apache tiene el puerto 80 para otras aplicaciones de la empresa, así que PORTALWIFI usa el **8085** para HTTP (el portal; el 80 del WiFi se le desvía, punto 4 bis) y el **443** para HTTPS (el panel). El controlador UniFi corre en el mismo servidor (punto 4 ter). Si algo falla, la guía con el paso a paso de cada falla conocida es `GUIA-DE-REPARACION.md`.
 
 ---
 
@@ -16,6 +18,8 @@ cd /opt/PORTALWIFI/sistema
 ```
 
 Los comandos `docker compose` leen el archivo `docker-compose.yml` de la carpeta donde estás. Si los corrés desde otro lado responden `no configuration file provided: not found`, y no es que el sistema esté roto: estás en la carpeta equivocada.
+
+`/opt/PORTALWIFI/sistema` apunta a la versión en uso (`/opt/PORTALWIFI/versiones/<versión>`, punto 8 bis). El `.env` de verdad está en **`/opt/PORTALWIFI/compartido/.env`** (solo root): el `.env` de la carpeta del sistema es un enlace a ese, así que se edita cualquiera de los dos y es el mismo archivo, para todas las versiones.
 
 ### Las dos capas
 
@@ -34,7 +38,7 @@ Hay dos cosas distintas que se encienden y se apagan:
 | `redis` | Memoria rápida auxiliar. | El backend reporta error de salud. |
 | `backend` | La lógica: registra clientes, habla con UniFi y el MikroTik. | Ni el panel ni el portal responden. |
 | `nginx` | La puerta de entrada: sirve el panel y el portal, y pasa las consultas al backend. | No se puede entrar a nada desde afuera. |
-| `unifi`, `unifi-db` | El controlador UniFi, **solo si se instaló en este servidor**. | Los clientes se registran pero no les llega internet. |
+| `unifi`, `unifi-db` | El controlador UniFi, **solo si se instaló en este servidor** (en la empresa, sí). | Los clientes se registran pero no les llega internet. |
 
 En la terminal los contenedores aparecen con el nombre completo: `portalwifi-backend-1`, `portalwifi-postgres-1`, etc.
 
@@ -42,7 +46,9 @@ En la terminal los contenedores aparecen con el nombre completo: `portalwifi-bac
 
 ## 1. Comprobación rápida: ¿funciona todo?
 
-Estos cinco comandos dicen en un minuto si el sistema está bien. Es lo primero que hay que hacer ante cualquier duda, y también después de un corte de luz, de un reinicio o de un cambio.
+Estos cinco comandos dicen en un minuto si el sistema está bien. Es lo primero que hay que hacer ante cualquier duda, y también después de un corte de luz, de un reinicio o de un cambio. Más corto: `portalwifi estado` hace casi lo mismo de una vez y termina en *"El sistema responde bien (backend, panel y portal)"*.
+
+**Desde el panel (1.15.0)**, sin entrar al servidor: las cuatro luces de la barra de arriba (**Portal · APs · Internet · Panel**) se revisan solas en segundo plano. Verde funciona, naranja aviso, rojo falla; cada una se toca para ver el detalle. Qué hacer con cada luz roja: `GUIA-DE-REPARACION.md`, punto 0.
 
 ```bash
 cd /opt/PORTALWIFI/sistema
@@ -58,14 +64,14 @@ curl -sk https://localhost/api/health ; echo
 
 # 4. El panel y el portal responden
 curl -sk -o /dev/null -w "panel:  %{http_code}\n" https://localhost/
-curl -s  -o /dev/null -w "portal: %{http_code}\n" http://localhost/portal/
+curl -s  -o /dev/null -w "portal: %{http_code}\n" http://localhost:8085/portal/
 
 # 5. Los clientes están en la base
 docker compose exec -T postgres psql -U wifi_portal -d wifi_portal -t -A \
     -c "SELECT count(*) FROM wifi_clients;"
 ```
 
-> **Si PORTALWIFI no usa los puertos 80 y 443** (porque otro programa ya los tenía), cambiá el número en los comandos del 4: por ejemplo `http://localhost:8088/portal/`. Los puertos en uso están en el `.env`:
+> **El 8085 es el de la empresa**, porque Apache tiene el 80. `http://localhost/portal/` (sin puerto) le pregunta a Apache, no a PORTALWIFI, y da una respuesta que no dice nada. En otra instalación, los puertos en uso están en el `.env`:
 > ```bash
 > grep -E "^HTTPS?_PORT=" .env
 > ```
@@ -81,6 +87,8 @@ backend    Up 3 hours
 nginx      Up 3 hours
 postgres   Up 3 hours (healthy)
 redis      Up 3 hours (healthy)
+unifi      Up 3 hours
+unifi-db   Up 3 hours
 
 {"status":"ok","checks":{"postgres":true,"redis":true}}
 
@@ -110,6 +118,8 @@ https://IP-DEL-SERVIDOR/
 ```
 
 Si desde el servidor funciona y desde afuera no, casi siempre es el firewall (punto 8).
+
+> **El panel solo abre por cable** (desde la red de la oficina). Desde el WiFi de invitados no abre, y es a propósito: desde el 11-10-2026 el MikroTik deja a los invitados llegar al servidor solo por los puertos **80, 8880 y 8843** (portal y redirección de UniFi), no por el 443 del panel ni por el 8443 de UniFi (CHANGELOG 1.28.3). Probar el panel desde un teléfono conectado al WiFi no sirve para nada.
 
 ---
 
@@ -148,7 +158,7 @@ Siempre desde `/opt/PORTALWIFI/sistema`.
 | Apagar todo | `docker compose stop` | Los detiene sin borrar nada. Ver la trampa del punto 2. |
 | Encender de nuevo lo apagado | `docker compose start` | Solo lo que se detuvo con `stop`. |
 | **Reiniciar todo** | `docker compose restart` | El WiFi se corta unos segundos. |
-| Reiniciar una sola pieza | `docker compose restart backend` | Igual con `nginx`, `postgres` o `redis`. |
+| Reiniciar una sola pieza | `docker compose restart backend` | Igual con `nginx`, `postgres`, `redis` o `unifi`. |
 | Apagar y quitar los contenedores | `docker compose down` | Borra los contenedores, **no los datos**. Se vuelven a crear con `up -d`. |
 
 ### `restart` NO lee los cambios del `.env`
@@ -192,7 +202,7 @@ docker compose logs --tail 30               # de todos a la vez
 
 ```
 backend-1  | Ejecutando migraciones...
-backend-1  | {"level":30,...,"msg":"Migraciones completadas. 0 nueva(s) aplicada(s), 29 en total."}
+backend-1  | {"level":30,...,"msg":"Migraciones completadas. 0 nueva(s) aplicada(s), 35 en total."}
 backend-1  | Verificando datos iniciales (usuario admin y settings)...
 backend-1  | {"level":30,...,"msg":"Usuario admin 'SISTEMAS' ya existe, no se recrea."}
 backend-1  | Iniciando servidor...
@@ -223,6 +233,32 @@ systemctl restart portalwifi-redireccion-portal   # volver a ponerla
 ```
 
 Si el formulario del WiFi no aparece en los teléfonos, pero `http://IP:PUERTO/portal/` sí abre desde una PC, lo primero es comprobar que la redirección esté **PUESTA**.
+
+> **El teléfono muestra `wifi.portal`, no la IP** (desde el 11-10-2026, CHANGELOG 1.28.4). UniFi manda a los invitados a ese nombre, que resuelve la entrada DNS estática del MikroTik (`wifi.portal → 192.168.88.254`). Si alguien cambia o borra esa entrada, el portal deja de aparecer sin dejar rastro en nginx. Comprobar: `dig +short @192.168.88.1 wifi.portal` tiene que dar `192.168.88.254`. Para volver a la IP: apagar "Usar nombre de host" en el *Guest Hotspot* de UniFi (MANUAL.md, punto 9, *Mostrar un nombre en vez de la IP en el teléfono*).
+
+---
+
+## 4 ter. El controlador UniFi
+
+En el servidor de la primera instalación el controlador (UniFi Network 10) corre en Docker, en los contenedores `unifi` y `unifi-db`, junto con PORTALWIFI. El backend le habla por adentro de Docker (`https://unifi:8443`).
+
+```bash
+docker compose ps unifi unifi-db                 # ¿están arriba?
+docker compose logs --tail 100 unifi             # su registro
+docker compose restart unifi                     # reiniciarlo (tarda un par de minutos en volver)
+```
+
+**Para entrar a su página**, desde una PC **por cable** (desde el WiFi de invitados no se llega al 8443):
+
+```
+https://IP-DEL-SERVIDOR:8443/manage/default/dashboard
+```
+
+Entrar por esa dirección completa. Por `https://IP-DEL-SERVIDOR:8443/` o por `/manage` solo, UniFi 10 muestra *"UniFi está teniendo problemas con esta dirección"* aunque el controlador esté bien: es una falla de su propia página en instalaciones locales (CHANGELOG 1.29.1). Si pide iniciar sesión y después muestra el error, volver a abrir esa misma dirección.
+
+Más fácil: en el panel, **Configuración → Acciones → Panel de UniFi → Abrir UniFi**. Pide la contraseña del panel y abre esa dirección en otra pestaña; después UniFi pide su propio usuario y contraseña (`UNIFI_USERNAME` / `UNIFI_PASSWORD` del `.env`). El navegador avisa que el certificado no es de confianza: es normal.
+
+Los AP nuevos y la malla se manejan desde el panel, **Configuración → Puntos de acceso** (MANUAL.md, punto 8). Después de restaurar una copia de UniFi, siempre `portalwifi-unifi-reparar` (punto 8).
 
 ---
 
@@ -256,7 +292,7 @@ docker compose exec -T postgres pg_dump -U wifi_portal -d wifi_portal \
     > /var/lib/portalwifi/respaldos/manual-$(date +%Y%m%d-%H%M).sql
 ```
 
-Además de las copias automáticas de cada 4 horas. **Tiene cédulas y teléfonos**: no sale del servidor.
+Es una copia **entera** de la base, historial incluido. Las copias automáticas de cada 4 horas son otra cosa: archivos `.json` con la configuración y los clientes (cédula, nombre, teléfonos, velocidades propias), sin el historial, en `/srv/www/htdocs/portalwifi/respaldos` (en la red, `\\IP-DEL-SERVIDOR\htdocs\portalwifi\portal-wifi\respaldos`). Esos se restauran desde el panel: **Configuración → Acciones → Respaldo a mano → Exportar / Importar**. La copia `.sql` se queda en `/var/lib/portalwifi/respaldos`, que solo lee root. **Tiene cédulas y teléfonos**: no sale del servidor.
 
 ---
 
@@ -273,6 +309,8 @@ Valores normales en reposo: el backend por debajo de 150 MB de memoria, Postgres
 ---
 
 ## 7. Después de hacer un cambio
+
+> **En el servidor de la primera instalación el código no se cambia acá.** Las versiones nuevas se publican desde la PC de desarrollo (punto 8 bis); un cambio hecho a mano en `/opt/PORTALWIFI/sistema` queda solo en la versión en uso y se pierde con la próxima. Lo que sí se toca en el servidor es el `.env` y el certificado, que están en `/opt/PORTALWIFI/compartido/` y valen para todas las versiones.
 
 | Cambiaste | Para que se aplique |
 |---|---|
@@ -295,12 +333,14 @@ Después de cualquier cambio, la comprobación rápida del punto 1.
 | Un contenedor en `Restarting` sin parar | Arranca y se cae. | `docker compose logs --tail 50 NOMBRE`: la causa está al final. |
 | nginx se cae con `Permission denied` leyendo su configuración | SELinux (Leap 16) no deja a los contenedores leer las carpetas. | `chcon -R -t container_file_t /opt/PORTALWIFI/sistema` y `docker compose up -d` |
 | `Bind for 0.0.0.0:80 failed: port is already allocated` | Otro programa usa el puerto 80 o 443. | `ss -tlnp \| grep -E ':(80\|443) '` muestra cuál. Detenelo. |
-| Desde el servidor anda, desde otra PC no | El firewall no deja pasar. | `firewall-cmd --list-ports` tiene que incluir `80/tcp 443/tcp`. Si no: `firewall-cmd --permanent --add-port=80/tcp --add-port=443/tcp && firewall-cmd --reload` |
+| Desde el servidor anda, desde otra PC no | El firewall no deja pasar. | En la empresa firewalld está apagado: revisar primero que la PC esté **por cable** en la red de la oficina (desde el WiFi de invitados el panel no abre, a propósito). Con firewalld activo, `firewall-cmd --list-ports` tiene que incluir los puertos de PORTALWIFI (`8085/tcp 443/tcp` en la empresa). Si no: `firewall-cmd --permanent --add-port=8085/tcp --add-port=443/tcp && firewall-cmd --reload`, y después `systemctl restart portalwifi-redireccion-portal` (el reload borra la redirección). |
 | `"postgres":false` en el chequeo de salud | La base no está lista, o no arrancó. | `docker compose ps postgres` y `docker compose logs --tail 50 postgres` |
 | Postgres no arranca: `No space left on device` | Disco lleno. | `df -h /var`. Liberá espacio y `docker compose up -d`. |
 | Todo anda pero los clientes no ven el formulario del WiFi | La redirección del portal no está puesta, o es UniFi. | `portalwifi-redireccion-portal estado`; si está puesta, ver `docs/unifi-setup.md`, sección 3. |
 | Después de reiniciar el servidor, PORTALWIFI no arrancó | Docker no está `enabled`, o los contenedores se habían detenido con `stop`. | `systemctl enable --now docker` y `docker compose up -d` |
-| El portal no aparece, el servidor da todo verde, y en el log del MikroTik no hay `dhcp-guest assigned` (o hay `offering lease … without success`) | El AP se colgó: conectado por cable, pero sin pasar el tráfico del WiFi (pasó el 01-10-2026, 17:42-18:12). | Reiniciar el AP: UniFi → *Devices* → PORTALWIFI → *Restart*, o desenchufarlo 10 segundos (MANUAL.md, punto 9). |
+| El portal no aparece, el servidor da todo verde, y en el log del MikroTik no hay `dhcp-guest assigned` (o hay `offering lease … without success`) | El AP se colgó: conectado por cable, pero sin pasar el tráfico del WiFi (pasó el 01-10-2026, 17:42-18:12). | Reiniciar el AP: en el panel, *Configuración → Puntos de acceso* → menú ⋯ del AP → reiniciar; o en UniFi (punto 4 ter) → *Devices* → PORTALWIFI → *Restart*; o desenchufarlo 10 segundos (MANUAL.md, punto 9). |
+| El portal no aparece, todo da verde, y el teléfono intentaba abrir `wifi.portal` | La entrada DNS `wifi.portal` del MikroTik falta o cambió. | `dig +short @192.168.88.1 wifi.portal` tiene que dar `192.168.88.254`. Si no, volver a crearla en el MikroTik, o apagar "Usar nombre de host" en UniFi para volver a la IP (punto 4 bis). |
+| UniFi muestra "UniFi está teniendo problemas con esta dirección" | Se entró por `https://…:8443/` o por `/manage`: falla de la página de UniFi 10, no del controlador. | Entrar por `https://IP-DEL-SERVIDOR:8443/manage/default/dashboard`, o con *Abrir UniFi* del panel (punto 4 ter). |
 | Teléfonos "conectados sin internet", todo da verde y nginx no registra nada | Falta la ruta de vuelta hacia la red de invitados. | `portalwifi-red-wifi revisar` y, si falta, `portalwifi-red-wifi corregir` (MANUAL.md, punto 9). |
 | El servidor entero sin internet después de tocar la red del MikroTik | La placa del MikroTik tomó una ruta por defecto. | `portalwifi-red-wifi corregir`. No reinicia nada. |
 | Nadie entra al controlador UniFi (ni PORTALWIFI) después de restaurar una copia | El admin vino sin contraseña local. | `portalwifi-unifi-reparar` |
@@ -317,12 +357,16 @@ El servidor guarda varias versiones de PORTALWIFI una al lado de la otra. `/opt/
 portalwifi versiones                 # cuáles hay y cuál está en uso
 portalwifi estado                    # comprobación rápida
 portalwifi volver-atras              # menú: elegís a qué versión volver (segundos)
-portalwifi volver-atras 1.8.0        # directo a una versión en particular
+portalwifi volver-atras 1.30.0       # directo a una versión en particular
 portalwifi volver-atras --con-datos  # a la inmediatamente anterior y la base a
                                    # como estaba antes de la actualización
                                    # (se pierde lo que pasó desde entonces;
                                    # pide escribir RESTAURAR)
+portalwifi actualizar ARCHIVO.tar.gz # instalar una versión a mano (lo usa el
+                                   # publicador; normalmente no hace falta)
 ```
+
+Qué versión está en uso y cuáles hay guardadas para volver atrás también figura en la tabla *Dónde está cada versión* del `CHANGELOG.md` (en la carpeta compartida, `documentacion\CHANGELOG.md`). El panel muestra la versión en uso al pie del menú lateral (*Sistema PORTALWIFI · v…*).
 
 Las versiones nuevas se publican desde la PC de desarrollo con `Publicar version.ps1` (carpeta `Versiones PORTALWIFI` del proyecto). Compila mientras la versión vieja sigue funcionando, copia la base, cambia y comprueba durante hasta 2 minutos.
 
@@ -373,11 +417,14 @@ Un reinicio del servidor o una versión nueva entre la 1:00 y las 2:00 no hace q
 
 Las copias automáticas se llevan también a otra PC de la red (la carpeta compartida que se elige con `portalwifi-copia-externa configurar`), cada 2 horas de 07:05 a 23:05. Quedan 5 diarias y 2 semanales, y cada archivo pasa 5 comprobaciones. No es un contenedor: la hace el servidor mismo, con `portalwifi-copia-externa.timer`.
 
+> **Viene instalada pero APAGADA.** No corre hasta que alguien haga `portalwifi-copia-externa configurar` en el servidor (pide la carpeta compartida y la contraseña). Mientras tanto, `estado` dice "Todavía no corrió nunca."
+
 ```bash
 portalwifi-copia-externa estado              # cómo salió la última vez, y cuándo corre la próxima
 portalwifi-copia-externa copiar              # hacerla ahora
 portalwifi-copia-externa probar              # ¿la otra PC responde y deja escribir?
-portalwifi-copia-externa configurar          # cambió la contraseña de la otra PC
+portalwifi-copia-externa configurar          # cargar la carpeta y la contraseña (la primera vez,
+                                           # o cuando cambió); prueba y enciende el reloj
 systemctl list-timers portalwifi-copia-externa.timer
 journalctl -u portalwifi-copia-externa --since today    # lo que dijo cada vez que corrió
 ```
@@ -402,7 +449,7 @@ Estos comandos **borran los datos de los clientes** y no tienen vuelta atrás sa
 
 Si un problema parece pedir alguno de estos comandos, **no es la solución**: hacé primero una copia manual (punto 5) y revisá `docs/recuperacion.md`.
 
-Tampoco conviene editar archivos **adentro** de un contenedor (con `docker compose exec ... sh`): los cambios se pierden la próxima vez que el contenedor se recrea. Los cambios van en los archivos de `/opt/PORTALWIFI/sistema`, y después se aplican como dice el punto 7.
+Tampoco conviene editar archivos **adentro** de un contenedor (con `docker compose exec ... sh`): los cambios se pierden la próxima vez que el contenedor se recrea. La configuración va en `/opt/PORTALWIFI/compartido/.env`, el código en una versión nueva publicada (punto 8 bis), y después se aplica como dice el punto 7.
 
 ---
 

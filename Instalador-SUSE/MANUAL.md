@@ -2,7 +2,7 @@
 
 **Instalación en un servidor Linux, de dos formas: vacía (empresa nueva) o mudando una instalación existente con sus datos.**
 
-Versión del sistema: 1.30.1. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
+Versión del sistema: 1.30.2. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
 
 | Sistema | ¿Funciona? |
 |---|---|
@@ -360,7 +360,7 @@ El AP sigue adoptado por el controlador anterior. Hay que restaurar una copia de
 
 > **Después de restaurar una copia de UniFi, correr siempre `portalwifi-unifi-reparar`.** La copia puede traer al administrador sin contraseña local, y entonces nadie puede entrar, ni PORTALWIFI. Ver el punto 9, *Después de restaurar una copia de UniFi*.
 
-La restauración se hace desde el navegador, en `https://IP_DEL_SERVIDOR:8443/` → Settings → System → Backups → Restore. Tarda unos minutos y el controlador se reinicia solo. Si se queda para siempre en "restaurando", es el permiso sobre `unifi_restore`: correr `portalwifi-unifi-reparar` y volver a intentar.
+La restauración se hace desde el navegador, en `https://IP_DEL_SERVIDOR:8443/manage/default/dashboard` → Settings → System → Backups → Restore. Tarda unos minutos y el controlador se reinicia solo. Si se queda para siempre en "restaurando", es el permiso sobre `unifi_restore`: correr `portalwifi-unifi-reparar` y volver a intentar.
 
 ### Adoptar un AP nuevo
 
@@ -522,7 +522,8 @@ Si pasan las tres cosas con el servidor en verde, el problema es el AP.
 
 **Qué hacer: reiniciar el AP.**
 
-- Desde UniFi: `https://IP-DEL-SERVIDOR:8443/` → *Devices* → **PORTALWIFI** → *Restart*. Tarda unos 2 minutos en volver.
+- Desde el panel: *Configuración → Puntos de acceso* (uno solo) o *Configuración → Acciones → Reiniciar todos*.
+- Desde UniFi: `https://IP-DEL-SERVIDOR:8443/manage/default/dashboard` (o el botón *Abrir UniFi* del panel) → *Devices* → **PORTALWIFI** → *Restart*. Tarda unos 2 minutos en volver.
 - Si UniFi no lo puede reiniciar: desenchufar el cable del AP (o su inyector PoE), esperar 10 segundos y volver a enchufarlo. Así se resolvió el 1 de octubre: el MikroTik registra que el enlace del AP se cortó y volvió a las 18:02 y a las 18:06 (lo que se ve al desenchufarlo y enchufarlo), y a las 18:12 volvieron los registros.
 
 Después de reiniciarlo, el AP puede volver **con otra dirección** de la red del MikroTik (el 1 de octubre pasó de 192.168.88.200 a 192.168.88.199). No afecta en nada: el AP busca al controlador por la dirección del servidor, no al revés.
@@ -587,10 +588,10 @@ mano un navegador con "DNS seguro" de un proveedor fijo.
 
 Vale la pena conocerlos porque no dejan rastro: ni en el teléfono, ni en el controlador, ni en los registros de NGINX, porque la petición nunca llega a salir del teléfono.
 
-- **`portal_use_hostname = true`** — UniFi manda a los invitados a un *nombre* en vez de a la IP. Ese nombre tiene que resolver por DNS dentro de la red de invitados; si no hay una entrada estática en el router, el teléfono no llega a ningún lado.
+- **`portal_use_hostname = true` sin la entrada de DNS** — UniFi manda a los invitados a un *nombre* en vez de a la IP. Ese nombre tiene que resolver por DNS dentro de la red de invitados; si no hay una entrada estática en el router, el teléfono no llega a ningún lado.
 - **`redirect_https = true`** — manda a los invitados por HTTPS. Con certificado autofirmado, el mini-navegador de portal cautivo de Android y iOS no ofrece el "continuar igual" que sí da un navegador normal: falla y listo.
 
-El paso 12 los deja los dos en `false` y después **relee la configuración del controlador** para comprobarlo, en vez de confiar en que la respuesta haya sido correcta.
+El paso 12 deja `redirect_https` en `false`, y `portal_use_hostname` en `false` **salvo que ya esté encendido con un nombre cargado** (desde la 1.29.4 lo respeta). Después **relee la configuración del controlador** para comprobarlo, en vez de confiar en que la respuesta haya sido correcta. Si se enciende el nombre, revisar que la entrada de DNS esté en el MikroTik.
 
 ---
 
