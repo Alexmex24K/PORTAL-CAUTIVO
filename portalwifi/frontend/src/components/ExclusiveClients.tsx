@@ -193,9 +193,7 @@ export function ExclusiveClients({
             </div>
             {filas.length === 0 ? (
               <p className="est-vacio">
-                {exclusivos.length === 0
-                  ? "No hay clientes con velocidad ni tiempo de sesión personalizados."
-                  : "Nadie coincide con el filtro."}
+                Nadie coincide con el filtro.
               </p>
             ) : (
               <div className="table-wrap cli-tabla" key={filtro}>
@@ -331,14 +329,14 @@ export function ExclusiveClients({
                               <BotonAccion
                                 Icono={GaugeCircle}
                                 etiqueta="Restablecer velocidad predeterminada"
-                                etiquetaDeshabilitado="Este cliente ya tiene la velocidad normal"
+                                etiquetaDeshabilitado="Ya tiene la velocidad normal"
                                 onClick={() => onRestablecer(e)}
                                 disabled={!tieneVelocidad(e)}
                               />
                               <BotonAccion
                                 Icono={TimerReset}
                                 etiqueta="Restablecer tiempo de sesión predeterminado"
-                                etiquetaDeshabilitado="Este cliente ya tiene el tiempo de sesión normal"
+                                etiquetaDeshabilitado="Ya tiene el tiempo normal"
                                 onClick={() => onRestablecerTiempo(e)}
                                 disabled={
                                   !(
@@ -363,7 +361,6 @@ export function ExclusiveClients({
           <div className="est-fila">
             <Tarjeta
               titulo="Preparados para su próxima conexión"
-              bajada="Se aplican solos cuando se conecten."
             >
               <ul className="est-lista cli-pendientes">
                 {pendientes.map((p) => (

@@ -359,7 +359,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                         <span className="prompt-ayuda">
                             {busqueda.trim()
                                 ? `${encontrados.length} de ${personas.length}`
-                                : `${personas.length} clientes. Los que no tienen nombre quedan al final.`}
+                                : `${personas.length} clientes.`}
                         </span>
                     </div>
 
@@ -390,9 +390,9 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                             disabled={guardando}
                                         />
                                         <span className="prompt-ayuda">
-                                            {nombreEdit.trim().length > 0 && !nombreValido
-                                                ? "El nombre necesita al menos 2 letras."
-                                                : "Se puede corregir: a este documento no lo resuelve la consulta de cédula."}
+                                            {nombreEdit.trim().length > 0 &&
+                                                !nombreValido &&
+                                                "El nombre necesita al menos 2 letras."}
                                         </span>
                                     </>
                                 ) : (
@@ -405,12 +405,12 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                                 />
                                             ) : (
                                                 <span className="celda-secundaria">
-                                                    Pendiente — lo completa el sistema en la próxima consulta
+                                                    Pendiente: se completa solo.
                                                 </span>
                                             )}
                                         </div>
                                         <span className="prompt-ayuda">
-                                            No se puede modificar: lo trae la consulta de cédula, no se escribe a mano.
+                                            Lo trae la consulta de cédula; no se edita.
                                         </span>
                                     </>
                                 )}
@@ -459,7 +459,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                 <span className="prompt-ayuda">
                                     {numeroCedula.length > 0 && !cedulaValida
                                         ? ayudaLargo
-                                        : "Al cambiarla, el nombre se borra: pertenecía a la cédula anterior."}
+                                        : "Al cambiarla se borra el nombre."}
                                 </span>
                             </div>
 
@@ -488,7 +488,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                         />
                                         <span className="prompt-ayuda">
                                             {telefonoEdit.length === 0 || telefonoValido
-                                                ? "11 dígitos. No se puede borrar el único teléfono: corregilo acá."
+                                                ? "11 dígitos."
                                                 : `Faltan ${11 - telefonoLimpio.length} dígitos.`}
                                         </span>
                                     </>
@@ -540,8 +540,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                             ))}
                                         </ul>
                                         <span className="prompt-ayuda">
-                                            Se acumulan cuando la misma cédula se registra con otro número. Cuando
-                                            quede uno solo vas a poder corregirlo.
+                                            Cuando quede uno solo vas a poder corregirlo.
                                         </span>
                                     </>
                                 )}
@@ -621,9 +620,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                                             ))}
                                         </ul>
                                         <span className="prompt-ayuda">
-                                            Al desvincular uno se le corta el internet y la próxima vez que se
-                                            conecte el portal le pide los datos de nuevo. Su historial anterior
-                                            queda.
+                                            Desvincular corta su internet y pide registrarse de nuevo.
                                         </span>
                                     </>
                                 )}
@@ -663,12 +660,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
 
             <ConfirmDialog
                 abierto={confirmarGuardado}
-                titulo="Confirmar los cambios"
-                descripcion={
-                    persona
-                        ? `${persona.nombre_completo ?? persona.cedula} — esto se va a aplicar ahora.`
-                        : undefined
-                }
+                titulo={persona ? (persona.nombre_completo ?? persona.cedula) : "Confirmar los cambios"}
                 cambios={cambios}
                 textoConfirmar="Sí, guardar"
                 onConfirmar={() => void guardarCambios()}
@@ -682,11 +674,7 @@ export function EditarClienteDialog({ abierto, personas, onCerrar, onCambio }: P
                 titulo="Borrar este cliente"
                 descripcion={
                     persona
-                        ? `Se van a borrar ${persona.nombre_completo ?? persona.cedula} (${persona.cedula}), sus ` +
-                          `${persona.telefonos.length === 1 ? "teléfono" : `${persona.telefonos.length} teléfonos`} y ` +
-                          `todo su historial de conexiones (${persona.dispositivos} ${
-                              persona.dispositivos === 1 ? "dispositivo" : "dispositivos"
-                          }). No se puede deshacer.`
+                        ? `Se borran ${persona.nombre_completo ?? persona.cedula}, sus teléfonos e historial. No se puede deshacer.`
                         : undefined
                 }
                 textoConfirmar="Sí, borrar"

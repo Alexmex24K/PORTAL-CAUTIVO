@@ -114,8 +114,8 @@ export function BlockedClients({
       <div className="est-cuerpo cli-cuerpo">
         {bloqueados.length === 0 ? (
           <p className="est-vacio">
-            Nadie está bloqueado. Para bloquear, usá el botón de bloqueo en
-            Dispositivos conectados o en Clientes Registrados.
+            Nadie está bloqueado. Se bloquea desde Conectados o Clientes
+            Registrados.
           </p>
         ) : (
           <div className="cli-caja">
@@ -131,9 +131,7 @@ export function BlockedClients({
             </div>
             {filas.length === 0 ? (
               <p className="est-vacio">
-                {bloqueados.length === 0
-                  ? "No hay clientes bloqueados."
-                  : "Nadie coincide con la búsqueda."}
+                Nadie coincide con la búsqueda.
               </p>
             ) : (
               <div className="table-wrap cli-tabla" key={filtro}>

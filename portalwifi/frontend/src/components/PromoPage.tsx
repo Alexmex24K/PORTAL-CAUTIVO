@@ -169,7 +169,7 @@ export function PromoPage() {
         setMensaje(null);
         try {
             setPromo(await api.uploadPromo(pendiente.archivo));
-            setMensaje({ texto: "Publicidad subida. Ya se muestra; la versión liviana llega en un momento.", tipo: "ok" });
+            setMensaje({ texto: "Publicidad subida.", tipo: "ok" });
             URL.revokeObjectURL(pendiente.url);
             setPendiente(null);
         } catch (err) {
@@ -211,7 +211,7 @@ export function PromoPage() {
         setVolviendo(true);
         try {
             setPromo(await api.usarPromoOriginal());
-            setMensaje({ texto: "Se volvió al archivo original, tal como se subió.", tipo: "ok" });
+            setMensaje({ texto: "Se volvió al original.", tipo: "ok" });
         } catch (err) {
             setMensaje({ texto: err instanceof ApiError ? err.message : "No se pudo volver al original", tipo: "error" });
         } finally {
@@ -228,7 +228,8 @@ export function PromoPage() {
 
     const hay = Boolean(promo.tipo && promo.url);
     const esVideo = promo.tipo === "video";
-    const queEs = esVideo ? "un video" : promo.tipo === "gif" ? "un GIF" : "una imagen";
+    const esImagen = !esVideo && promo.tipo !== "gif";
+    const queEs = esVideo ? "un video" : esImagen ? "una imagen" : "un GIF";
     const segundos = esVideo ? (medidas?.segundos ? Math.round(medidas.segundos) : null) : promo.tipo === "gif" ? 10 : 5;
     const pesoActual = promo.optimizacion?.bytesFinal ?? promo.optimizacion?.bytesOriginal ?? null;
     const estado: { luz: "verde" | "gris" | "naranja"; texto: string } = !hay
@@ -240,27 +241,27 @@ export function PromoPage() {
     const lecturaQueVen = cargando ? (
         <>Cargando…</>
     ) : !hay ? (
-        <>Todavía no hay publicidad: al conectarse, los clientes ven directamente «Conectado».</>
+        <>Sin publicidad: los clientes ven «Conectado».</>
     ) : promo.activo ? (
         <>
-            Al conectarse, cada cliente ve <strong>{queEs}</strong>
+            Cada cliente ve <strong>{queEs}</strong>
             {segundos !== null && (
                 <>
                     {" "}
-                    durante <strong>{segundos} segundos</strong>
-                </>
-            )}
-            {pesoActual !== null && (
-                <>
-                    . Pesa <strong>{megas(pesoActual)}</strong>
-                    {pesoActual < 2 * 1024 * 1024 ? ", así que carga rápido aunque la señal sea floja" : ""}
+                    <strong>{segundos} segundos</strong>
                 </>
             )}
             .
+            {pesoActual !== null && (
+                <>
+                    {" "}
+                    Pesa <strong>{megas(pesoActual)}</strong>.
+                </>
+            )}
         </>
     ) : (
         <>
-            Hay {queEs} cargado pero está <strong>apagado</strong>: los clientes ven directamente «Conectado».
+            Hay {queEs} {esImagen ? "cargada" : "cargado"}, pero <strong>{esImagen ? "apagada" : "apagado"}</strong>.
         </>
     );
 
@@ -283,7 +284,7 @@ export function PromoPage() {
             <header className="panel-header">
                 <div>
                     <h2>Publicidad</h2>
-                    <p className="panel-sub">Lo que ven los clientes en el portal justo después de registrarse.</p>
+                    <p className="panel-sub">Lo que ven los clientes al registrarse.</p>
                 </div>
                 <span className={`promo-chip promo-chip--${estado.luz}`}>
                     <span className={`barra-punto barra-punto--${estado.luz}`} aria-hidden="true" />
@@ -295,7 +296,7 @@ export function PromoPage() {
                 {/* ===================== 1. ¿QUÉ VEN LOS CLIENTES? ===================== */}
                 <Seccion titulo="¿Qué ven los clientes al conectarse?" lectura={lecturaQueVen}>
                     <div className="est-fila promo-fila">
-                        <Tarjeta titulo="En el teléfono" bajada="Así la ve un cliente en el portal.">
+                        <Tarjeta titulo="En el teléfono">
                             <div className={`promo-telefono ${hay && !promo.activo ? "promo-telefono--apagada" : ""}`}>
                                 {hay && promo.url ? (
                                     esVideo ? (
@@ -337,17 +338,11 @@ export function PromoPage() {
                             </div>
                         </Tarjeta>
 
-                        <Tarjeta titulo="Estado" bajada="Si se muestra, cuánto pesa y qué archivo es.">
+                        <Tarjeta titulo="Estado">
                             <div className="conf-campo">
                                 <div className="conf-campo-info">
                                     <p className="conf-campo-titulo">Mostrar en el portal</p>
-                                    <div className="conf-campo-ayuda">
-                                        {!hay
-                                            ? "Subí un archivo primero para poder mostrarla."
-                                            : promo.activo
-                                              ? "Encendida: la ven todos los que se registran."
-                                              : "Apagada: los clientes ven directamente «Conectado»."}
-                                    </div>
+                                    {!hay && <div className="conf-campo-ayuda">Subí un archivo primero.</div>}
                                 </div>
                                 <div className="conf-campo-control">
                                     <button
@@ -377,7 +372,7 @@ export function PromoPage() {
                                                 className="btn-mini"
                                                 onClick={() => void volverAlOriginal()}
                                                 disabled={volviendo}
-                                                title="Muestra el archivo tal como se subió, sin optimizar"
+                                                title="Sin optimizar."
                                             >
                                                 {volviendo ? "Volviendo…" : "Usar la original"}
                                             </button>
@@ -425,13 +420,12 @@ export function PromoPage() {
                     titulo="Cambiar la publicidad"
                     lectura={
                         <>
-                            La nueva reemplaza a la actual y se muestra <strong>al instante</strong>; en unos segundos se
-                            achica sola, sin que se note la diferencia.
+                            La nueva reemplaza a la actual <strong>al instante</strong>.
                         </>
                     }
                 >
                     <div className={`est-fila ${hay ? "est-fila--2-1" : ""}`}>
-                        <Tarjeta titulo={hay ? "Reemplazar el archivo" : "Subir un archivo"} bajada="Antes de guardar, se ve cómo queda en el teléfono.">
+                        <Tarjeta titulo={hay ? "Reemplazar el archivo" : "Subir un archivo"}>
                             <input
                                 ref={inputRef}
                                 type="file"
@@ -475,7 +469,7 @@ export function PromoPage() {
                                 <p className="promo-soltar-titulo">
                                     {arrastrando ? "Soltalo acá" : "Arrastrá el archivo acá, o tocá para elegirlo"}
                                 </p>
-                                <p className="promo-soltar-ayuda">Video o imagen, pensado para un teléfono en vertical.</p>
+                                <p className="promo-soltar-ayuda">Mejor en vertical.</p>
                             </div>
                             <ul className="promo-requisitos" aria-label="Requisitos">
                                 <li>Video MP4, WebM o MOV</li>
@@ -483,7 +477,6 @@ export function PromoPage() {
                                 <li>Hasta {DURACION_MAXIMA_VIDEO_SEGUNDOS} segundos</li>
                                 <li>Hasta 35 MB</li>
                                 <li className="promo-requisitos--no">Sin GIF</li>
-                                <li className="promo-requisitos--si">Se achica sola</li>
                             </ul>
                         </Tarjeta>
 
@@ -491,7 +484,7 @@ export function PromoPage() {
                             <Tarjeta
                                 tono="riesgo"
                                 titulo="Quitar la publicidad"
-                                bajada="Los clientes vuelven a ver directamente «Conectado». Para dejar de mostrarla un rato, alcanza con apagarla."
+                                bajada="Para pausarla, alcanza con apagarla."
                             >
                                 <div>
                                     <button
@@ -537,7 +530,6 @@ export function PromoPage() {
                             <div className="est-fila">
                                 <Tarjeta
                                     titulo="Vistas completas"
-                                    bajada="De cada vez que se mostró, cuántas llegaron hasta el final antes de que el cliente cerrara."
                                     accion={
                                         <button
                                             type="button"
@@ -571,7 +563,6 @@ export function PromoPage() {
             <ConfirmDialog
                 abierto={confirmBorrado}
                 titulo="Se va a quitar la publicidad cargada."
-                descripcion="Los clientes van a volver a ver directamente el mensaje de «Conectado»."
                 cambios={[{ etiqueta: "Publicidad", antes: "Cargada", despues: "Quitada" }]}
                 textoConfirmar="Sí, quitar"
                 onConfirmar={() => void borrarPromo()}
@@ -590,8 +581,8 @@ export function PromoPage() {
                     >
                         <h3 id="promo-simulacion-titulo">¿Se ve bien?</h3>
                         <p className="modal-subtitulo">
-                            Así la va a ver un cliente en el portal, apenas se conecte.
-                            {pendiente.archivo.size > 0 && ` Pesa ${megas(pendiente.archivo.size)}; se achica sola al guardarla.`}
+                            Así la verá un cliente.
+                            {pendiente.archivo.size > 0 && ` Pesa ${megas(pendiente.archivo.size)}.`}
                         </p>
 
                         <div className="promo-telefono promo-telefono--modal">
@@ -626,7 +617,7 @@ function PesoPromo({ o }: { o: NonNullable<PromoResponse["optimizacion"]> }) {
             return (
                 <p className="conf-campo-ayuda promo-peso promo-peso--trabajando">
                     <span className="promo-peso-giro" aria-hidden="true" />
-                    Optimizando… {antes !== null && `(${megas(antes)})`} Mientras tanto se muestra tal como se subió.
+                    Optimizando… {antes !== null && `(${megas(antes)})`}
                 </p>
             );
         case "optimizada":
@@ -647,14 +638,13 @@ function PesoPromo({ o }: { o: NonNullable<PromoResponse["optimizacion"]> }) {
             return (
                 <p className="conf-campo-ayuda promo-peso">
                     {antes !== null ? `${megas(antes)}. ` : ""}
-                    {o.detalle ?? "Ya era liviana: se dejó tal como se subió."}
+                    {o.detalle ?? "Ya era liviana."}
                 </p>
             );
         case "fallo":
             return (
                 <p className="conf-campo-ayuda promo-peso promo-peso--aviso">
-                    No se pudo optimizar{antes !== null ? ` (${megas(antes)})` : ""}: se muestra tal como se subió, y
-                    funciona igual.
+                    No se pudo optimizar{antes !== null ? ` (${megas(antes)})` : ""}; funciona igual.
                 </p>
             );
         case "original":

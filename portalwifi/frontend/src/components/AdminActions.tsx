@@ -95,12 +95,12 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
     return (
         <Seccion
             titulo="Acciones inmediatas"
-            lectura="Se hacen en el momento, sin pasar por «Guardar cambios», y siempre piden confirmación antes."
+            lectura="Se aplican al instante, sin «Guardar cambios»."
         >
             <div className="est-fila est-fila--1-1">
                 <Tarjeta
                     titulo="Reiniciar todos los puntos de acceso"
-                    bajada="Para cuando el WiFi anda raro y no se sabe cuál AP es. Para uno solo, usá Puntos de acceso."
+                    bajada="Para uno solo, usá Puntos de acceso."
                 >
                     <p className="est-nota">Los clientes pierden la conexión unos 2 minutos.</p>
                     <div>
@@ -119,7 +119,7 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
                     que viene abajo. */}
                 <Tarjeta
                     titulo="Respaldo a mano"
-                    bajada="Guardá la configuración y los clientes en un archivo, o restaurá uno guardado antes."
+                    bajada="Configuración y clientes, en un archivo."
                 >
                     <div>
                         <button className="btn-secondary" type="button" onClick={() => setRespaldoAbierto(true)}>
@@ -130,13 +130,9 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
             </div>
 
             <div className="est-fila">
-                <Tarjeta
-                    titulo="Panel de UniFi"
-                    bajada="Abre la configuración del controlador UniFi en otra pestaña. Pide la clave de administrador."
-                >
+                <Tarjeta titulo="Panel de UniFi">
                     <p className="est-nota">
-                        Solo desde un equipo por cable. UniFi pide después su propio usuario y contraseña, y el
-                        navegador avisa que el certificado no es de confianza: es normal, elegí continuar.
+                        Solo por cable. El aviso de certificado es normal: continuá.
                     </p>
                     <div>
                         <button className="btn-secondary" type="button" onClick={() => setClaveUnifi(true)}>
@@ -152,7 +148,7 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
                 <Tarjeta
                     tono="riesgo"
                     titulo="Borrar usuarios registrados (temporal)"
-                    bajada="Borra cédulas, teléfonos y todo el historial. No se puede deshacer: hacé un respaldo antes."
+                    bajada="No se puede deshacer: hacé un respaldo antes."
                 >
                     <div>
                         <button
@@ -181,7 +177,7 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
             <ConfirmDialog
                 abierto={confirmReinicio}
                 titulo="Se van a reiniciar todos los puntos de acceso."
-                descripcion="Los clientes conectados van a perder la conexión por aproximadamente un minuto mientras el equipo vuelve a encender."
+                descripcion="Los clientes se quedan sin WiFi unos 2 minutos."
                 cambios={[{ etiqueta: "Puntos de acceso", antes: "Encendidos", despues: "Reiniciar ahora" }]}
                 textoConfirmar="Sí, reiniciar"
                 onConfirmar={() => void handleRestart()}
@@ -191,7 +187,7 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
             <PasswordConfirmDialog
                 abierto={claveUnifi}
                 encabezado="Abrir el panel de UniFi"
-                titulo="Para entrar a la configuración de UniFi hace falta la clave de administrador."
+                titulo="Hace falta la clave de administrador."
                 etiquetaPassword="Clave de administrador"
                 textoConfirmar="Abrir UniFi"
                 peligro={false}
@@ -203,7 +199,7 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
             <PasswordConfirmDialog
                 abierto={confirmBorrado}
                 titulo="Se van a borrar TODOS los usuarios registrados."
-                descripcion="Esto elimina las cédulas, teléfonos y todo el historial de conexiones. No se puede deshacer. Si querés conservar los datos, descargá el Excel o PDF antes."
+                descripcion="No se puede deshacer. Hacé un respaldo antes."
                 cambios={[
                     { etiqueta: "Clientes registrados", antes: "Todos", despues: "Ninguno" },
                     { etiqueta: "Historial de sesiones", antes: "Todo", despues: "Vacío" },

@@ -658,7 +658,7 @@ export function ConnectionHistory({
                   <tr>
                     <td colSpan={7} className="empty-row">
                       {clientes.length === 0
-                        ? "Todavía nadie se conectó con éxito"
+                        ? "Todavía no hay clientes registrados."
                         : "Ningún usuario coincide con la búsqueda"}
                     </td>
                   </tr>

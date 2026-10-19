@@ -20,6 +20,26 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.31.0 — 2026-10-19
+
+Los textos que describen cada acción del panel eran largos, redundantes u
+obvios al lado del botón. Revisión de **todo el panel** (lo mismo que la
+instalación original en su 1.31.0).
+
+- Unos 320 textos revisados: **44 eliminados** (repetían el título o el
+  botón, eran obvios o nunca podían aparecer) y **125 acortados** a su dato
+  útil. Se dejaron los errores, los límites, los porqués de un botón
+  desactivado y los datos en vivo.
+- Las advertencias de acciones que cortan el WiFi o no se deshacen se
+  acortaron pero se mantienen.
+- Textos equivocados corregidos: reiniciar los AP decía "un minuto" en un
+  lugar y "2 minutos" en otro (ahora 2 en todos lados); "una imagen cargad**o**
+  pero apagad**o**" (concordancia); "Restablecer velocidad" decía que el
+  cliente sale de exclusivos aunque tenga tiempo propio; Clientes
+  Registrados vacío decía "nadie se conectó con éxito"; "Borrar todo" pedía
+  el Excel o PDF en un lugar y un respaldo en otro.
+- Solo cambian textos; el comportamiento es el mismo.
+
 ## 1.30.2 — 2026-10-17
 
 Lo mismo que la instalación original en sus versiones 1.30.2 a 1.30.5, sin marca.

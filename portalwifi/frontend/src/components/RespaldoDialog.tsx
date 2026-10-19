@@ -94,7 +94,7 @@ export function RespaldoDialog({ abierto, onCerrar, onRestaurado }: Props) {
                             ? "Este navegador no permite comprobar la huella; se guardó igual."
                             : llegoEntero
                               ? `Su huella coincide con la del servidor (${r.huellaArchivo.slice(0, 12)}…).`
-                              : "Lo que llegó no coincide con lo que generó el servidor: NO se guardó el archivo.",
+                              : "No coincide con el servidor: no se guardó.",
                 },
             ]);
 
@@ -155,8 +155,7 @@ export function RespaldoDialog({ abierto, onCerrar, onRestaurado }: Props) {
                                 <span className="respaldo-opcion-icono" aria-hidden="true">↓</span>
                                 <span className="respaldo-opcion-titulo">Exportar</span>
                                 <span className="respaldo-opcion-ayuda">
-                                    Descargar un archivo con la configuración y los clientes, para
-                                    poder volver a este punto más adelante.
+                                    Configuración y clientes, en un archivo.
                                 </span>
                             </button>
 
@@ -168,8 +167,7 @@ export function RespaldoDialog({ abierto, onCerrar, onRestaurado }: Props) {
                                 <span className="respaldo-opcion-icono" aria-hidden="true">↑</span>
                                 <span className="respaldo-opcion-titulo">Importar</span>
                                 <span className="respaldo-opcion-ayuda">
-                                    Restaurar un archivo guardado antes. Se combina con lo que ya
-                                    hay: no borra clientes.
+                                    Se combina con lo actual: no borra clientes.
                                 </span>
                             </button>
                         </div>
@@ -191,12 +189,10 @@ export function RespaldoDialog({ abierto, onCerrar, onRestaurado }: Props) {
                             <li>La velocidad propia de los equipos que tengan una distinta.</li>
                         </ul>
                         <p className="respaldo-nota">
-                            No incluye el historial de conexiones ni los registros: eso se descarga
-                            desde su propia pantalla.
+                            No incluye historial ni registros.
                         </p>
                         <p className="respaldo-aviso">
-                            El archivo lleva cédulas y teléfonos de clientes reales. Guardalo en el
-                            servidor: no lo mandes por correo ni lo subas a ningún lado.
+                            Tiene datos personales: guardalo en el servidor, no lo compartas.
                         </p>
 
                         {error && <p className="error-text">{error}</p>}
@@ -258,7 +254,6 @@ export function RespaldoDialog({ abierto, onCerrar, onRestaurado }: Props) {
                             })}
                         </ul>
 
-                        {trabajando && <p className="respaldo-nota">Comprobando...</p>}
                         {error && <p className="error-text">{error}</p>}
 
                         <div className="modal-acciones">
@@ -306,9 +301,7 @@ export function RespaldoDialog({ abierto, onCerrar, onRestaurado }: Props) {
                         </button>
 
                         <p className="respaldo-nota">
-                            Lo que esté en el archivo se agrega o se actualiza. Lo que no esté se
-                            deja como está, así que restaurar un respaldo viejo no hace desaparecer
-                            a nadie que se haya registrado después.
+                            Agrega o actualiza; no borra a nadie.
                         </p>
 
                         {error && <p className="error-text">{error}</p>}
@@ -359,8 +352,8 @@ export function RespaldoDialog({ abierto, onCerrar, onRestaurado }: Props) {
                         {resultado.velocidadesPendientes > 0 && (
                             <p className="respaldo-nota">
                                 {resultado.velocidadesPendientes === 1
-                                    ? "Un equipo con velocidad propia no está conectado ahora, así que su límite se le aplicará cuando vuelva."
-                                    : `${resultado.velocidadesPendientes} equipos con velocidad propia no están conectados ahora, así que su límite se les aplicará cuando vuelvan.`}
+                                    ? "Un equipo desconectado recibirá su velocidad al volver."
+                                    : `${resultado.velocidadesPendientes} equipos desconectados recibirán su velocidad al volver.`}
                             </p>
                         )}
 

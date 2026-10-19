@@ -112,34 +112,25 @@ export function ApiCedulas({ estado, onEstado, onMensaje }: Props) {
     if (estado) {
         if (!estado.configurada) {
             pastilla = <span className="niv-etiqueta niv-etiqueta--rutina">Sin configurar</span>;
-            lectura = <>Faltan el App ID y el token: sin ellos, los nombres no se completan solos.</>;
+            lectura = <>Faltan el App ID y el token.</>;
         } else if (estado.caida) {
             pastilla = <span className="niv-etiqueta niv-etiqueta--grave">Caída</span>;
             lectura = (
                 <>
-                    La API <strong>no está respondiendo</strong>. Los clientes se conectan igual; sus nombres se
-                    completan cuando vuelva.
+                    La API <strong>no responde</strong>; los clientes se conectan igual.
                 </>
             );
         } else {
             pastilla = <span className="niv-etiqueta niv-etiqueta--bien">Funcionando</span>;
             lectura = (
                 <>
-                    La API <strong>funciona</strong>.{" "}
+                    La API <strong>funciona</strong>;{" "}
                     {estado.pendientes > 0 ? (
                         <>
-                            Hay <strong>{estado.pendientes}</strong> {estado.pendientes === 1 ? "nombre" : "nombres"} por
-                            completar
+                            <strong>{estado.pendientes}</strong> {estado.pendientes === 1 ? "nombre" : "nombres"} por completar
                         </>
                     ) : (
-                        <>No hay nombres por completar</>
-                    )}
-                    {estado.pidenNombre > 0 && (
-                        <>
-                            {" "}
-                            y <strong>{estado.pidenNombre}</strong>{" "}
-                            {estado.pidenNombre === 1 ? "cliente escribe" : "clientes escriben"} el suyo en el portal
-                        </>
+                        <>no hay nombres por completar</>
                     )}
                     .
                 </>
@@ -190,16 +181,13 @@ export function ApiCedulas({ estado, onEstado, onMensaje }: Props) {
                             type="button"
                             className="btn-mini"
                             disabled={comprobando || !estado?.configurada}
-                            title={estado?.configurada ? "Prueba la API en este momento" : "Cargá primero las credenciales"}
+                            title={estado?.configurada ? undefined : "Cargá primero las credenciales"}
                             onClick={comprobar}
                         >
                             {comprobando ? "Comprobando…" : "Comprobar ahora"}
                         </button>
                     </div>
-                    <p className="est-nota">
-                        Cada cédula se consulta 2 veces como máximo. Si no aparece, el portal le pide el nombre al cliente y
-                        no se vuelve a consultar.
-                    </p>
+                    <p className="est-nota">Máximo 2 intentos por cédula; después, el cliente lo escribe.</p>
                 </Tarjeta>
 
                 <Tarjeta titulo="Credenciales" bajada="Las de la cuenta de la empresa en cedula.com.ve.">
@@ -240,8 +228,7 @@ export function ApiCedulas({ estado, onEstado, onMensaje }: Props) {
                     <p className="est-nota">
                         {estado?.origen === "panel"
                             ? "Guardadas desde el panel."
-                            : "Tomadas del archivo .env del servidor. Al guardarlas acá, mandan las del panel."}{" "}
-                        Antes de guardarlas se prueban: si la API las rechaza, no se guardan.
+                            : "Vienen del .env; las del panel tienen prioridad."}
                     </p>
                     {sinRespuesta && (
                         <p className="conf-aviso">
@@ -267,7 +254,6 @@ export function ApiCedulas({ estado, onEstado, onMensaje }: Props) {
             <PasswordConfirmDialog
                 abierto={confirmar}
                 titulo="Se van a cambiar las credenciales de la API de cédulas"
-                descripcion="Antes de guardarlas se prueban contra la API. Confirmá con tu contraseña."
                 cambios={cambios}
                 textoConfirmar="Probar y guardar"
                 onConfirmar={() => {

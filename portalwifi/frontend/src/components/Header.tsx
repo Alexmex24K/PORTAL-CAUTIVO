@@ -105,7 +105,7 @@ export function Header(props: Props) {
                 <>
                     <p className="barra-pop-lectura">
                         {props.wsConnected
-                            ? "Esta pantalla está conectada al servidor y recibe los cambios al momento."
+                            ? "Conectada al servidor: los cambios llegan al momento."
                             : "Se cortó la conexión en vivo con el servidor. Se reconecta sola; mientras tanto los datos pueden estar atrasados."}
                     </p>
                     {props.actualizadoEn && (
@@ -135,7 +135,7 @@ export function Header(props: Props) {
                             ))}
                         </ul>
                     )}
-                    <p className="barra-pop-pie">Se revisa cada 10 segundos · {haceCuanto(s.portal.revisado, ahora)}.</p>
+                    <p className="barra-pop-pie">Cada 10 s · {haceCuanto(s.portal.revisado, ahora)}.</p>
                 </>
             );
         }
@@ -156,8 +156,7 @@ export function Header(props: Props) {
                     </p>
                     {d.desde && d.estado !== "bien" && <p className="barra-pop-dato">Desde las {horaCorta(d.desde)}.</p>}
                     <p className="barra-pop-pie">
-                        Se revisa cada 15 segundos desde el router · {haceCuanto(d.revisado, ahora)}. Los cortes quedan en
-                        Estadísticas.
+                        Cada 15 s · {haceCuanto(d.revisado, ahora)}. Historial en Estadísticas.
                     </p>
                 </>
             );
@@ -275,7 +274,7 @@ export function Header(props: Props) {
                     className={`barra-actualizar ${props.actualizando ? "barra-actualizar--girando" : ""}`}
                     onClick={props.onActualizar}
                     disabled={props.actualizando}
-                    title="Vuelve a cargar los datos de esta pantalla, sin salir de ella"
+                    title="Recarga esta pantalla sin salir de ella"
                 >
                     <RefreshCw size={15} aria-hidden="true" />
                     <span>{props.actualizando ? "Actualizando…" : "Actualizar"}</span>
@@ -289,14 +288,14 @@ export function Header(props: Props) {
                     {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
                 </button>
                 {props.user && (
-                    <span className="barra-usuario" title="Sesión iniciada">
+                    <span className="barra-usuario">
                         <span className="barra-usuario-inicial" aria-hidden="true">
                             {props.user.username.slice(0, 1).toUpperCase()}
                         </span>
                         <span className="barra-usuario-nombre">{props.user.username}</span>
                     </span>
                 )}
-                <button className="barra-salir" onClick={props.onLogout} type="button" title="Cerrar la sesión">
+                <button className="barra-salir" onClick={props.onLogout} type="button">
                     <LogOut size={15} aria-hidden="true" />
                     <span>Salir</span>
                 </button>

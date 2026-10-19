@@ -70,14 +70,12 @@ export function HistoricoAntiguo({ abierto, onCerrar }: Props) {
             <div className="modal-card modal-ancho" role="dialog" aria-modal="true" aria-labelledby="historico-titulo">
                 <h3 id="historico-titulo">Histórico antiguo</h3>
                 <p className="modal-descripcion">
-                    Logs que ya se depuraron del sistema. Cada archivo es un ZIP de solo lectura guardado en el
-                    equipo; adentro hay un archivo de texto que se abre con el Bloc de notas.
+                    Logs depurados, guardados como ZIP en el equipo (se abren con Bloc de notas).
                 </p>
 
                 {proxima && (
                     <p className="modal-descripcion">
-                        Próxima depuración: cubre desde el {soloFecha(proxima.desde)} y se ejecuta al llegar al{" "}
-                        {soloFecha(proxima.hasta)}.
+                        Próxima depuración: el {soloFecha(proxima.hasta)} (desde el {soloFecha(proxima.desde)}).
                     </p>
                 )}
 

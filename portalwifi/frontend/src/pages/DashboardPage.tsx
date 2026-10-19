@@ -288,7 +288,7 @@ export function DashboardPage() {
         dialogo.tipo === "bloquear"
             ? {
                   etiqueta: "Equipo a bloquear",
-                  ayuda: "El bloqueo es de ese equipo. Si tiene otro recordado, con ese puede seguir entrando.",
+                  ayuda: "Solo bloquea ese equipo; con otro puede seguir entrando.",
                   opciones: dialogo.equipos.map((e) => ({ valor: e.mac, texto: etiquetaEquipo(e) })),
                   valorInicial: dialogo.mac,
               }
@@ -324,7 +324,7 @@ export function DashboardPage() {
                   {
                       clave: "minutos",
                       etiqueta: "Minutos hasta que venza",
-                      ayuda: "Contados desde ahora (no desde que se conectó). Dejá 0 para que no venza nunca.",
+                      ayuda: "Desde ahora. Con 0 no vence nunca.",
                       valorInicial: dialogo.minutosActuales,
                       min: 0,
                       max: 525600,
@@ -373,9 +373,8 @@ export function DashboardPage() {
                 <main className="contenido" key={recarga}>
                     {status?.cedula_api?.caida && (
                         <div className="alerta-banner">
-                            <strong>Servicio de nombres caído.</strong> La API de cédulas no responde desde hace{" "}
-                            {status.cedula_api.fallosConsecutivos} intentos. Los clientes se siguen conectando
-                            normalmente; sus nombres se completarán solos cuando el servicio vuelva.{" "}
+                            <strong>API de cédulas caída</strong> ({status.cedula_api.fallosConsecutivos} intentos). Se
+                            conectan igual; los nombres se completan después.{" "}
                             <button
                                 type="button"
                                 className="enlace-boton"
@@ -603,7 +602,6 @@ export function DashboardPage() {
             <ConfirmDialog
                 abierto={dialogo.tipo === "liberar"}
                 titulo="Se va a liberar este cliente."
-                descripcion="Va a poder conectarse al WiFi de nuevo inmediatamente."
                 cambios={
                     dialogo.tipo === "liberar"
                         ? [
@@ -629,7 +627,6 @@ export function DashboardPage() {
             <ConfirmDialog
                 abierto={dialogo.tipo === "restablecerAncho"}
                 titulo="Se va a restablecer la velocidad predeterminada."
-                descripcion="El cliente sale de la lista de exclusivos y vuelve a la velocidad normal del resto."
                 cambios={
                     dialogo.tipo === "restablecerAncho"
                         ? [
@@ -655,7 +652,7 @@ export function DashboardPage() {
             <ConfirmDialog
                 abierto={dialogo.tipo === "restablecerTiempo"}
                 titulo="Se va a restablecer el tiempo de sesión predeterminado."
-                descripcion="El cliente sale de la lista de exclusivos por tiempo y su sesión vuelve a durar lo que dura la de todos, contada desde ahora."
+                descripcion="La sesión nueva se cuenta desde ahora."
                 cambios={
                     dialogo.tipo === "restablecerTiempo"
                         ? [
@@ -684,7 +681,7 @@ export function DashboardPage() {
             <PromptDialog
                 abierto={dialogo.tipo === "bloquear"}
                 titulo={dialogo.tipo === "bloquear" ? `Bloquear a ${dialogo.etiqueta}` : ""}
-                descripcion="Mientras esté bloqueado puede seguir viendo la red WiFi, pero el portal le va a mostrar que está bloqueado y nunca le va a dar acceso a internet."
+                descripcion="Sigue viendo la red, pero el portal no le da internet."
                 campos={camposBloqueo}
                 selector={selectorEquipo}
                 textoConfirmar="Bloquear"
@@ -718,8 +715,8 @@ export function DashboardPage() {
                 titulo={dialogo.tipo === "ancho" ? `Ancho de banda de ${dialogo.etiqueta}` : ""}
                 descripcion={
                     dialogo.tipo === "ancho" && !dialogo.mac
-                        ? "Todavía no tiene ningún equipo: queda preparado y se le aplica solo en cuanto se conecte, con el equipo que sea."
-                        : "Al asignar una velocidad propia, el cliente pasa a la lista de exclusivos."
+                        ? "Sin equipo todavía: se aplica cuando se conecte."
+                        : "Pasa a la lista de exclusivos."
                 }
                 campos={camposAncho}
                 textoConfirmar={dialogo.tipo === "ancho" && !dialogo.mac ? "Dejar preparado" : "Aplicar velocidad"}
@@ -745,8 +742,8 @@ export function DashboardPage() {
                 titulo={dialogo.tipo === "sesion" ? `Tiempo de sesión de ${dialogo.etiqueta}` : ""}
                 descripcion={
                     dialogo.tipo === "sesion" && !dialogo.mac
-                        ? "No tiene una sesión activa ahora: queda preparado y se le aplica solo en su próxima conexión."
-                        : "El tiempo se cuenta desde este momento, no desde que se conectó originalmente."
+                        ? "Sin sesión activa: se aplica en su próxima conexión."
+                        : undefined
                 }
                 campos={camposSesion}
                 interruptor={{
@@ -755,7 +752,7 @@ export function DashboardPage() {
                     // se cierra cuando la persona se va de la red, así que sin
                     // esto volvería con los minutos normales y habría que
                     // devolverle el acceso ilimitado cada vez que sale.
-                    ayuda: "Cada vez que este dispositivo se conecte va a recibir estos minutos en vez de la duración normal, y queda fijo en la lista de exclusivos. Con 0, recupera su acceso sin vencimiento cada vez que vuelve.",
+                    ayuda: "Queda fijo en exclusivos. Con 0, nunca vence.",
                     valorInicial: dialogo.tipo === "sesion" ? dialogo.tiempoFijo : false,
                 }}
                 textoConfirmar="Aplicar"
