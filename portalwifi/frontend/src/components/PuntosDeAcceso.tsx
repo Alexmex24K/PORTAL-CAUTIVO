@@ -148,15 +148,8 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                 <>Todavía no hay ningún punto de acceso sumado.</>
             ) : (
                 <>
-                    <strong>{num(enLinea)}</strong> de {num(aps.length)} {aps.length === 1 ? "punto de acceso da" : "puntos de acceso dan"}{" "}
-                    WiFi ahora: {num(principales.length)} por cable
-                    {esclavos.length > 0 && <> y {num(esclavos.length)} por malla</>}, con{" "}
+                    <strong>{num(enLinea)}</strong> de {num(aps.length)} dan WiFi, con{" "}
                     <strong>{num(clientes)}</strong> {clientes === 1 ? "equipo conectado" : "equipos conectados"}.
-                </>
-            )}{" "}
-            {esperando.length > 0 && (
-                <>
-                    Hay <strong>{num(esperando.length)}</strong> esperando para sumarse.
                 </>
             )}
         </>
@@ -230,7 +223,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                         type="button"
                         className={`btn-mini ${ap.ubicando ? "btn-mini--activo" : ""}`}
                         disabled={ocupado !== null}
-                        title="Hace parpadear la luz del AP durante 3 minutos, para encontrarlo en el local"
+                        title="Hace parpadear su luz 3 minutos."
                         onClick={() =>
                             void hacer(
                                 `ubicar-${ap.mac}`,
@@ -322,7 +315,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
     // ------------------------------------------------------------------
     let confirmacion: {
         titulo: string;
-        descripcion: string;
+        descripcion?: string;
         cambios: CambioPendiente[];
         boton: string;
         accion: () => void;
@@ -332,10 +325,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
         const nombre = dialogo.nombre;
         confirmacion = {
             titulo: `Se va a sumar el ${p.modelo} a la red.`,
-            descripcion:
-                p.llegaPor === "aire"
-                    ? "Va a quedar como esclavo de malla: toma internet por aire del AP que tenga mejor señal. Tarda entre 3 y 8 minutos (casi siempre le actualiza el firmware). Mientras tanto, los demás AP siguen dando WiFi normalmente."
-                    : "Va a quedar como principal, conectado por cable. Tarda entre 3 y 8 minutos (casi siempre le actualiza el firmware). Mientras tanto, los demás AP siguen dando WiFi normalmente.",
+            descripcion: "Tarda 3 a 8 minutos; los demás AP siguen funcionando.",
             cambios: [
                 { etiqueta: "Equipo", antes: "Esperando", despues: `${p.modelo} (${p.mac})` },
                 { etiqueta: "Nombre", antes: "—", despues: nombre },
@@ -343,7 +333,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
             ],
             boton: "Sí, sumarlo",
             accion: () =>
-                void hacer(`sumar-${p.mac}`, () => api.sumarAp(p.mac, nombre), `Empezó el alta de ${nombre}. Seguí el avance acá mismo.`),
+                void hacer(`sumar-${p.mac}`, () => api.sumarAp(p.mac, nombre), `Empezó el alta de ${nombre}.`),
         };
     } else if (dialogo?.tipo === "reiniciar") {
         const ap = dialogo.ap;
@@ -351,8 +341,8 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
             titulo: `Se va a reiniciar ${ap.nombre}.`,
             descripcion:
                 ap.rol === "principal" && esclavos.length > 0
-                    ? "Durante unos 2 minutos no da WiFi, y los esclavos colgados de él tampoco hasta que vuelva."
-                    : "Durante unos 2 minutos no da WiFi; los equipos conectados a él se pasan a otro AP si lo alcanzan.",
+                    ? "Él y sus esclavos quedan sin WiFi unos 2 minutos."
+                    : "Queda sin WiFi unos 2 minutos.",
             cambios: [{ etiqueta: "Punto de acceso", antes: "Encendido", despues: "Reiniciar ahora" }],
             boton: "Sí, reiniciar",
             accion: () => void hacer(`reiniciar-${ap.mac}`, () => api.reiniciarAp(ap.mac), `${ap.nombre} se está reiniciando.`),
@@ -361,8 +351,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
         const ap = dialogo.ap;
         confirmacion = {
             titulo: `Se va a quitar ${ap.nombre} del controlador.`,
-            descripcion:
-                "Deja de dar WiFi y vuelve a su configuración de fábrica. Para usarlo otra vez hay que sumarlo de nuevo. Sirve cuando se reemplaza o se retira un AP.",
+            descripcion: "Vuelve a fábrica: para usarlo, hay que sumarlo de nuevo.",
             cambios: [{ etiqueta: ap.nombre, antes: ap.rol === "principal" ? "Principal" : "Esclavo", despues: "Quitado" }],
             boton: "Sí, quitarlo",
             accion: () => void hacer(`quitar-${ap.mac}`, () => api.quitarAp(ap.mac), `${ap.nombre} se quitó del controlador.`),
@@ -372,8 +361,8 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
         confirmacion = {
             titulo: `Se va a fijar el canal de 5 GHz de ${d.nombre}.`,
             descripcion: d.sinRadar
-                ? `Queda fijo en el canal que ya usa (${d.canal}): nadie nota el cambio. Así no salta de canal solo y los esclavos no pierden la malla.`
-                : `Hoy usa el canal ${d.canal ?? "automático"}, que comparte con radares y puede obligarlo a saltar. Se fija en el 36: los equipos conectados por 5 GHz se reconectan en unos segundos.`,
+                ? `Queda en el canal ${d.canal}: nadie nota el cambio.`
+                : "Pasa al 36: los equipos en 5 GHz se reconectan.",
             cambios: [{ etiqueta: "Canal de 5 GHz", antes: "Automático", despues: d.sinRadar ? `Fijo en ${d.canal}` : "Fijo en 36" }],
             boton: "Sí, fijarlo",
             accion: () =>
@@ -383,7 +372,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
         const d = dialogo;
         confirmacion = {
             titulo: `Se va a ignorar el ${d.modelo}.`,
-            descripcion: "Deja de aparecer para sumar. Se puede deshacer más abajo, en Equipos ignorados.",
+            descripcion: "Se deshace en «Equipos ignorados».",
             cambios: [{ etiqueta: d.mac, antes: "Esperando", despues: "Ignorado" }],
             boton: "Sí, ignorarlo",
             accion: () => void hacer(`ignorar-${d.mac}`, () => api.ignorarAp(d.mac, true), "Equipo ignorado."),
@@ -392,7 +381,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
         const d = dialogo;
         confirmacion = {
             titulo: "Este equipo va a volver a aparecer para sumar.",
-            descripcion: "No se suma solo: sólo vuelve a aparecer en la lista.",
+            descripcion: undefined,
             cambios: [{ etiqueta: d.mac, antes: "Ignorado", despues: "Se puede sumar" }],
             boton: "Sí, mostrarlo",
             accion: () => void hacer(`ignorar-${d.mac}`, () => api.ignorarAp(d.mac, false), "Ya no se ignora."),
@@ -400,7 +389,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
     } else if (dialogo?.tipo === "malla") {
         confirmacion = {
             titulo: "Se va a activar la malla inalámbrica.",
-            descripcion: "Permite que un AP sin cable tome internet por aire de otro. No corta el WiFi de nadie.",
+            descripcion: "No corta el WiFi de nadie.",
             cambios: [{ etiqueta: "Malla inalámbrica", antes: "Apagada", despues: "Activada" }],
             boton: "Sí, activarla",
             accion: () => void hacer("malla", () => api.activarMalla(), "Malla activada."),
@@ -448,7 +437,6 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                 <div className="est-fila est-fila--2-1">
                     <Tarjeta
                         titulo="La malla"
-                        bajada="Cada esclavo aparece debajo del principal del que toma internet por aire."
                         accion={
                             <button type="button" className="btn-mini" onClick={() => void cargar()}>
                                 Actualizar
@@ -456,7 +444,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                         }
                     >
                         {aps.length === 0 ? (
-                            <p className="est-vacio">Todavía no hay ningún punto de acceso sumado.</p>
+                            <p className="est-vacio">Ninguno todavía.</p>
                         ) : (
                             <ul className="ap-lista">
                                 {principales.map((p) => [filaAp(p, false), ...hijosDe(p.mac).map((h) => filaAp(h, true))])}
@@ -476,7 +464,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                                     <p className="ap-salud-titulo">Malla inalámbrica</p>
                                     <p className="ap-salud-ayuda">
                                         {s.mallaActiva
-                                            ? "Activada: un AP sin cable puede tomar internet por aire."
+                                            ? "Activada."
                                             : "Apagada: un AP sin cable no puede sumarse."}
                                     </p>
                                 </div>
@@ -493,8 +481,8 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                                         <p className="ap-salud-titulo">Dirección del controlador</p>
                                         <p className="ap-salud-ayuda">
                                             {s.direccionReporte === "bien"
-                                                ? "Los AP nuevos saben a dónde reportarse."
-                                                : "Mal configurada: un AP nuevo quedaría en «Sumándose». El sistema la corrige solo en unos minutos, y también al sumar."}
+                                                ? "Bien configurada."
+                                                : "Mal configurada; se corrige sola en unos minutos."}
                                         </p>
                                     </div>
                                 </li>
@@ -510,10 +498,8 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                                         <p className="ap-salud-titulo">Canal de 5 GHz del principal</p>
                                         <p className="ap-salud-ayuda">
                                             {s.canal5Principal.fijo
-                                                ? `Fijo en el ${s.canal5Principal.canal ?? "—"}: los esclavos no pierden la malla por un salto de canal.`
-                                                : `En automático (hoy el ${s.canal5Principal.canal ?? "—"}). La malla viaja por 5 GHz: si el principal cambia de canal, los esclavos se desconectan un rato.${
-                                                      esclavos.length === 0 ? " Conviene fijarlo antes de sumar el primer esclavo." : ""
-                                                  }`}
+                                                ? `Fijo en el ${s.canal5Principal.canal ?? "—"}.`
+                                                : `Automático (hoy ${s.canal5Principal.canal ?? "—"}): si cambia, los esclavos se desconectan.`}
                                         </p>
                                     </div>
                                     {!s.canal5Principal.fijo && (
@@ -547,7 +533,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                                         {esclavos.length === 0
                                             ? "Todavía no hay esclavos."
                                             : s.esclavosConSenalDebil
-                                              ? `${num(s.esclavosConSenalDebil)} con señal débil: acercalo al principal o sacá obstáculos entre los dos (paredes, estanterías metálicas).`
+                                              ? `${num(s.esclavosConSenalDebil)} con señal débil: acercalo al principal.`
                                               : "Todos llegan bien a su principal."}
                                     </p>
                                 </div>
@@ -564,19 +550,15 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                 lectura={
                     esperando.length || altasVisibles.length ? (
                         <>
-                            El rol sale solo de cómo llega: <strong>por cable</strong> queda como principal, <strong>por aire</strong>{" "}
-                            como esclavo de la malla.
+                            Por cable: <strong>principal</strong>. Por aire: <strong>esclavo</strong>.
                         </>
                     ) : (
-                        <>
-                            Enchufá el AP nuevo a la corriente: si va a ser esclavo, a no más de una o dos habitaciones de uno que
-                            ya funcione; si va a ser principal, con cable al MikroTik. En 1 a 3 minutos aparece acá.
-                        </>
+                        <>Enchufalo con cable al MikroTik o cerca de otro AP; aparece en 1-3 min.</>
                     )
                 }
             >
                 {altasVisibles.length > 0 && (
-                    <Tarjeta titulo="En marcha" bajada="Suele tardar entre 3 y 8 minutos. Se puede salir de esta pantalla: sigue solo.">
+                    <Tarjeta titulo="En marcha" bajada="Tarda 3 a 8 minutos; sigue aunque salgas.">
                         <ul className="ap-altas">
                             {altasVisibles.map((a) => (
                                 <li key={a.id} className={`ap-alta ap-alta--${a.estado}`}>
@@ -628,10 +610,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                     </Tarjeta>
                 )}
 
-                <Tarjeta
-                    titulo="Esperando para sumarse"
-                    bajada="Equipos que el controlador ve pero que todavía no dan WiFi."
-                >
+                <Tarjeta titulo="Esperando para sumarse">
                     {esperando.length === 0 ? (
                         <p className="est-nota">No hay ningún AP esperando.</p>
                     ) : (
@@ -686,7 +665,7 @@ export function PuntosDeAcceso({ onResumen }: { onResumen?: (pendientes: number)
                     {datos.ignorados.length > 0 && (
                         <details className="est-numeros ap-ignorados">
                             <summary>
-                                Equipos ignorados ({num(datos.ignorados.length)}): no se ofrecen para sumar
+                                Equipos ignorados ({num(datos.ignorados.length)})
                             </summary>
                             <ul className="est-lista">
                                 {datos.ignorados.map((i) => (

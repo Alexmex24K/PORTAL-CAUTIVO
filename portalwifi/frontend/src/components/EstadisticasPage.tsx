@@ -506,28 +506,6 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                         </span>
                     )}
                 </div>
-                <ul className="est-desglose">
-                    <li>
-                        <span className="est-punto" style={{ background: COLOR.nuevos }} aria-hidden="true" />
-                        <span>
-                            <strong>{num(datos.registros.total)}</strong> vinieron por primera vez
-                        </span>
-                    </li>
-                    <li>
-                        <span className="est-punto" style={{ background: COLOR.gente }} aria-hidden="true" />
-                        <span>
-                            <strong>{num(datos.recurrentes.recurrentes)}</strong> ya habían venido otro día (
-                            {num(datos.recurrentes.porcentaje, 1)} %)
-                        </span>
-                    </li>
-                    <li>
-                        <span className="est-punto" style={{ background: COLOR.trafico }} aria-hidden="true" />
-                        <span>
-                            <strong>{num(datos.navegaron.porcentaje, 1)} %</strong> navegó de verdad, y se consumieron{" "}
-                            <strong>{num(datos.consumo.totalGb, 1)} GB</strong>
-                        </span>
-                    </li>
-                </ul>
             </section>
 
             <div className="est-cifras">
@@ -542,14 +520,14 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                     valor={num(datos.registros.total)}
                     variacion={variacion(datos.registros.total, c?.nuevos)}
                     contra={contra}
-                    contexto={`Cédulas que nunca se habían registrado: unas ${num(entero(datos.registros.promedioDiario))} por día`}
+                    contexto={`Unas ${num(entero(datos.registros.promedioDiario))} por día`}
                 />
                 <Cifra
                     etiqueta="Clientes recurrentes"
                     valor={num(datos.recurrentes.recurrentes)}
                     variacion={variacion(datos.recurrentes.recurrentes, c?.recurrentes)}
                     contra={contra}
-                    contexto={`${num(datos.recurrentes.porcentaje, 1)} % de los que vinieron ya habían venido otro día`}
+                    contexto={`${num(datos.recurrentes.porcentaje, 1)} % de los que vinieron`}
                 />
                 <Cifra
                     etiqueta="Clientes que navegaron"
@@ -571,20 +549,15 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
             <Seccion
                 titulo="¿Quiénes vienen?"
                 lectura={
-                    <>
-                        De cada 100 personas que se conectaron,{" "}
-                        <strong>{num(Math.round(100 - datos.recurrentes.porcentaje))}</strong> vinieron por primera vez
-                        y <strong>{num(Math.round(datos.recurrentes.porcentaje))}</strong> volvieron.{" "}
-                        {datos.friccion.porcentaje > 10
-                            ? `El ${num(datos.friccion.porcentaje, 1)} % se conectó y no llegó a navegar: el portal puede estar costando de pasar.`
-                            : `Casi todos los que se conectan navegan: solo el ${num(datos.friccion.porcentaje, 1)} % no lo hace.`}
-                    </>
+                    datos.friccion.porcentaje > 10
+                        ? `El ${num(datos.friccion.porcentaje, 1)} % no llegó a navegar: revisá el portal.`
+                        : `Solo el ${num(datos.friccion.porcentaje, 1)} % se conecta y no navega.`
                 }
             >
                 <div className="est-fila est-fila--2-1">
                     <Tarjeta
                         titulo="Clientes nuevos por día"
-                        bajada="Cédulas que se registraron por primera vez. Quien ya se había registrado no cuenta, aunque lo hayan borrado y vuelto a entrar."
+                        bajada="No cuenta quien ya estaba registrado, aunque lo hayan borrado."
                     >
                         <Columnas
                             datos={datos.registros.porDia.map((d) => ({ clave: d.dia, valor: d.nuevos, rotulo: diaCorto(d.dia) }))}
@@ -598,7 +571,7 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                         />
                     </Tarjeta>
 
-                    <Tarjeta titulo="Vuelven, y navegan" bajada="Sobre las personas que se conectaron en el período.">
+                    <Tarjeta titulo="Vuelven, y navegan">
                         <div className="est-medidores">
                             <Medidor
                                 porcentaje={datos.recurrentes.porcentaje}
@@ -616,7 +589,6 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                                 etiqueta={`${num(datos.friccion.sinNavegar)} se conectaron y no navegaron (menos de 512 KB)`}
                             />
                         </div>
-                        <p className="est-nota">Si sube mucho el último, suele ser señal de que el portal cuesta de pasar.</p>
                     </Tarjeta>
                 </div>
             </Seccion>
@@ -627,9 +599,8 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                 lectura={
                     horaLlena ? (
                         <>
-                            El momento más lleno es a las <strong>{hhmm(horaLlena.hora)}</strong>, con{" "}
-                            unas {num(entero(horaLlena.promedio))} personas navegando a la vez. El pico del período
-                            fue de <strong>{num(datos.concurrencia.pico)}</strong>
+                            Lo más lleno: <strong>{hhmm(horaLlena.hora)}</strong>, unas {num(entero(horaLlena.promedio))} a
+                            la vez. Pico: <strong>{num(datos.concurrencia.pico)}</strong>
                             {datos.concurrencia.picoCuando ? `, el ${fechaHora(datos.concurrencia.picoCuando)}` : ""}.
                         </>
                     ) : (
@@ -656,12 +627,10 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                         bajada={
                             filaPico ? (
                                 <>
-                                    La hora con más {actual.frase} es las <strong>{hhmm(filaPico.hora)}</strong>:{" "}
-                                    unos {num(entero(filaPico.promedio[serie]))} por lo general, y hasta {num(filaPico.pico[serie])} a la vez.
+                                    Pico de {actual.frase}: <strong>{hhmm(filaPico.hora)}</strong>, unos{" "}
+                                    {num(entero(filaPico.promedio[serie]))} habituales y hasta {num(filaPico.pico[serie])} a la vez.
                                 </>
-                            ) : (
-                                "Todavía no hay muestras de la red en este período."
-                            )
+                            ) : undefined
                         }
                         accion={
                             <div className="kpi-selector" role="group" aria-label="Qué equipos mostrar">
@@ -688,12 +657,8 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                             vacio="Todavía no hay muestras de la red en este período."
                         />
                         <p className="est-nota">
-                            Lo que había en el WiFi en cada hora, medido cada 5 minutos.
-                            {datos.horaPico.medidoDesde
-                                ? midePocoTiempo
-                                    ? ` Se mide desde el ${fechaHora(datos.horaPico.medidoDesde)}: antes no se guardaba quién estaba sin sesión.`
-                                    : ""
-                                : " Empieza a medirse con esta versión."}
+                            Medido cada 5 minutos
+                            {datos.horaPico.medidoDesde && midePocoTiempo ? `, desde el ${fechaHora(datos.horaPico.medidoDesde)}` : ""}.
                         </p>
                         <VerNumeros
                             columnas={["Hora", `${actual.etiqueta}: lo habitual (pico)`]}
@@ -711,19 +676,15 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                 titulo="¿Cómo usan el WiFi?"
                 lectura={
                     <>
-                        El <strong>{num(alLimite, alLimite < 10 ? 1 : 0)} %</strong> de las sesiones se corta al cumplir los{" "}
-                        {t.otorgadoMin} minutos
-                        {alLimite >= 80
-                            ? ": la gente usa el tiempo entero. Si se quiere que se quede más, el tiempo de sesión es la palanca."
-                            : ": a buena parte le sobra tiempo."}{" "}
-                        Cada persona suma {num(t.promedioDiarioMin, 1)} minutos por día.
+                        El <strong>{num(alLimite, alLimite < 10 ? 1 : 0)} %</strong> de las sesiones agota los {t.otorgadoMin} min. Promedio:{" "}
+                        {num(t.promedioDiarioMin, 1)} min por persona al día.
                     </>
                 }
             >
                 <div className="est-fila est-fila--2-1">
                     <Tarjeta
                         titulo={`¿Alcanzan los ${t.otorgadoMin} minutos?`}
-                        bajada={`${num(r.expulsados)} de ${num(r.sesiones)} sesiones llegaron al límite. Cada 10 personas suman ${num(Math.round(r.promedioPorPersona * 10))} entradas en el período.`}
+                        bajada={`${num(r.expulsados)} de ${num(r.sesiones)} sesiones llegaron al límite.`}
                     >
                         <Medidor
                             porcentaje={alLimite}
@@ -735,8 +696,8 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                                 <p className="est-subtitulo">Cuántas veces entra una persona en un día</p>
                                 <Filas color={COLOR.gente} datos={t.porTramo.map((x) => ({ nombre: x.tramo, valor: x.dias }))} />
                                 <p className="est-nota">
-                                    {num(t.diasPersona)} días de una persona en total.
-                                    {t.sinLimite > 0 && ` Aparte, ${num(t.sinLimite)} sesiones sin límite.`}
+                                    {num(t.diasPersona)} días-persona.
+                                    {t.sinLimite > 0 && ` ${num(t.sinLimite)} sesiones sin límite aparte.`}
                                 </p>
                             </div>
                             <div>
@@ -765,12 +726,9 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                         bajada={
                             datos.consumo.horaPico !== null ? (
                                 <>
-                                    La hora con más consumo es las <strong>{hhmm(datos.consumo.horaPico)}</strong>, contada
-                                    por la hora en que empezó cada sesión.
+                                    Pico: <strong>{hhmm(datos.consumo.horaPico)}</strong>, según la hora de inicio de cada sesión.
                                 </>
-                            ) : (
-                                "Todavía no hay consumo registrado."
-                            )
+                            ) : undefined
                         }
                     >
                         <Columnas
@@ -793,26 +751,24 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                 lectura={
                     p.mostradas > 0 ? (
                         <>
-                            La publicidad se mostró <strong>{num(p.mostradas)}</strong> veces y{" "}
-                            <strong>{num(Math.round(p.porcentajeCompletas / 10))} de cada 10</strong> se vieron hasta el
-                            final. Las copias de seguridad cubren {num(datos.respaldos.diasConRespaldo)} de{" "}
-                            {num(datos.respaldos.diasEsperados)} días.
+                            Publicidad: <strong>{num(Math.round(p.porcentajeCompletas / 10))} de cada 10</strong> completas.
+                            Respaldos: {num(datos.respaldos.diasConRespaldo)} de {num(datos.respaldos.diasEsperados)} días.
                         </>
                     ) : (
                         <>
-                            Todavía no hay vistas de publicidad registradas en este período. Las copias de seguridad
-                            cubren {num(datos.respaldos.diasConRespaldo)} de {num(datos.respaldos.diasEsperados)} días.
+                            Sin vistas de publicidad. Respaldos: {num(datos.respaldos.diasConRespaldo)} de{" "}
+                            {num(datos.respaldos.diasEsperados)} días.
                         </>
                     )
                 }
             >
                 <div className="est-fila est-fila--1-1">
-                    <Tarjeta titulo="Publicidad vista" bajada="Veces que el portal mostró la publicidad, y cuántas se vieron hasta el final.">
+                    <Tarjeta titulo="Publicidad vista">
                         {p.mostradas === 0 ? (
                             <p className="est-vacio">
                                 {p.medidoDesde
                                     ? "No se mostró publicidad en este período."
-                                    : "Todavía no se registró ninguna. Se mide cada vez que alguien se registra con una publicidad activa."}
+                                    : "Todavía no se registró ninguna vista."}
                             </p>
                         ) : (
                             <>
@@ -844,7 +800,7 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                         )}
                     </Tarjeta>
 
-                    <Tarjeta titulo="Copias de seguridad" bajada="Días del período que quedaron respaldados.">
+                    <Tarjeta titulo="Copias de seguridad">
                         <Medidor
                             porcentaje={datos.respaldos.porcentaje}
                             color={
@@ -869,7 +825,7 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                 <div className="est-fila">
                     <Tarjeta
                         titulo="Cortes del proveedor de internet"
-                        bajada="Veces que el MikroTik se quedó sin internet del proveedor. Mientras dura, nadie en el WiFi navega: sirve para reclamarle con fechas."
+                        bajada="Mientras dura nadie navega. Sirve para reclamarle al proveedor."
                     >
                         {datos.proveedor.cantidad === 0 ? (
                             <p className="est-vacio">Sin cortes del proveedor en este período.</p>

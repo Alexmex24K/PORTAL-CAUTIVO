@@ -118,12 +118,9 @@ export function QrRed({ ssid, oculta }: { ssid: string | null; oculta: boolean }
     }
 
     return (
-        <Tarjeta
-            titulo="QR para conectarse"
-            bajada="Los clientes lo escanean con la cámara y el teléfono se conecta solo a la red; después sale el portal de siempre."
-        >
+        <Tarjeta titulo="QR para conectarse" bajada="Se escanea con la cámara y conecta a la red.">
             {ssid === null ? (
-                <p className="est-nota">No se pudo leer el nombre de la red desde UniFi: sin nombre no se puede armar el QR.</p>
+                <p className="est-nota">Sin el nombre de la red no se puede armar el QR.</p>
             ) : (
                 <div className="conf-qr">
                     <div className="conf-qr-imagen">
@@ -134,10 +131,7 @@ export function QrRed({ ssid, oculta }: { ssid: string | null; oculta: boolean }
                             Red: <strong>{ssid}</strong>
                             {oculta && " (oculta)"}
                         </p>
-                        <p className="est-nota">
-                            Usa el nombre guardado. Si cambiás el nombre de la red, este QR se actualiza solo, pero
-                            el que esté impreso deja de servir: hay que imprimirlo de nuevo.
-                        </p>
+                        <p className="est-nota">Si cambiás el nombre de la red, reimprimí el QR.</p>
                         <div className="conf-qr-botones">
                             <button className="portal-btn" type="button" onClick={imprimir} disabled={!qr}>
                                 Imprimir

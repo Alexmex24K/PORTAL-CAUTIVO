@@ -352,7 +352,6 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
             <header className="panel-header">
                 <div>
                     <h2>Configuración</h2>
-                    <p className="panel-sub">La red, los invitados, los puntos de acceso y lo que el sistema hace solo.</p>
                 </div>
                 <nav className="tabs tabs-compacto conf-menu" aria-label="Secciones de la configuración">
                     {PESTAÑAS.map((p) => {
@@ -395,15 +394,13 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                             ) : (
                                 <>
                                     La red se llama <strong>{ssidActual}</strong> y{" "}
-                                    {ssidVisibleActual
-                                        ? "aparece en la lista de WiFi de los teléfonos."
-                                        : "está oculta: para entrar hay que escribir el nombre a mano."}
+                                    {ssidVisibleActual ? "es visible." : "está oculta."}
                                 </>
                             )
                         }
                     >
                         <div className="est-fila est-fila--1-1">
-                            <Tarjeta titulo="Nombre de la red" bajada="Lo que ven los invitados al buscar redes WiFi. Hasta 32 caracteres.">
+                            <Tarjeta titulo="Nombre de la red" bajada="Hasta 32 caracteres.">
                                 <input
                                     className={`input-ajuste conf-input-ancho ${cambiado("Nombre de la red WiFi") ? "conf-input--cambiado" : ""}`}
                                     type="text"
@@ -432,18 +429,14 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                         {ssidVisible && <span className="conf-vista-abierta">Abierta</span>}
                                     </div>
                                 </div>
-                                <p className="est-nota">Al cambiar el nombre, todos los conectados se desconectan unos segundos.</p>
+                                <p className="est-nota">Cambiarlo desconecta a todos unos segundos.</p>
                             </Tarjeta>
 
-                            <Tarjeta titulo="Visible en la lista" bajada="Si la red aparece sola o hay que conocer el nombre.">
+                            <Tarjeta titulo="Visible en la lista">
                                 <Campo
                                     titulo={ssidVisible ? "Visible" : "Oculta"}
                                     cambiado={cambiado("Red WiFi visible")}
-                                    ayuda={
-                                        ssidVisible
-                                            ? "Aparece en la lista de WiFi del teléfono. Es lo normal para un WiFi de clientes."
-                                            : "No aparece: para conectarse hay que escribir el nombre a mano. Casi ningún cliente lo va a encontrar."
-                                    }
+                                    ayuda={ssidVisible ? undefined : "Casi ningún cliente la va a encontrar."}
                                 >
                                     <Interruptor
                                         encendido={ssidVisible}
@@ -467,18 +460,18 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                         titulo="¿Cuánto y a qué velocidad navega cada invitado?"
                         lectura={
                             <>
-                                Cada invitado navega <strong>{duracion} minutos</strong> a{" "}
-                                <strong>{bajada === 0 ? "velocidad libre" : `${bajada} Mbps`}</strong> de bajada y{" "}
-                                <strong>{subida === 0 ? "libre" : `${subida} Mbps`}</strong> de subida. Cuando se le acaba el tiempo
-                                espera <strong>{Number(reconnectCooldown) || 0} segundos</strong> para volver a entrar.
+                                <strong>{duracion} min</strong> por entrada,{" "}
+                                <strong>{bajada === 0 ? "libre" : subida === 0 ? `${bajada} Mbps` : bajada}</strong>/
+                                <strong>{subida === 0 ? "libre" : `${subida} Mbps`}</strong>,{" "}
+                                <strong>{Number(reconnectCooldown) || 0} s</strong> de espera.
                             </>
                         }
                     >
                         <div className="est-fila est-fila--1-1">
-                            <Tarjeta titulo="Tiempo" bajada="Cuánto dura cada entrada al WiFi.">
+                            <Tarjeta titulo="Tiempo">
                                 <Campo
                                     titulo="Tiempo de navegación"
-                                    ayuda="Al cumplirse, se corta y tiene que volver a entrar por el portal."
+                                    ayuda="Después vuelve a pasar por el portal."
                                     cambiado={cambiado("Tiempo de navegación")}
                                 >
                                     <Numero valor={sessionDuration} onCambiar={setSessionDuration} min={1} max={1440} unidad="min" etiqueta="Tiempo de navegación en minutos" />
@@ -492,14 +485,11 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                 </Campo>
                             </Tarjeta>
 
-                            <Tarjeta
-                                titulo="Velocidad"
-                                bajada="Para todos los que no tienen una velocidad propia (Clientes exclusivos). 0 = sin límite."
-                            >
-                                <Campo titulo="Bajada" ayuda="Lo que reciben: videos, páginas, descargas." cambiado={cambiado("Velocidad de bajada")}>
+                            <Tarjeta titulo="Velocidad" bajada="0 = sin límite. No aplica a Clientes exclusivos.">
+                                <Campo titulo="Bajada" cambiado={cambiado("Velocidad de bajada")}>
                                     <Numero valor={downMbps} onCambiar={setDownMbps} min={0} max={10000} unidad="Mbps" etiqueta="Velocidad de bajada en Mbps" />
                                 </Campo>
-                                <Campo titulo="Subida" ayuda="Lo que envían: fotos, videollamadas." cambiado={cambiado("Velocidad de subida")}>
+                                <Campo titulo="Subida" cambiado={cambiado("Velocidad de subida")}>
                                     <Numero valor={upMbps} onCambiar={setUpMbps} min={0} max={10000} unidad="Mbps" etiqueta="Velocidad de subida en Mbps" />
                                 </Campo>
                             </Tarjeta>
@@ -514,17 +504,15 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                         <>
                                             <p>
                                                 {pedirSiempre
-                                                    ? "El portal pide cédula y teléfono en cada conexión, aunque el equipo ya se haya registrado."
-                                                    : "Normal: un equipo que se registró en las últimas 24 horas vuelve a entrar con un solo botón."}
+                                                    ? "Pide cédula y teléfono en cada conexión."
+                                                    : "Los registrados en 24 h entran con un botón."}
                                             </p>
                                             <p className="conf-nota">
-                                                No fuerza que se abra la ventana del portal: eso lo decide el teléfono. Para que vuelva a
-                                                aparecer hay que olvidar la red en el teléfono y conectarse de nuevo.
+                                                Para ver el portal otra vez, olvidá la red en el teléfono.
                                             </p>
                                             {pedirSiempre && (
                                                 <p className="conf-aviso">
-                                                    Acordate de apagarlo al terminar de probar, o cada cliente habitual va a tener que
-                                                    escribir su cédula en cada visita.
+                                                    Apagalo al terminar: si no, todos reescriben su cédula.
                                                 </p>
                                             )}
                                         </>
@@ -570,7 +558,7 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                         }
                     >
                         <div className="est-fila est-fila--1-1">
-                            <Tarjeta titulo="Reinicio nocturno de los AP" bajada="Para que arranquen el día frescos.">
+                            <Tarjeta titulo="Reinicio nocturno de los AP">
                                 <Campo
                                     titulo={reinicioAp ? "Encendido" : "Apagado"}
                                     cambiado={cambiado("Reinicio nocturno de los AP")}
@@ -578,14 +566,12 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                         reinicioAp ? (
                                             <>
                                                 <p>
-                                                    A la 1:00 se reinician todos: primero los esclavos y después los principales. Se
-                                                    comprueba que vuelvan y queda el aviso en la campanita; si alguno no vuelve, una alerta
-                                                    grave.
+                                                    Si alguno no vuelve, avisa en la campanita.
                                                 </p>
                                                 <p className="conf-nota">Durante unos 2 minutos no hay WiFi.</p>
                                             </>
                                         ) : (
-                                            "No se reinician solos. Si uno se cuelga, se reinicia a mano desde Puntos de acceso."
+                                            "Si uno se cuelga, reinicialo desde Puntos de acceso."
                                         )
                                     }
                                 >
@@ -598,20 +584,19 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                 </Campo>
                             </Tarjeta>
 
-                            <Tarjeta titulo="Copia de seguridad automática" bajada="Clientes y configuración, sin que nadie tenga que acordarse.">
+                            <Tarjeta titulo="Copia de seguridad automática" bajada="Clientes y configuración.">
                                 <Campo
                                     titulo={respaldoActivo ? "Encendida" : "Apagada"}
                                     cambiado={cambiado("Copia de seguridad automática")}
                                     ayuda={
                                         <>
                                             <p>
-                                                Una copia cada 4 horas. Quedan las 6 del día y la última de cada día anterior; se borran a
-                                                las 2 semanas.
+                                                Se guardan 2 semanas.
                                             </p>
                                             {respaldoActivo && estadoRespaldos?.rutaVisible && (
                                                 <p className="conf-nota">
-                                                    Se guardan en <strong>{estadoRespaldos.rutaVisible}</strong>. Llevan cédulas y
-                                                    teléfonos reales: esa carpeta no debería salir del servidor.
+                                                    En <strong>{estadoRespaldos.rutaVisible}</strong>. Datos personales: no la saques del
+                                                    servidor.
                                                 </p>
                                             )}
                                         </>
@@ -629,8 +614,7 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                     <div className="conf-respaldo">
                                         {estadoRespaldos.detenido && (
                                             <p className="conf-aviso conf-aviso--grave">
-                                                Se detuvo tras 3 intentos fallidos y no va a reintentar sola. {estadoRespaldos.motivo}{" "}
-                                                Guardá con el interruptor encendido para volver a habilitarla.
+                                                Detenida tras 3 fallos. {estadoRespaldos.motivo} Guardá encendida para reactivarla.
                                             </p>
                                         )}
                                         {estadoRespaldos.ultimo ? (
@@ -661,11 +645,7 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                                             type="button"
                                             className="btn-mini"
                                             disabled={generando || !settings?.respaldo_automatico_activo}
-                                            title={
-                                                settings?.respaldo_automatico_activo
-                                                    ? "Genera una copia ahora para comprobar que la carpeta funciona"
-                                                    : "Guardá primero con el interruptor encendido"
-                                            }
+                                            title={settings?.respaldo_automatico_activo ? undefined : "Guardá primero con el interruptor encendido"}
                                             onClick={() => {
                                                 setGenerando(true);
                                                 api.generarRespaldoAhora()
@@ -725,7 +705,7 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
 
             <ConfirmDialog
                 abierto={confirmAbierto}
-                titulo="Se van a aplicar estos cambios a la configuración:"
+                titulo="Se van a guardar estos cambios:"
                 cambios={cambios}
                 textoConfirmar="Sí, guardar"
                 onConfirmar={() => void aplicarCambios()}

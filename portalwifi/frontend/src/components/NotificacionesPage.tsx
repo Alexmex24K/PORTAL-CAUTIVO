@@ -133,22 +133,11 @@ export function NotificacionesPage({ onCambio }: Props) {
         <>Leyendo…</>
     ) : r.abiertas > 0 ? (
         <>
-            Hay <strong>{num(r.abiertas)}</strong>{" "}
-            {r.abiertas === 1 ? "alerta grave abierta: algo no anda" : "alertas graves abiertas: hay cosas que no andan"}.
-            Se cierran solas cuando el sistema comprueba que se arregló, o con «Marcar como solucionada».
+            <strong>{num(r.abiertas)}</strong> {r.abiertas === 1 ? "alerta grave abierta" : "alertas graves abiertas"}.
+            Se cierran solas al arreglarse.
         </>
     ) : (
-        <>
-            No hay nada pendiente. En los últimos 7 días hubo <strong>{num(r.ultimos7)}</strong>{" "}
-            {r.ultimos7 === 1 ? "aviso" : "avisos"}
-            {r.graves7 > 0 && (
-                <>
-                    {" "}
-                    y <strong>{num(r.graves7)}</strong> {r.graves7 === 1 ? "alerta grave, ya resuelta" : "alertas graves, ya resueltas"}
-                </>
-            )}
-            .
-        </>
+        <>No hay nada pendiente.</>
     );
 
     return (
@@ -156,7 +145,6 @@ export function NotificacionesPage({ onCambio }: Props) {
             <header className="panel-header">
                 <div>
                     <h2>Notificaciones</h2>
-                    <p className="panel-sub">Todo lo que avisó el sistema, guardado. La campanita muestra los últimos 5.</p>
                 </div>
                 <div className="tabs tabs-compacto">
                     {ESTADOS.map((e) => (
@@ -208,7 +196,7 @@ export function NotificacionesPage({ onCambio }: Props) {
 
                     {abiertas.length > 0 && (
                         <div className="est-fila">
-                            <Tarjeta tono="riesgo" titulo="Alertas abiertas" bajada="Lo que no anda ahora. Primero lo más reciente.">
+                            <Tarjeta tono="riesgo" titulo="Alertas abiertas">
                                 <ul className="notif-lista">
                                     {abiertas.map((n) => (
                                         <FilaNotificacion
@@ -236,13 +224,7 @@ export function NotificacionesPage({ onCambio }: Props) {
                 {/* ================================ 2. HISTORIAL ================================ */}
                 <Seccion
                     titulo="Historial"
-                    lectura={
-                        <>
-                            De lo más nuevo a lo más viejo, agrupado por día. El color dice qué tan importante es: rojo
-                            grave, naranja atención, verde bien, gris rutina. Filtrá por nivel o por tema para no perderte
-                            entre las copias de seguridad, que avisan cada 4 horas.
-                        </>
-                    }
+                    lectura="Rojo grave · naranja atención · verde bien · gris rutina."
                 >
                     {(datos?.niveles ?? []).length > 0 && (
                         <div className="notif-temas notif-niveles" role="group" aria-label="Nivel">

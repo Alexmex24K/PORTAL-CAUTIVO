@@ -107,7 +107,7 @@ export function SelectorEquipos({ equipos, macInicial }: Props) {
                 aria-haspopup="listbox"
                 aria-expanded={abierto}
                 aria-label={`${equipos.length} equipos recordados`}
-                title="Equipos que se le recuerdan a este cliente"
+                title="Equipos recordados"
                 onClick={() => setAbierto((v) => !v)}
             >
                 <span className="selector-equipos-valor">
