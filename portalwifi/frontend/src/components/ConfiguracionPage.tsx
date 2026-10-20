@@ -116,7 +116,6 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
     const [reconnectCooldown, setReconnectCooldown] = useState("");
     const [downMbps, setDownMbps] = useState("");
     const [upMbps, setUpMbps] = useState("");
-    const [pedirSiempre, setPedirSiempre] = useState(false);
     const [ssidActual, setSsidActual] = useState<string | null>(null);
     const [ssidNombre, setSsidNombre] = useState("");
     // "Visible" y no "oculta" para que el interruptor encendido signifique lo
@@ -148,7 +147,6 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
         setReconnectCooldown(String(settings.reconnect_cooldown_seconds));
         setDownMbps(String(settings.default_down_mbps));
         setUpMbps(String(settings.default_up_mbps));
-        setPedirSiempre(settings.pedir_datos_siempre);
         setRespaldoActivo(settings.respaldo_automatico_activo);
         setReinicioAp(settings.reinicio_ap_nocturno);
     }, [settings]);
@@ -241,14 +239,6 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
         if (Number(upMbps) !== settings.default_up_mbps) {
             cambios.push({ pestaña: "invitados", etiqueta: "Velocidad de subida", antes: mbps(settings.default_up_mbps), despues: mbps(Number(upMbps)) });
         }
-        if (pedirSiempre !== settings.pedir_datos_siempre) {
-            cambios.push({
-                pestaña: "invitados",
-                etiqueta: "Modo prueba",
-                antes: settings.pedir_datos_siempre ? "encendido" : "apagado",
-                despues: pedirSiempre ? "encendido" : "apagado",
-            });
-        }
         if (reinicioAp !== settings.reinicio_ap_nocturno) {
             cambios.push({
                 pestaña: "mantenimiento",
@@ -280,7 +270,6 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                 reconnect_cooldown_seconds: Number(reconnectCooldown),
                 default_down_mbps: Number(downMbps),
                 default_up_mbps: Number(upMbps),
-                pedir_datos_siempre: pedirSiempre,
                 respaldo_automatico_activo: respaldoActivo,
                 reinicio_ap_nocturno: reinicioAp,
             });
@@ -495,38 +484,6 @@ export function ConfiguracionPage({ settings, onSave, onReinicioConfirmado, onRe
                             </Tarjeta>
                         </div>
 
-                        <div className="est-fila">
-                            <Tarjeta titulo="Modo prueba" bajada="Para probar el portal desde un teléfono que ya se registró.">
-                                <Campo
-                                    titulo={pedirSiempre ? "Encendido" : "Apagado"}
-                                    cambiado={cambiado("Modo prueba")}
-                                    ayuda={
-                                        <>
-                                            <p>
-                                                {pedirSiempre
-                                                    ? "Pide cédula y teléfono en cada conexión."
-                                                    : "Los registrados en 24 h entran con un botón."}
-                                            </p>
-                                            <p className="conf-nota">
-                                                Para ver el portal otra vez, olvidá la red en el teléfono.
-                                            </p>
-                                            {pedirSiempre && (
-                                                <p className="conf-aviso">
-                                                    Apagalo al terminar: si no, todos reescriben su cédula.
-                                                </p>
-                                            )}
-                                        </>
-                                    }
-                                >
-                                    <Interruptor
-                                        encendido={pedirSiempre}
-                                        etiqueta="Modo prueba"
-                                        onCambiar={() => setPedirSiempre((v) => !v)}
-                                        deshabilitado={!settings}
-                                    />
-                                </Campo>
-                            </Tarjeta>
-                        </div>
                     </Seccion>
                 )}
 

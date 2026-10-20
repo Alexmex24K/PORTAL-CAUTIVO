@@ -42,19 +42,6 @@ export async function getSessionDurationSeconds(): Promise<number> {
     return Number(value);
 }
 
-// ¿Se le piden los datos al invitado CADA vez que se conecta?
-//
-// Apagado (lo de siempre): un dispositivo que ya se registró en las últimas
-// 24 horas vuelve a entrar con un solo botón, sin escribir nada. Es lo cómodo
-// para el cliente que pasa seguido por el local.
-//
-// Encendido: no hay atajo. Cada conexión pide cédula y teléfono de nuevo,
-// aunque el mismo teléfono se haya registrado hace un minuto. Sirve cuando
-// interesa el registro por visita y no por dispositivo.
-export async function getPedirDatosSiempre(): Promise<boolean> {
-    return (await getSetting("pedir_datos_siempre", "false")) === "true";
-}
-
 export async function getReconnectCooldownSeconds(): Promise<number> {
     const value = await getSetting("reconnect_cooldown_seconds", String(env.defaultReconnectCooldownSeconds));
     return Number(value);

@@ -69,14 +69,13 @@ lleva un punto naranja).
   baja el QR en PNG. El QR usa el nombre guardado: si se cambia el nombre de
   la red, el del panel se actualiza solo, pero **el impreso hay que volver a
   imprimirlo**.
-- *Invitados*: tiempo de navegación, espera para volver a entrar, velocidad y
-  modo prueba.
+- *Invitados*: tiempo de navegación, espera para volver a entrar y velocidad.
 - *Puntos de acceso*: la malla, su salud y sumar AP nuevos (ver abajo).
 - *Mantenimiento*: reinicio nocturno y copia de seguridad automática.
 - *API de cédulas*: si la API que completa los nombres anda, con
   **Comprobar ahora** y las credenciales (ver *Sobre el nombre del cliente*).
-- *Acciones*: reiniciar todos los AP, respaldo a mano, **Abrir UniFi** y
-  borrar usuarios. *Abrir UniFi* (desde la 1.29.0) pide la clave de
+- *Acciones*: reiniciar todos los AP, respaldo a mano, y **Abrir UniFi**.
+  *Abrir UniFi* (desde la 1.29.0) pide la clave de
   administrador (por ahora, la misma del panel) y abre la configuración de
   UniFi en otra pestaña, directo en su tablero. UniFi pide después su propio
   usuario y contraseña. A mano, la dirección es

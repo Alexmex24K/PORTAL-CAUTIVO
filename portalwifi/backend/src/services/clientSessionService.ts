@@ -790,53 +790,6 @@ async function guardarNombreEscritoPorCliente(
     );
 }
 
-// TEMPORAL (pedido explícito para pruebas): borra TODOS los clientes
-// registrados y su historial de sesiones. Pensado para poder repetir el flujo
-// de registro desde cero durante las pruebas. Quitar antes de producción.
-//
-// Devuelve también las MAC afectadas: borrar solo la base no alcanza para que
-// el portal vuelva a pedir los datos, porque UniFi sigue considerando
-// autorizados a esos dispositivos hasta que se les revoca la autorización
-// explícitamente (ver desautorizarClienteUnifi en la ruta que llama a esto).
-export async function borrarTodosLosClientes(): Promise<{
-    clientes: number;
-    sesiones: number;
-    macs: string[];
-    macsExclusivas: string[];
-}> {
-    return withTransaction(async (dbClient) => {
-        const macsRes = await dbClient.query<{ mac_address: string }>(
-            "SELECT DISTINCT mac_address FROM wifi_sessions"
-        );
-
-        // Igual que al borrar una persona sola: lo que hace exclusivo a un
-        // cliente se indexa por MAC y no cuelga de wifi_clients, así que sin
-        // esto quedaban todos en "Clientes exclusivos" después de vaciar la
-        // lista de registrados.
-        const exclusivas = await dbClient.query<{ mac_address: string }>(
-            `SELECT mac_address FROM client_bandwidth
-              UNION
-             SELECT mac_address FROM client_session_time`
-        );
-        await dbClient.query("DELETE FROM client_bandwidth");
-        await dbClient.query("DELETE FROM client_session_time");
-        // client_pending_params tampoco cuelga de wifi_clients con cascada:
-        // sin este DELETE quedarían pendientes fantasma de cédulas que ya no
-        // existen en ningún lado.
-        await dbClient.query("DELETE FROM client_pending_params");
-
-        // Las sesiones primero por la foreign key hacia wifi_clients.
-        const sesiones = await dbClient.query("DELETE FROM wifi_sessions");
-        const clientes = await dbClient.query("DELETE FROM wifi_clients");
-        return {
-            clientes: clientes.rowCount ?? 0,
-            sesiones: sesiones.rowCount ?? 0,
-            macs: macsRes.rows.map((r) => r.mac_address),
-            macsExclusivas: exclusivas.rows.map((r) => r.mac_address),
-        };
-    });
-}
-
 // Guarda lo consumido por cada MAC conectada en su sesión activa. Se queda
 // con el máximo: los contadores de UniFi se reinician al reasociarse un
 // equipo, y bajar el valor perdería lo que ya había gastado en esa sesión.

@@ -11,7 +11,7 @@ import { aplicarTopeCliente, ipDeCliente } from "./mikrotikService";
 // Se lleva lo que costaría trabajo volver a cargar a mano:
 //
 //   - La configuración general: duración de sesión, espera de reconexión,
-//     velocidad predeterminada y el modo prueba.
+//     y velocidad predeterminada.
 //   - Quién es cada persona: cédula, nombre y sus teléfonos.
 //   - La velocidad propia de cada equipo, para los que tienen uno distinto al
 //     del resto.
@@ -67,7 +67,6 @@ const CLAVES_DE_CONFIGURACION = [
     "reconnect_cooldown_seconds",
     "default_down_mbps",
     "default_up_mbps",
-    "pedir_datos_siempre",
 ];
 
 // ---------------------------------------------------------------------------

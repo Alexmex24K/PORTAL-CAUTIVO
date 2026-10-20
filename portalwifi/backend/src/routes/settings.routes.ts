@@ -5,7 +5,6 @@ import { requireAuth } from "../middleware/auth";
 import {
     getSessionDurationSeconds,
     getReconnectCooldownSeconds,
-    getPedirDatosSiempre,
     getDefaultDownMbps,
     getDefaultUpMbps,
     setSetting,
@@ -34,13 +33,11 @@ async function leerConfiguracion() {
         reconnectCooldownSeconds,
         defaultDownMbps,
         defaultUpMbps,
-        pedirDatosSiempre,
     ] = await Promise.all([
         getSessionDurationSeconds(),
         getReconnectCooldownSeconds(),
         getDefaultDownMbps(),
         getDefaultUpMbps(),
-        getPedirDatosSiempre(),
     ]);
 
     // Los dos de la copia automática salen del mismo lugar para que el panel
@@ -53,7 +50,6 @@ async function leerConfiguracion() {
         reconnect_cooldown_seconds: reconnectCooldownSeconds,
         default_down_mbps: defaultDownMbps,
         default_up_mbps: defaultUpMbps,
-        pedir_datos_siempre: pedirDatosSiempre,
         respaldo_automatico_activo: respaldo.activo,
         reinicio_ap_nocturno: reinicioAp,
     };
@@ -73,7 +69,6 @@ const updateSchema = z.object({
     // 0 = sin límite de velocidad.
     default_down_mbps: z.number().int().min(0).max(10_000).optional(),
     default_up_mbps: z.number().int().min(0).max(10_000).optional(),
-    pedir_datos_siempre: z.boolean().optional(),
     respaldo_automatico_activo: z.boolean().optional(),
     reinicio_ap_nocturno: z.boolean().optional(),
 });
@@ -204,9 +199,6 @@ settingsRouter.put("/", requireAuth, async (req, res, next) => {
         }
         if (updates.reconnect_cooldown_seconds !== undefined) {
             await setSetting("reconnect_cooldown_seconds", String(updates.reconnect_cooldown_seconds), updatedBy);
-        }
-        if (updates.pedir_datos_siempre !== undefined) {
-            await setSetting("pedir_datos_siempre", String(updates.pedir_datos_siempre), updatedBy);
         }
 
         if (updates.respaldo_automatico_activo !== undefined) {

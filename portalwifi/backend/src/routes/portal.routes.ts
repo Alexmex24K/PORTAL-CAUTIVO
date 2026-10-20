@@ -12,7 +12,6 @@ import {
     unifiConfigurado,
     listarClientesConectadosUnifi,
 } from "../services/unifiService";
-import { getPedirDatosSiempre } from "../services/settingsService";
 import {
     estaBloqueado,
     reaplicarAnchoDeBandaSiCorresponde,
@@ -196,18 +195,6 @@ portalRouter.get("/check", validateRateLimiter, async (req, res, next) => {
 
         const estado = await evaluarEstadoMac(mac);
 
-        // Con "pedir los datos siempre" encendido no hay atajo: al dispositivo
-        // conocido se lo trata como si fuera la primera vez, así que el portal
-        // muestra el formulario completo en vez del botón "Conectarme".
-        //
-        // El estado de espera (cooldown) NO se toca: es un freno para el que
-        // acaba de agotar su tiempo, y saltearlo dejaría reconectarse sin
-        // pausa una y otra vez.
-        if (estado.estado === "conocido" && (await getPedirDatosSiempre())) {
-            res.json({ estado: "desconocido", segundosRestantesCooldown: null });
-            return;
-        }
-
         res.json({
             estado: estado.estado,
             segundosRestantesCooldown: estado.segundosRestantesCooldown ?? null,
@@ -378,19 +365,6 @@ portalRouter.post("/reconnect", validateRateLimiter, async (req, res, next) => {
         }
 
         const data = parsed.data;
-
-        // Con "pedir los datos siempre" encendido este atajo no existe. Se
-        // valida ACÁ y no solo en /check porque el endpoint es público: sin
-        // esto, un teléfono que ya lo hubiera usado antes podría seguir
-        // llamándolo directo y saltarse el formulario, que es justo lo que el
-        // ajuste quiere impedir.
-        if (await getPedirDatosSiempre()) {
-            res.status(409).json({
-                authorized: false,
-                error: "Necesitamos tus datos para activar el acceso.",
-            });
-            return;
-        }
 
         // Mismo control que en /register: este endpoint es público, así que un
         // dispositivo bloqueado con MAC ya conocida podría llamarlo directo y

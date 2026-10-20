@@ -19,8 +19,7 @@ interface Props {
     onCancelar: () => void;
 }
 
-// Igual que ConfirmDialog, pero para acciones destructivas (borrar todos los
-// clientes registrados) que además de "¿estás seguro?" piden re-confirmar
+// Igual que ConfirmDialog, pero para acciones delicadas que además de "¿estás seguro?" piden re-confirmar
 // la contraseña de la sesión actual. La verificación pasa por el backend
 // (no compara nada en el navegador) y no cierra ni cambia la sesión.
 export function PasswordConfirmDialog({

@@ -20,6 +20,25 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.32.0 — 2026-10-19
+
+Se quitan dos funciones que eran solo para las pruebas (lo mismo que la
+instalación original en su 1.33.0).
+
+- **Fuera "Borrar usuarios registrados (temporal)"** (*Configuración →
+  Acciones*): la tarjeta, el diálogo, `api.purgeClients`, la ruta
+  `DELETE /api/clients/all` y `borrarTodosLosClientes()`. Para borrar a una
+  persona sigue estando *Editar → Borrar cliente*. Las entradas viejas "Borró
+  los usuarios registrados" del registro de actividad se siguen leyendo.
+- **Fuera el "Modo prueba"** (*Configuración → Invitados*), el ajuste
+  `pedir_datos_siempre`: el interruptor, su CSS, el ajuste en `/api/settings`
+  y los dos controles del portal (`/check` y `/reconnect`). El que se registró
+  en las últimas 24 h entra siempre con "Conectarme".
+- Migración `036_sin_modo_prueba.sql`: borra la fila del ajuste. Un respaldo
+  viejo que lo traiga se restaura igual (la clave ya no se carga).
+- Manual del administrador y "QUE HACER SI FALLA EL WIFI.txt" sin esas dos
+  funciones.
+
 ## 1.31.0 — 2026-10-19
 
 Los textos que describen cada acción del panel eran largos, redundantes u
