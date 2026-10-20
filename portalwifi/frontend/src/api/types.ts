@@ -112,7 +112,6 @@ export interface SettingsResponse {
     /** Encendido: a cada conexión se le piden cédula y teléfono de nuevo,
      *  aunque el dispositivo ya se haya registrado. Apagado: el conocido
      *  vuelve a entrar con un solo botón. */
-    pedir_datos_siempre: boolean;
     /** Interruptor de la copia de seguridad automática (cada 4 horas). */
     respaldo_automatico_activo: boolean;
     reinicio_ap_nocturno: boolean;

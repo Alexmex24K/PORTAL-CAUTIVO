@@ -2773,26 +2773,6 @@ nav button {
     }
 }
 
-/* La nota y el aviso del modo prueba.
-   La nota explica el límite del modo —lo que NO puede hacer— y va siempre. El
-   aviso solo aparece con el modo encendido: es lo que evita que quede activo
-   por olvido y todos los clientes habituales terminen escribiendo su cédula en
-   cada visita. */
-.fila-ajuste-nota {
-    margin-top: 6px;
-    opacity: 0.85;
-}
-
-.fila-ajuste-aviso {
-    margin-top: 6px;
-    padding: 8px 10px;
-    border-left: 3px solid var(--warning);
-    border-radius: 0 6px 6px 0;
-    background: color-mix(in srgb, var(--warning) 12%, transparent);
-    color: var(--text);
-    font-weight: 500;
-}
-
 /* ---------------------------------------------------------------------------
    Respaldo: exportar / importar
    --------------------------------------------------------------------------- */

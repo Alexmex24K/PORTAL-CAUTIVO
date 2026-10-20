@@ -164,8 +164,6 @@ Lo primero, siempre: abrir el PANEL y mirar las 4 luces de arriba.
   - No apagar ni desenchufar el SERVIDOR para "arreglar" algo.
   - No tocar la configuración del router (MikroTik) ni de UniFi sin
     Sistemas.
-  - No usar "Borrar todo" (Configuración -> Acciones): borra todos
-    los clientes registrados y no se puede deshacer.
   - No copiar los respaldos ni los registros a lugares abiertos:
     tienen cédulas y teléfonos de clientes.
 

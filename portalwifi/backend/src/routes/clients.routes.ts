@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
 import {
-    borrarTodosLosClientes,
     obtenerSesionesRecientes,
     obtenerTodasLasSesiones,
     obtenerResumenClientes,
@@ -145,49 +144,6 @@ clientsRouter.get("/export", requireAuth, async (req, res, next) => {
         }
 
         res.status(400).json({ error: "Formato inválido, usar ?format=excel, ?format=pdf o ?format=txt" });
-    } catch (err) {
-        next(err);
-    }
-});
-
-// DELETE /api/clients/all — TEMPORAL (pedido para pruebas): borra todos los
-// clientes registrados y su historial. Quitar antes de producción.
-clientsRouter.delete("/all", requireAuth, async (req, res, next) => {
-    try {
-        const { macs, macsExclusivas, ...resultado } = await borrarTodosLosClientes();
-
-        // Igual que al borrar una sola persona: las colas del router se van con
-        // ellos, para que no queden límites apuntando a direcciones que van a
-        // reutilizar otros invitados.
-        await Promise.allSettled(macsExclusivas.map((mac) => quitarTopeCliente(mac)));
-
-        // Borrar la base no alcanza: si UniFi todavía considera autorizado a
-        // un MAC, el portal no le vuelve a pedir cédula/teléfono aunque ya no
-        // quede ningún rastro en nuestra base. Se revoca uno por uno — si
-        // alguno falla (UniFi caído, etc.) no debe tumbar el borrado, que ya
-        // se aplicó igual en la base de datos.
-        const resultadosUnifi = await Promise.allSettled(
-            macs.map((mac) => desautorizarClienteUnifi({ clientMac: mac }))
-        );
-        const macsNoRevocadas = resultadosUnifi.filter(
-            (r) => r.status !== "fulfilled" || r.value !== true
-        ).length;
-        if (macsNoRevocadas > 0) {
-            logger.warn(
-                { total: macs.length, sinRevocar: macsNoRevocadas },
-                "No se pudo revocar la autorización de UniFi de algunos clientes borrados"
-            );
-        }
-
-        await recordAudit({
-            action: "clients_purged",
-            actor: req.user?.username,
-            actorId: req.user?.id,
-            ipAddress: req.ip ?? null,
-            metadata: { ...resultado, macsDesautorizadas: macs.length - macsNoRevocadas, macsSinRevocar: macsNoRevocadas },
-        });
-
-        res.json(resultado);
     } catch (err) {
         next(err);
     }

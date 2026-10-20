@@ -321,7 +321,6 @@ export const api = {
         ),
 
     // TEMPORAL (solo para pruebas): borra todos los clientes registrados.
-    purgeClients: () => request<{ clientes: number; sesiones: number }>("/clients/all", { method: "DELETE" }),
 
     // ---- Dispositivos conectados y su control ----
     connected: () => request<{ clientes: ClienteConectado[] }>("/control/connected"),

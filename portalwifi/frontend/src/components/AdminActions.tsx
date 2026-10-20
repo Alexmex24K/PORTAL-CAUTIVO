@@ -21,8 +21,6 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
     const [restarting, setRestarting] = useState(false);
     const [mensaje, setMensaje] = useState<MensajeToast | null>(null);
     const [confirmReinicio, setConfirmReinicio] = useState(false);
-    const [confirmBorrado, setConfirmBorrado] = useState(false);
-    const [borrando, setBorrando] = useState(false);
     const [respaldoAbierto, setRespaldoAbierto] = useState(false);
     const [claveUnifi, setClaveUnifi] = useState(false);
     // La dirección que dio el servidor al aceptar la clave. Va en una ref y
@@ -75,21 +73,6 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
         }
     }
 
-    async function handlePurge(): Promise<void> {
-        setConfirmBorrado(false);
-        if (borrando) return;
-        setBorrando(true);
-        setMensaje(null);
-        try {
-            const r = await api.purgeClients();
-            setMensaje({ texto: `Borrados ${r.clientes} cliente(s) y ${r.sesiones} sesión(es).`, tipo: "ok" });
-        } catch (err) {
-            setMensaje({ texto: err instanceof ApiError ? err.message : "Error borrando los clientes", tipo: "error" });
-        } finally {
-            setBorrando(false);
-        }
-    }
-
     // Desde la 1.14.0 vive en la pestaña Acciones de Configuración, con las
     // mismas piezas de informe que el resto de la pantalla.
     return (
@@ -115,8 +98,6 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
                     </div>
                 </Tarjeta>
 
-                {/* Va antes del borrado a propósito: es la red de seguridad de lo
-                    que viene abajo. */}
                 <Tarjeta
                     titulo="Respaldo a mano"
                     bajada="Configuración y clientes, en un archivo."
@@ -137,27 +118,6 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
                     <div>
                         <button className="btn-secondary" type="button" onClick={() => setClaveUnifi(true)}>
                             Abrir UniFi
-                        </button>
-                    </div>
-                </Tarjeta>
-            </div>
-
-            {/* TEMPORAL: pedido solo para poder repetir el registro durante las
-                pruebas. Quitar cuando se pida. */}
-            <div className="est-fila">
-                <Tarjeta
-                    tono="riesgo"
-                    titulo="Borrar usuarios registrados (temporal)"
-                    bajada="No se puede deshacer: hacé un respaldo antes."
-                >
-                    <div>
-                        <button
-                            className="portal-btn portal-btn-peligro"
-                            type="button"
-                            onClick={() => setConfirmBorrado(true)}
-                            disabled={borrando}
-                        >
-                            {borrando ? "Borrando…" : "Borrar todo"}
                         </button>
                     </div>
                 </Tarjeta>
@@ -194,19 +154,6 @@ export function AdminActions({ onReinicioConfirmado, onRespaldoRestaurado }: Pro
                 verificar={verificarClaveUnifi}
                 onConfirmar={() => abrirUnifi(enlaceUnifi.current)}
                 onCancelar={() => setClaveUnifi(false)}
-            />
-
-            <PasswordConfirmDialog
-                abierto={confirmBorrado}
-                titulo="Se van a borrar TODOS los usuarios registrados."
-                descripcion="No se puede deshacer. Hacé un respaldo antes."
-                cambios={[
-                    { etiqueta: "Clientes registrados", antes: "Todos", despues: "Ninguno" },
-                    { etiqueta: "Historial de sesiones", antes: "Todo", despues: "Vacío" },
-                ]}
-                textoConfirmar="Sí, borrar todo"
-                onConfirmar={() => void handlePurge()}
-                onCancelar={() => setConfirmBorrado(false)}
             />
         </Seccion>
     );

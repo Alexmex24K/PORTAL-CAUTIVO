@@ -68,7 +68,7 @@ const verifyPasswordSchema = z.object({ password: z.string().min(1).max(200) });
 
 // POST /api/auth/verify-password — confirma la contraseña del usuario YA
 // autenticado (no crea sesión ni la cambia). Se usa antes de acciones
-// destructivas como borrar todos los clientes registrados.
+// delicadas (editar una persona, cambiar la API de cédulas).
 authRouter.post("/verify-password", requireAuth, loginRateLimiter, async (req, res, next) => {
     try {
         const parsed = verifyPasswordSchema.safeParse(req.body);
