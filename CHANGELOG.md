@@ -20,6 +20,12 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.32.1 — 2026-10-19
+
+- Se quitó un comentario que había quedado huérfano en `frontend/src/api/types.ts`
+  al sacar el "Modo prueba" (1.32.0): describía el ajuste
+  `pedir_datos_siempre`, que ya no existe. No cambia nada del funcionamiento.
+
 ## 1.32.0 — 2026-10-19
 
 Se quitan dos funciones que eran solo para las pruebas (lo mismo que la
