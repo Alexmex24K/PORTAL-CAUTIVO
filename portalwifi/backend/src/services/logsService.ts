@@ -67,10 +67,13 @@ const ACCIONES_LEGIBLES: Record<string, string> = {
     cedula_api_recuperada: "La API de cédulas se recuperó",
     cedula_api_comprobada: "Comprobó la API de cédulas",
     cedula_api_credenciales_cambiadas: "Cambió las credenciales de la API de cédulas",
-    promo_subida: "Subió una promoción",
-    promo_activada: "Activó la promoción",
-    promo_desactivada: "Desactivó la promoción",
-    promo_eliminada: "Eliminó la promoción",
+    promo_subida: "Agregó una publicidad",
+    promo_activada: "Encendió la publicidad",
+    promo_desactivada: "Apagó la publicidad",
+    promo_eliminada: "Quitó una publicidad",
+    promo_reordenada: "Cambió el orden de la publicidad",
+    promo_pausada: "Pausó una publicidad",
+    promo_reanudada: "Volvió a encender una publicidad",
 };
 
 function describir(accion: string): string {

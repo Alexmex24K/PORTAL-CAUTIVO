@@ -5,7 +5,7 @@ import { spawn } from "child_process";
 import { pool } from "../db/pool";
 import { logger } from "../config/logger";
 import { crearNotificacion } from "./notificacionesService";
-import { directorioOriginales, directorioSubidas, obtenerPromo, rutaArchivo, rutaOriginal, type PromoRow } from "./promoService";
+import { directorioOriginales, directorioSubidas, obtenerArchivo, rutaArchivo, rutaOriginal, type PromoArchivoRow } from "./promoService";
 
 // COMPRESIÓN AUTOMÁTICA DE LA PUBLICIDAD (1.16.0)
 //
@@ -26,12 +26,13 @@ import { directorioOriginales, directorioSubidas, obtenerPromo, rutaArchivo, rut
 //   WebP                  ≤ 1080 px de ancho, calidad 85.
 //
 // Reglas:
-//   - Lo subido se publica en el acto (promoService.guardarPromo): el portal
+//   - Lo subido se publica en el acto (promoService.agregarArchivo): el portal
 //     nunca se queda sin publicidad mientras se procesa.
+//   - Desde la 1.35.0 (carrusel) cada publicidad se procesa por su id.
 //   - Si el resultado no pesa menos, se deja lo subido ("sin_cambio").
 //   - Lo subido se guarda en uploads/promo/originales/ para poder volver.
 //   - Si ffmpeg falla, queda lo subido y un aviso en la campanita.
-//   - Si mientras tanto se sube otra cosa, el resultado se descarta.
+//   - Si mientras tanto esa publicidad se quitó, el resultado se descarta.
 //
 // Corre con prioridad baja (nice) para no quitarle CPU al portal: el
 // servidor es viejo (sin AVX) y codificar 10 s de video lleva medio minuto.
@@ -155,23 +156,24 @@ async function planPara(mime: string, entrada: string): Promise<Plan | null> {
     return null;
 }
 
-async function marcar(archivo: string, estado: PromoRow["optimizacion"], detalle: string | null, bytesFinal: number | null) {
+async function marcar(id: string, archivo: string, estado: PromoArchivoRow["optimizacion"], detalle: string | null, bytesFinal: number | null) {
     await pool.query(
-        `UPDATE promo SET optimizacion = $2, optimizacion_detalle = $3, bytes_final = $4
-          WHERE id = 1 AND archivo = $1`,
-        [archivo, estado, detalle, bytesFinal]
+        `UPDATE promo_archivos SET optimizacion = $3, optimizacion_detalle = $4, bytes_final = $5
+          WHERE id = $1 AND archivo = $2`,
+        [id, archivo, estado, detalle, bytesFinal]
     );
 }
 
-async function optimizar(archivo: string): Promise<void> {
-    const promo = await obtenerPromo();
-    if (!promo || promo.archivo !== archivo) return; // ya se subió otra cosa
+async function optimizar(id: string, archivo: string): Promise<void> {
+    const promo = await obtenerArchivo(id);
+    if (!promo || promo.archivo !== archivo) return; // se quitó o ya cambió
     const entrada = rutaArchivo(archivo);
     const antes = (await fs.promises.stat(entrada)).size;
 
     const plan = await planPara(promo.mime_type, entrada);
     if (!plan) {
         await marcar(
+            id,
             archivo,
             "sin_cambio",
             promo.mime_type === "image/gif" ? "Los GIF se publican tal cual, sin comprimir." : "Formato sin optimización.",
@@ -186,7 +188,7 @@ async function optimizar(archivo: string): Promise<void> {
         await fs.promises.rm(plan.salida, { force: true });
         const motivo = r.codigo === null ? "tardó demasiado" : r.error.split("\n").filter(Boolean).slice(-1)[0] ?? "error";
         logger.warn({ archivo, motivo }, "No se pudo optimizar la publicidad; queda la original");
-        await marcar(archivo, "fallo", motivo.slice(0, 300), antes);
+        await marcar(id, archivo, "fallo", motivo.slice(0, 300), antes);
         await crearNotificacion({
             tipo: "promo_no_optimizada",
             titulo: "La publicidad no se pudo optimizar",
@@ -199,19 +201,19 @@ async function optimizar(archivo: string): Promise<void> {
     const despues = (await fs.promises.stat(plan.salida)).size;
     if (despues >= antes) {
         await fs.promises.rm(plan.salida, { force: true });
-        await marcar(archivo, "sin_cambio", "Ya era liviano: se dejó como se subió.", antes);
+        await marcar(id, archivo, "sin_cambio", "Ya era liviano: se dejó como se subió.", antes);
         logger.info({ archivo, antes, despues }, "Publicidad: la versión optimizada no pesaba menos; queda la original");
         return;
     }
 
-    // Se cambia sólo si nadie subió otra cosa mientras tanto.
+    // Se cambia sólo si la publicidad sigue ahí con el mismo archivo.
     const nuevo = path.basename(plan.salida);
     const { rowCount } = await pool.query(
-        `UPDATE promo SET archivo = $2, mime_type = $3, tipo = $4, bucle = $5,
+        `UPDATE promo_archivos SET archivo = $2, mime_type = $3, tipo = $4, bucle = $5,
                 archivo_original = $1, mime_original = mime_type, tipo_original = tipo,
                 bytes_final = $6, optimizacion = 'optimizada', optimizacion_detalle = NULL, updated_at = now()
-          WHERE id = 1 AND archivo = $1`,
-        [archivo, nuevo, plan.mime, plan.tipo, plan.bucle, despues]
+          WHERE id = $7 AND archivo = $1`,
+        [archivo, nuevo, plan.mime, plan.tipo, plan.bucle, despues, id]
     );
     if (!rowCount) {
         await fs.promises.rm(plan.salida, { force: true });
@@ -230,38 +232,42 @@ async function optimizar(archivo: string): Promise<void> {
 // De a una: dos subidas seguidas no corren dos ffmpeg a la vez.
 let cola: Promise<void> = Promise.resolve();
 
-export function optimizarEnSegundoPlano(archivo: string): void {
+export function optimizarEnSegundoPlano(id: string, archivo: string): void {
     cola = cola
-        .then(() => optimizar(archivo))
+        .then(() => optimizar(id, archivo))
         .catch(async (err) => {
-            logger.error({ err, archivo }, "Error optimizando la publicidad");
-            await marcar(archivo, "fallo", "Error inesperado.", null).catch(() => undefined);
+            logger.error({ err, id, archivo }, "Error optimizando la publicidad");
+            await marcar(id, archivo, "fallo", "Error inesperado.", null).catch(() => undefined);
         });
 }
 
-// Al arrancar: si el backend se reinició a mitad de una optimización, se retoma.
+// Al arrancar: si el backend se reinició a mitad de una optimización, se
+// retoman todas las que quedaron a medias.
 export async function retomarOptimizacionPendiente(): Promise<void> {
     try {
-        const promo = await obtenerPromo();
-        if (promo?.optimizacion === "optimizando") optimizarEnSegundoPlano(promo.archivo);
+        const { rows } = await pool.query<{ id: string; archivo: string }>(
+            "SELECT id, archivo FROM promo_archivos WHERE optimizacion = 'optimizando' ORDER BY orden"
+        );
+        for (const r of rows) optimizarEnSegundoPlano(r.id, r.archivo);
     } catch (err) {
         logger.warn({ err }, "No se pudo revisar si había una optimización pendiente");
     }
 }
 
 // Volver al archivo tal como se subió (botón del panel).
-export async function usarOriginal(): Promise<PromoRow> {
-    const promo = await obtenerPromo();
+export async function usarOriginal(id: string): Promise<PromoArchivoRow> {
+    const promo = await obtenerArchivo(id);
     if (!promo?.archivo_original) throw new Error("No hay un original guardado");
     const optimizado = promo.archivo;
     await fs.promises.rename(rutaOriginal(promo.archivo_original), rutaArchivo(promo.archivo_original));
     await pool.query(
-        `UPDATE promo SET archivo = archivo_original, mime_type = mime_original, tipo = tipo_original, bucle = false,
+        `UPDATE promo_archivos SET archivo = archivo_original, mime_type = mime_original, tipo = tipo_original, bucle = false,
                 archivo_original = NULL, mime_original = NULL, tipo_original = NULL,
                 bytes_final = bytes_original, optimizacion = 'original', updated_at = now()
-          WHERE id = 1`
+          WHERE id = $1`,
+        [id]
     );
     await pool.query("UPDATE promo_vistas SET archivo = $2 WHERE archivo = $1", [optimizado, promo.archivo_original]);
     await fs.promises.rm(rutaArchivo(optimizado), { force: true });
-    return (await obtenerPromo())!;
+    return (await obtenerArchivo(id))!;
 }

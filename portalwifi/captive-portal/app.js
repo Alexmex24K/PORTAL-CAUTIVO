@@ -693,7 +693,11 @@
     //
     // Nada de esto puede trabar el portal: si el servidor no contesta, la
     // publicidad y la salida siguen igual.
-    function registrarVistaDePromo() {
+    //
+    // CARRUSEL (1.35.0): este aviso es el que gasta el turno. El servidor
+    // contesta cuál publicidad le tocó (`alAsignar`); casi siempre es la que
+    // ya se precargó (`esperado`).
+    function registrarVistaDePromo(esperado, alAsignar) {
         var id = null;
         var inicio = Date.now();
         var cerrada = false;
@@ -729,7 +733,7 @@
             fetch("/api/portal/promo/vista", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ mac: clientMac }),
+                body: JSON.stringify(esperado ? { mac: clientMac, esperado: esperado } : { mac: clientMac }),
             })
                 .then(function (res) {
                     return res.json();
@@ -737,10 +741,13 @@
                 .then(function (data) {
                     id = data && data.id ? data.id : null;
                     if (id && pendiente !== null) enviar(pendiente);
+                    alAsignar(data && data.archivo && data.archivo.url ? data.archivo : null);
                 })
-                .catch(function () {});
+                .catch(function () {
+                    alAsignar(null);
+                });
         } catch (e) {
-            /* idem */
+            alAsignar(null);
         }
 
         function alOcultarse() {
@@ -759,11 +766,26 @@
         };
     }
 
-    function mostrarPromo(promo, redirectUrl) {
+    // Cuánto se espera la respuesta del turno antes de mostrar la precargada.
+    var ESPERA_TURNO_MS = 1500;
+
+    function mostrarPromo(precargada, redirectUrl) {
         ocultarTodosLosPaneles();
         elPanelPromo.classList.remove("oculto");
 
-        var vista = registrarVistaDePromo();
+        // Se muestra la que asigne el servidor; si no contesta a tiempo, la
+        // precargada. Nunca se queda esperando.
+        var elegida = null;
+        var vista = registrarVistaDePromo(precargada.id, function (asignada) {
+            if (elegida) return;
+            elegida = asignada || precargada;
+            exhibir(elegida);
+        });
+        setTimeout(function () {
+            if (elegida) return;
+            elegida = precargada;
+            exhibir(elegida);
+        }, ESPERA_TURNO_MS);
 
         var yaAvanzo = false;
         function avanzar() {
@@ -783,21 +805,23 @@
             salirCuandoElApDejePasar(redirectUrl, ESPERA_MINIMA_MS);
         }
 
-        if (promo.tipo === "video") {
-            // Si ya se precargó, no se vuelve a asignar: eso tiraría lo bajado.
-            if (promoPrecargada !== promo.url) elPromoVideo.src = promo.url;
-            elPromoVideo.classList.remove("oculto");
-            // Un GIF que el servidor convirtió a video (1.16.0) se repite
-            // como el GIF original, durante el tiempo de una animación.
-            elPromoVideo.loop = promo.bucle === true;
-            relojDelVideo(avanzar, promo.bucle === true);
-            // autoplay con muted+playsinline (ya en el HTML) para que los
-            // navegadores de celular lo dejen arrancar solo, sin toque previo.
-            elPromoVideo.play().catch(function () {});
-        } else {
-            if (promoPrecargada !== promo.url) elPromoImg.src = promo.url;
-            elPromoImg.classList.remove("oculto");
-            setTimeout(avanzar, duracionDeLaPromo(promo));
+        function exhibir(promo) {
+            if (promo.tipo === "video") {
+                // Si ya se precargó, no se vuelve a asignar: eso tiraría lo bajado.
+                if (promoPrecargada !== promo.url) elPromoVideo.src = promo.url;
+                elPromoVideo.classList.remove("oculto");
+                // Un GIF que el servidor convirtió a video (1.16.0) se repite
+                // como el GIF original, durante el tiempo de una animación.
+                elPromoVideo.loop = promo.bucle === true;
+                relojDelVideo(avanzar, promo.bucle === true);
+                // autoplay con muted+playsinline (ya en el HTML) para que los
+                // navegadores de celular lo dejen arrancar solo, sin toque previo.
+                elPromoVideo.play().catch(function () {});
+            } else {
+                if (promoPrecargada !== promo.url) elPromoImg.src = promo.url;
+                elPromoImg.classList.remove("oculto");
+                setTimeout(avanzar, duracionDeLaPromo(promo));
+            }
         }
     }
 

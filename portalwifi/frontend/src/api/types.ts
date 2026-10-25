@@ -326,21 +326,37 @@ export interface ArchivoDeLogs {
 
 export type TipoPromo = "imagen" | "gif" | "video";
 
-export interface PromoResponse {
+// Carrusel de publicidad (1.35.0): una lista en orden; a cada cliente le toca
+// la siguiente.
+export interface OptimizacionPromo {
+    estado: "optimizando" | "optimizada" | "sin_cambio" | "fallo" | "original" | null;
+    detalle: string | null;
+    bytesOriginal: number | null;
+    bytesFinal: number | null;
+    hayOriginal: boolean;
+}
+
+export interface PromoArchivo {
+    id: string;
+    orden: number;
+    // false = pausada: sigue en la lista pero no le toca a nadie.
     activo: boolean;
-    tipo: TipoPromo | null;
-    url: string | null;
-    actualizadoEn: string | null;
-    actualizadoPor?: string | null;
-    bucle?: boolean;
+    tipo: TipoPromo;
+    url: string;
+    actualizadoEn: string;
+    actualizadoPor: string | null;
+    bucle: boolean;
     // Compresión automática (1.16.0).
-    optimizacion?: {
-        estado: "optimizando" | "optimizada" | "sin_cambio" | "fallo" | "original" | null;
-        detalle: string | null;
-        bytesOriginal: number | null;
-        bytesFinal: number | null;
-        hayOriginal: boolean;
-    } | null;
+    optimizacion: OptimizacionPromo;
+}
+
+export interface CarruselResponse {
+    // El interruptor general "Mostrar en el portal".
+    activo: boolean;
+    maximo: number;
+    // La que le toca al próximo cliente (null si está apagado o no hay ninguna encendida).
+    siguienteId: string | null;
+    archivos: PromoArchivo[];
 }
 
 export type TipoLog = "admin" | "clientes" | "todo";
@@ -497,7 +513,7 @@ export interface Estadisticas {
         porcentajeCompletas: number;
         personas: number;
         segundosPromedio: number;
-        archivos: Array<{ archivo: string; tipo: string; mostradas: number; completas: number; vigente: boolean }>;
+        archivos: Array<{ id: string | null; archivo: string; tipo: string; mostradas: number; completas: number; vigente: boolean }>;
     };
 
     // Cortes del proveedor de internet (desde la 1.13.0).

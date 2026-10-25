@@ -781,10 +781,10 @@ function Contenido({ datos, serie, onSerie }: { datos: Estadisticas; serie: Seri
                                 {p.archivos.length > 1 && (
                                     <ul className="est-lista">
                                         {p.archivos.map((a) => (
-                                            <li key={a.archivo}>
+                                            <li key={a.id ?? a.archivo}>
                                                 <span>
                                                     {a.tipo === "video" ? "Video" : a.tipo === "gif" ? "GIF" : "Imagen"}
-                                                    {a.vigente ? " (la actual)" : ""}
+                                                    {a.vigente ? " (en el aire)" : ""}
                                                 </span>
                                                 <strong>
                                                     {num(a.completas)} / {num(a.mostradas)}
