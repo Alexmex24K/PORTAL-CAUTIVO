@@ -20,6 +20,32 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.33.0 — 2026-10-25
+
+**Carrusel de publicidad** (lo mismo que la instalación original en su 1.35.0).
+Se pueden cargar hasta 10 publicidades y van turnándose con un turno general:
+a cada cliente que se registra o se reconecta le toca la siguiente (1, 2, 3, 4,
+1…). El turno se gasta cuando la publicidad se muestra, no al abrir el portal.
+
+- Migración `037_carrusel_publicidad.sql`:
+  - `promo_archivos`, una fila por publicidad;
+  - la publicidad que había pasa a ser la 1;
+  - el interruptor general pasa a `settings.promo_activo`;
+  - el turno es la secuencia atómica `promo_turno`;
+  - `promo_vistas.promo_archivo_id`.
+- Portal:
+  - precarga la que toca sin gastar turno;
+  - `/api/portal/promo/vista` gasta el turno y devuelve la asignada;
+  - cada archivo se sirve en `/api/portal/promo/archivo/<id>`.
+  - nginx: esa dirección pasó a regla por prefijo.
+- Panel → Publicidad:
+  - el interruptor general;
+  - la lista en orden, con ↑ ↓, pausar, *Usar la original* y *Quitar*;
+  - *Agregar otra*.
+- La optimización automática funciona por publicidad. Las estadísticas se
+  agrupan por publicidad.
+- Volver atrás a la 1.32 muestra la única publicidad que había antes.
+
 ## 1.32.1 — 2026-10-19
 
 - Se quitó un comentario que había quedado huérfano en `frontend/src/api/types.ts`

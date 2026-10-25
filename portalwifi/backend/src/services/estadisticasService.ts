@@ -3,6 +3,7 @@ import { BYTES_UMBRAL_NAVEGO } from "./clientSessionService";
 import { getSessionDurationSeconds } from "./settingsService";
 import { getActiveSessionsCount } from "./statsService";
 import { resumenCortes } from "./proveedorService";
+import { carruselActivo } from "./promoService";
 
 // ---------------------------------------------------------------------------
 // Los ocho indicadores del panel de Estadísticas
@@ -128,7 +129,9 @@ export interface Estadisticas {
         porcentajeCompletas: number;
         personas: number;
         segundosPromedio: number;
-        archivos: Array<{ archivo: string; tipo: string; mostradas: number; completas: number; vigente: boolean }>;
+        // id: la publicidad del carrusel (1.35.0); null en vistas de antes que
+        // no se pudieron enlazar.
+        archivos: Array<{ id: string | null; archivo: string; tipo: string; mostradas: number; completas: number; vigente: boolean }>;
     };
 
     // 10. Cortes del proveedor de internet (desde la 1.13.0, proveedorService).
@@ -712,22 +715,28 @@ async function publicidad(desde: Date, hasta: Date): Promise<Estadisticas["publi
               WHERE mostrada_at >= $1 AND mostrada_at < $2`,
             [desde, hasta]
         ),
-        pool.query<{ archivo: string; tipo: string; mostradas: number; completas: number }>(
-            `SELECT archivo, tipo, count(*)::int AS mostradas, count(*) FILTER (WHERE completa)::int AS completas
+        // Por publicidad del carrusel (1.35.0): por id, porque el nombre del
+        // archivo cambia al optimizarla. Las vistas viejas sin id, por nombre.
+        pool.query<{ id: string | null; archivo: string; tipo: string; mostradas: number; completas: number }>(
+            `SELECT promo_archivo_id::text AS id, max(archivo) AS archivo, max(tipo) AS tipo,
+                    count(*)::int AS mostradas, count(*) FILTER (WHERE completa)::int AS completas
                FROM promo_vistas
               WHERE mostrada_at >= $1 AND mostrada_at < $2
-              GROUP BY archivo, tipo
+              GROUP BY promo_archivo_id, CASE WHEN promo_archivo_id IS NULL THEN archivo END
               ORDER BY max(mostrada_at) DESC
-              LIMIT 5`,
+              LIMIT 10`,
             [desde, hasta]
         ),
         pool.query<{ primera: Date | null }>("SELECT min(mostrada_at) AS primera FROM promo_vistas"),
-        pool.query<{ archivo: string | null }>("SELECT archivo FROM promo WHERE id = 1 AND activo"),
+        // "Vigente" = está en el aire: el carrusel encendido y ella sin pausar.
+        Promise.all([
+            carruselActivo(),
+            pool.query<{ id: string }>("SELECT id FROM promo_archivos WHERE activo"),
+        ]).then(([encendido, r]) => new Set(encendido ? r.rows.map((x) => x.id) : [])),
     ]);
     const r = resumen.rows[0];
     const mostradas = r?.mostradas ?? 0;
     const completas = r?.completas ?? 0;
-    const actual = vigente.rows[0]?.archivo ?? null;
     return {
         medidoDesde: primera.rows[0]?.primera ? new Date(primera.rows[0].primera).toISOString() : null,
         mostradas,
@@ -735,7 +744,7 @@ async function publicidad(desde: Date, hasta: Date): Promise<Estadisticas["publi
         porcentajeCompletas: mostradas > 0 ? redondear((completas / mostradas) * 100) : 0,
         personas: r?.personas ?? 0,
         segundosPromedio: redondear(r?.segundos ?? 0),
-        archivos: porArchivo.rows.map((a) => ({ ...a, vigente: a.archivo === actual })),
+        archivos: porArchivo.rows.map((a) => ({ ...a, vigente: a.id !== null && vigente.has(a.id) })),
     };
 }
 

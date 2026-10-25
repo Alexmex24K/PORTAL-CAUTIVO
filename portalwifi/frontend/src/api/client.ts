@@ -19,7 +19,7 @@ import type {
     AltaAp,
     ParametroPendiente,
     PersonaRegistrada,
-    PromoResponse,
+    CarruselResponse,
     ResumenCliente,
     RespaldoGenerado,
     ResultadoRestauracion,
@@ -484,20 +484,26 @@ export const api = {
         request<{ archivo: ArchivoDeLogs }>("/logs/archives", { method: "POST", body: JSON.stringify({}) }),
 
     // ---- Publicidad (pantalla que se muestra al conectarse) ----
-    getPromo: () => request<PromoResponse>("/promo"),
+    getPromo: () => request<CarruselResponse>("/promo"),
 
     uploadPromo: (archivo: File) => {
         const formData = new FormData();
         formData.append("archivo", archivo);
-        return subirArchivo<PromoResponse>("/promo", formData);
+        return subirArchivo<CarruselResponse>("/promo", formData);
     },
 
     setPromoActivo: (activo: boolean) =>
-        request<PromoResponse>("/promo", { method: "PATCH", body: JSON.stringify({ activo }) }),
+        request<CarruselResponse>("/promo", { method: "PATCH", body: JSON.stringify({ activo }) }),
 
-    deletePromo: () => request<{ ok: boolean }>("/promo", { method: "DELETE" }),
+    setPromoArchivoActivo: (id: string, activo: boolean) =>
+        request<CarruselResponse>(`/promo/archivos/${id}`, { method: "PATCH", body: JSON.stringify({ activo }) }),
+
+    ordenarPromo: (ids: string[]) =>
+        request<CarruselResponse>("/promo/orden", { method: "PUT", body: JSON.stringify({ ids }) }),
+
+    deletePromo: (id: string) => request<CarruselResponse>(`/promo/archivos/${id}`, { method: "DELETE" }),
     // Vuelve al archivo tal como se subió, sin optimizar (1.16.0).
-    usarPromoOriginal: () => request<PromoResponse>("/promo/original", { method: "POST" }),
+    usarPromoOriginal: (id: string) => request<CarruselResponse>(`/promo/archivos/${id}/original`, { method: "POST" }),
 
     // Cómo viene andando la copia de seguridad automática.
     estadoRespaldos(): Promise<EstadoRespaldos> {

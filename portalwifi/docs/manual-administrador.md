@@ -82,17 +82,25 @@ lleva un punto naranja).
   `https://IP-DEL-SERVIDOR:8443/manage/default/dashboard`: **no** entrar por `/manage` solo, que
   muestra "UniFi está teniendo problemas con esta dirección".
 
-**Publicidad** (rediseñada en la 1.17.0, con la misma línea que Configuración):
-arriba a la derecha dice si está *En el aire*, *Apagada* o *Sin publicidad*, y
-la pantalla responde tres preguntas:
-- *¿Qué ven los clientes al conectarse?*: la publicidad dentro de un teléfono,
-  tal como la ve el cliente (en gris si está apagada), el interruptor *Mostrar
-  en el portal*, el peso y los datos del archivo (tipo, tamaño, segundos en
-  pantalla, último cambio y quién lo hizo).
-- *Cambiar la publicidad*: se arrastra el archivo a la zona punteada o se toca
-  para elegirlo; antes de guardar se ve cómo queda. Los requisitos están a la
-  vista (video MP4/WebM/MOV o imagen JPG/PNG/WebP, hasta 10 s y 35 MB, sin
-  GIF). *Quitar la publicidad* está aparte, en rojo.
+**Publicidad** (carrusel desde la 1.35.0): se pueden cargar **hasta 10
+publicidades** y van turnándose. A cada cliente que se registra o se reconecta
+le toca **la siguiente** de la lista (turno general para todo el local): con 4,
+el primero ve la 1, el segundo la 2, el tercero la 3, el cuarto la 4 y el quinto
+vuelve a la 1. Si alguien se reconecta, ve la que sigue en ese momento, no la
+que ya vio. Abrir el portal sin registrarse no gasta turno.
+
+Arriba a la derecha dice *En el aire · N*, *Apagada* o *Sin publicidad*. La
+pantalla responde tres preguntas:
+- *¿Qué ven los clientes al conectarse?*: la que le toca al **próximo**
+  cliente, dentro de un teléfono, y el interruptor general *Mostrar en el
+  portal* (apaga todo el carrusel).
+- *Publicidades en el carrusel*: la lista en el orden del turno. Cada una tiene
+  flechas ↑ ↓ para cambiar el orden, un interruptor para **pausarla** (sigue en
+  la lista pero no le toca a nadie), *Usar la original* si se optimizó, y
+  *Quitar*. Muestra su peso y cuántas veces se vio en 7 días. Abajo, *Agregar
+  otra*: se arrastra el archivo o se toca para elegirlo, se ve cómo queda y se
+  agrega **al final**. Requisitos: video MP4/WebM/MOV o imagen JPG/PNG/WebP,
+  hasta 10 s y 35 MB, sin GIF.
 - *¿La están viendo?*: los últimos 7 días (veces mostrada, equipos, completas,
   segundos mirándola), los mismos números de Estadísticas.
 

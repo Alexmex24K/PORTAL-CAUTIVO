@@ -1,30 +1,29 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { api, ApiError } from "../api/client";
-import type { Estadisticas, PromoResponse, TipoPromo } from "../api/types";
+import type { CarruselResponse, Estadisticas, OptimizacionPromo, PromoArchivo, TipoPromo } from "../api/types";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Toast, type MensajeToast } from "./Toast";
 import { Medidor, Seccion, Tarjeta } from "./informe";
 
-// PUBLICIDAD (rediseño 1.17.0)
+// PUBLICIDAD (rediseño 1.17.0; carrusel desde la 1.35.0)
 //
-// Misma línea que la barra, Configuración y Estadísticas: se lee como un
-// informe. Tres preguntas:
-//   1. ¿Qué ven los clientes al conectarse?  la publicidad en un teléfono, si
-//      está en el aire, cuánto pesa y los datos del archivo.
-//   2. Cambiar la publicidad                  subir (arrastrando o eligiendo) y
-//      quitar, con los requisitos a la vista.
+// Se lee como un informe. Tres preguntas:
+//   1. ¿Qué ven los clientes al conectarse?  la que le toca al próximo cliente,
+//      en un teléfono, y el interruptor general.
+//   2. Publicidades en el carrusel            la lista en orden: subir, bajar,
+//      pausar, quitar y agregar otra.
 //   3. ¿La están viendo?                      los últimos 7 días, con los
 //      mismos números que Estadísticas.
 //
-// Se muestra en el portal justo después de que un cliente se registra, en vez
-// de "Conectado", mientras haya una cargada Y activa. Un solo archivo a la vez.
+// Turno general: a cada cliente que se registra o se reconecta le toca la
+// siguiente de la lista (1, 2, 3, 4, 1…). Las pausadas no entran en el turno.
 
 const DURACION_MAXIMA_VIDEO_SEGUNDOS = 10;
 const TAMANIO_MAXIMO_BYTES = 35 * 1024 * 1024;
 // Sin GIF desde la 1.16.2 (decisión del usuario).
 const TIPOS_ACEPTADOS = "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime";
 
-const PROMO_VACIA: PromoResponse = { activo: false, tipo: null, url: null, actualizadoEn: null };
+const CARRUSEL_VACIO: CarruselResponse = { activo: false, maximo: 10, siguienteId: null, archivos: [] };
 
 interface ArchivoPendiente {
     archivo: File;
@@ -58,6 +57,8 @@ function fechaHora(iso: string): string {
     return `${d.toLocaleDateString("es-VE", { day: "numeric", month: "short" })} a las ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+const nombreTipo = (t: TipoPromo): string => (t === "video" ? "Video" : t === "gif" ? "GIF" : "Imagen");
+
 // El navegador lee la duración real de un video sin subirlo: se avisa antes de
 // mandarlo si se pasa del máximo.
 function duracionDeVideo(archivo: File): Promise<number> {
@@ -76,32 +77,32 @@ function duracionDeVideo(archivo: File): Promise<number> {
     });
 }
 
-interface Medidas {
-    ancho: number;
-    alto: number;
-    segundos: number | null;
+function Medio({ a, clase }: { a: PromoArchivo; clase: string }) {
+    return a.tipo === "video" ? (
+        <video key={a.url} src={a.url} className={clase} autoPlay muted loop playsInline />
+    ) : (
+        <img key={a.url} src={a.url} className={clase} alt="" />
+    );
 }
 
 export function PromoPage() {
-    const [promo, setPromo] = useState<PromoResponse>(PROMO_VACIA);
+    const [carrusel, setCarrusel] = useState<CarruselResponse>(CARRUSEL_VACIO);
     const [cargando, setCargando] = useState(true);
     const [subiendo, setSubiendo] = useState(false);
-    const [cambiandoActivo, setCambiandoActivo] = useState(false);
-    const [borrando, setBorrando] = useState(false);
-    const [volviendo, setVolviendo] = useState(false);
-    const [confirmBorrado, setConfirmBorrado] = useState(false);
+    // Una acción a la vez (cambiar el interruptor, ordenar, pausar, quitar).
+    const [ocupado, setOcupado] = useState(false);
+    const [porQuitar, setPorQuitar] = useState<PromoArchivo | null>(null);
     const [pendiente, setPendiente] = useState<ArchivoPendiente | null>(null);
     const [mensaje, setMensaje] = useState<MensajeToast | null>(null);
     const [arrastrando, setArrastrando] = useState(false);
-    const [medidas, setMedidas] = useState<Medidas | null>(null);
     const [vistas, setVistas] = useState<Estadisticas["publicidad"] | null>(null);
     const [vistasError, setVistasError] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         api.getPromo()
-            .then(setPromo)
-            .catch(() => setPromo(PROMO_VACIA))
+            .then(setCarrusel)
+            .catch(() => setCarrusel(CARRUSEL_VACIO))
             .finally(() => setCargando(false));
         // Los mismos números de Estadísticas → Publicidad vista, últimos 7 días.
         api.estadisticas({ dias: 7 })
@@ -112,17 +113,29 @@ export function PromoPage() {
             .catch(() => setVistasError(true));
     }, []);
 
-    // Mientras el servidor la optimiza, se pregunta cada 3 segundos.
-    const optimizando = promo.optimizacion?.estado === "optimizando";
+    // Mientras el servidor optimiza alguna, se pregunta cada 3 segundos.
+    const optimizando = carrusel.archivos.some((a) => a.optimizacion.estado === "optimizando");
     useEffect(() => {
         if (!optimizando) return;
         const id = window.setInterval(() => {
-            api.getPromo().then(setPromo).catch(() => undefined);
+            api.getPromo().then(setCarrusel).catch(() => undefined);
         }, 3000);
         return () => window.clearInterval(id);
     }, [optimizando]);
 
-    useEffect(() => setMedidas(null), [promo.url]);
+    async function hacer(accion: () => Promise<CarruselResponse>, ok?: string): Promise<void> {
+        if (ocupado) return;
+        setOcupado(true);
+        setMensaje(null);
+        try {
+            setCarrusel(await accion());
+            if (ok) setMensaje({ texto: ok, tipo: "ok" });
+        } catch (err) {
+            setMensaje({ texto: err instanceof ApiError ? err.message : "No se pudo hacer el cambio", tipo: "error" });
+        } finally {
+            setOcupado(false);
+        }
+    }
 
     async function manejarArchivoSeleccionado(archivo: File): Promise<void> {
         setMensaje(null);
@@ -168,8 +181,8 @@ export function PromoPage() {
         setSubiendo(true);
         setMensaje(null);
         try {
-            setPromo(await api.uploadPromo(pendiente.archivo));
-            setMensaje({ texto: "Publicidad subida.", tipo: "ok" });
+            setCarrusel(await api.uploadPromo(pendiente.archivo));
+            setMensaje({ texto: "Publicidad agregada al carrusel.", tipo: "ok" });
             URL.revokeObjectURL(pendiente.url);
             setPendiente(null);
         } catch (err) {
@@ -179,89 +192,51 @@ export function PromoPage() {
         }
     }
 
-    async function alternarActivo(): Promise<void> {
-        if (!promo.tipo || cambiandoActivo) return;
-        setCambiandoActivo(true);
-        setMensaje(null);
-        try {
-            setPromo(await api.setPromoActivo(!promo.activo));
-        } catch (err) {
-            setMensaje({ texto: err instanceof ApiError ? err.message : "No se pudo cambiar el estado", tipo: "error" });
-        } finally {
-            setCambiandoActivo(false);
-        }
-    }
-
-    async function borrarPromo(): Promise<void> {
-        setConfirmBorrado(false);
-        setBorrando(true);
-        setMensaje(null);
-        try {
-            await api.deletePromo();
-            setPromo(PROMO_VACIA);
-            setMensaje({ texto: "Publicidad quitada.", tipo: "ok" });
-        } catch (err) {
-            setMensaje({ texto: err instanceof ApiError ? err.message : "No se pudo quitar", tipo: "error" });
-        } finally {
-            setBorrando(false);
-        }
-    }
-
-    async function volverAlOriginal(): Promise<void> {
-        setVolviendo(true);
-        try {
-            setPromo(await api.usarPromoOriginal());
-            setMensaje({ texto: "Se volvió al original.", tipo: "ok" });
-        } catch (err) {
-            setMensaje({ texto: err instanceof ApiError ? err.message : "No se pudo volver al original", tipo: "error" });
-        } finally {
-            setVolviendo(false);
-        }
+    function mover(indice: number, paso: -1 | 1): void {
+        const ids = carrusel.archivos.map((a) => a.id);
+        const destino = indice + paso;
+        if (destino < 0 || destino >= ids.length) return;
+        [ids[indice], ids[destino]] = [ids[destino], ids[indice]];
+        void hacer(() => api.ordenarPromo(ids));
     }
 
     function soltar(e: DragEvent<HTMLDivElement>): void {
         e.preventDefault();
         setArrastrando(false);
         const archivo = e.dataTransfer.files?.[0];
-        if (archivo && !subiendo && !pendiente) void manejarArchivoSeleccionado(archivo);
+        if (archivo && puedeAgregar) void manejarArchivoSeleccionado(archivo);
     }
 
-    const hay = Boolean(promo.tipo && promo.url);
-    const esVideo = promo.tipo === "video";
-    const esImagen = !esVideo && promo.tipo !== "gif";
-    const queEs = esVideo ? "un video" : esImagen ? "una imagen" : "un GIF";
-    const segundos = esVideo ? (medidas?.segundos ? Math.round(medidas.segundos) : null) : promo.tipo === "gif" ? 10 : 5;
-    const pesoActual = promo.optimizacion?.bytesFinal ?? promo.optimizacion?.bytesOriginal ?? null;
-    const estado: { luz: "verde" | "gris" | "naranja"; texto: string } = !hay
-        ? { luz: "gris", texto: "Sin publicidad" }
-        : promo.activo
-          ? { luz: "verde", texto: "En el aire" }
-          : { luz: "naranja", texto: "Apagada" };
+    const { archivos } = carrusel;
+    const encendidas = archivos.filter((a) => a.activo);
+    const siguiente = archivos.find((a) => a.id === carrusel.siguienteId) ?? encendidas[0] ?? archivos[0] ?? null;
+    const enElAire = carrusel.activo && encendidas.length > 0;
+    const lleno = archivos.length >= carrusel.maximo;
+    const puedeAgregar = !subiendo && !pendiente && !lleno;
+    const vistasDe = (id: string) => vistas?.archivos.find((v) => v.id === id) ?? null;
+
+    const estado: { luz: "verde" | "gris" | "naranja"; texto: string } =
+        archivos.length === 0
+            ? { luz: "gris", texto: "Sin publicidad" }
+            : enElAire
+              ? { luz: "verde", texto: `En el aire · ${encendidas.length}` }
+              : { luz: "naranja", texto: "Apagada" };
 
     const lecturaQueVen = cargando ? (
         <>Cargando…</>
-    ) : !hay ? (
+    ) : archivos.length === 0 ? (
         <>Sin publicidad: los clientes ven «Conectado».</>
-    ) : promo.activo ? (
+    ) : !carrusel.activo ? (
         <>
-            Cada cliente ve <strong>{queEs}</strong>
-            {segundos !== null && (
-                <>
-                    {" "}
-                    <strong>{segundos} segundos</strong>
-                </>
-            )}
-            .
-            {pesoActual !== null && (
-                <>
-                    {" "}
-                    Pesa <strong>{megas(pesoActual)}</strong>.
-                </>
-            )}
+            Hay {archivos.length} {archivos.length === 1 ? "cargada" : "cargadas"}, pero el carrusel está <strong>apagado</strong>.
         </>
+    ) : encendidas.length === 0 ? (
+        <>Todas están pausadas: los clientes ven «Conectado».</>
+    ) : encendidas.length === 1 ? (
+        <>Todos los clientes ven la misma.</>
     ) : (
         <>
-            Hay {queEs} {esImagen ? "cargada" : "cargado"}, pero <strong>{esImagen ? "apagada" : "apagado"}</strong>.
+            Van turnándose <strong>{encendidas.length}</strong>: a cada cliente le toca la siguiente.
         </>
     );
 
@@ -296,45 +271,14 @@ export function PromoPage() {
                 {/* ===================== 1. ¿QUÉ VEN LOS CLIENTES? ===================== */}
                 <Seccion titulo="¿Qué ven los clientes al conectarse?" lectura={lecturaQueVen}>
                     <div className="est-fila promo-fila">
-                        <Tarjeta titulo="En el teléfono">
-                            <div className={`promo-telefono ${hay && !promo.activo ? "promo-telefono--apagada" : ""}`}>
-                                {hay && promo.url ? (
-                                    esVideo ? (
-                                        <video
-                                            key={promo.url}
-                                            src={promo.url}
-                                            className="promo-telefono-media"
-                                            autoPlay
-                                            muted
-                                            loop
-                                            playsInline
-                                            onLoadedMetadata={(e) =>
-                                                setMedidas({
-                                                    ancho: e.currentTarget.videoWidth,
-                                                    alto: e.currentTarget.videoHeight,
-                                                    segundos: e.currentTarget.duration,
-                                                })
-                                            }
-                                        />
-                                    ) : (
-                                        <img
-                                            key={promo.url}
-                                            src={promo.url}
-                                            className="promo-telefono-media"
-                                            alt="Publicidad cargada"
-                                            onLoad={(e) =>
-                                                setMedidas({
-                                                    ancho: e.currentTarget.naturalWidth,
-                                                    alto: e.currentTarget.naturalHeight,
-                                                    segundos: null,
-                                                })
-                                            }
-                                        />
-                                    )
+                        <Tarjeta titulo="Siguiente en el portal">
+                            <div className={`promo-telefono ${siguiente && !enElAire ? "promo-telefono--apagada" : ""}`}>
+                                {siguiente ? (
+                                    <Medio a={siguiente} clase="promo-telefono-media" />
                                 ) : (
                                     <p className="promo-telefono-vacio">{cargando ? "Cargando…" : "Conectado ✓"}</p>
                                 )}
-                                {hay && !promo.activo && <span className="promo-telefono-sello">Apagada</span>}
+                                {siguiente && !enElAire && <span className="promo-telefono-sello">Apagada</span>}
                             </div>
                         </Tarjeta>
 
@@ -342,90 +286,134 @@ export function PromoPage() {
                             <div className="conf-campo">
                                 <div className="conf-campo-info">
                                     <p className="conf-campo-titulo">Mostrar en el portal</p>
-                                    {!hay && <div className="conf-campo-ayuda">Subí un archivo primero.</div>}
+                                    {archivos.length === 0 && <div className="conf-campo-ayuda">Agregá una publicidad primero.</div>}
                                 </div>
                                 <div className="conf-campo-control">
                                     <button
                                         type="button"
                                         role="switch"
-                                        aria-checked={promo.activo}
+                                        aria-checked={carrusel.activo}
                                         aria-label="Mostrar en el portal"
-                                        className={`toggle-switch ${promo.activo ? "activo" : ""}`}
-                                        onClick={() => void alternarActivo()}
-                                        disabled={!hay || cambiandoActivo}
+                                        className={`toggle-switch ${carrusel.activo ? "activo" : ""}`}
+                                        onClick={() => void hacer(() => api.setPromoActivo(!carrusel.activo))}
+                                        disabled={archivos.length === 0 || ocupado}
                                     >
                                         <span className="toggle-switch-perilla" />
                                     </button>
                                 </div>
                             </div>
-
-                            {hay && promo.optimizacion?.estado && (
-                                <div className="conf-campo">
-                                    <div className="conf-campo-info">
-                                        <p className="conf-campo-titulo">Peso</p>
-                                        <PesoPromo o={promo.optimizacion} />
-                                    </div>
-                                    {promo.optimizacion.hayOriginal && (
-                                        <div className="conf-campo-control">
-                                            <button
-                                                type="button"
-                                                className="btn-mini"
-                                                onClick={() => void volverAlOriginal()}
-                                                disabled={volviendo}
-                                                title="Sin optimizar."
-                                            >
-                                                {volviendo ? "Volviendo…" : "Usar la original"}
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            {hay && (
-                                <ul className="est-lista promo-datos">
-                                    <li>
-                                        <span>Tipo</span>
-                                        <strong>{esVideo ? "Video" : promo.tipo === "gif" ? "GIF" : "Imagen"}</strong>
-                                    </li>
-                                    {medidas && (
-                                        <li>
-                                            <span>Tamaño</span>
-                                            <strong>
-                                                {medidas.ancho} × {medidas.alto}
-                                                {medidas.alto > medidas.ancho ? " · vertical" : ""}
-                                            </strong>
-                                        </li>
-                                    )}
-                                    <li>
-                                        <span>En pantalla</span>
-                                        <strong>{segundos !== null ? `${segundos} segundos` : "—"}</strong>
-                                    </li>
-                                    {promo.actualizadoEn && (
-                                        <li>
-                                            <span>Último cambio</span>
-                                            <strong>
-                                                {fechaHora(promo.actualizadoEn)}
-                                                {promo.actualizadoPor ? ` · ${promo.actualizadoPor}` : ""}
-                                            </strong>
-                                        </li>
-                                    )}
-                                </ul>
-                            )}
+                            <ul className="est-lista promo-datos">
+                                <li>
+                                    <span>En el carrusel</span>
+                                    <strong>
+                                        {archivos.length} de {carrusel.maximo}
+                                    </strong>
+                                </li>
+                                <li>
+                                    <span>Pausadas</span>
+                                    <strong>{archivos.length - encendidas.length}</strong>
+                                </li>
+                                <li>
+                                    <span>Imagen en pantalla</span>
+                                    <strong>5 segundos</strong>
+                                </li>
+                                <li>
+                                    <span>Video en pantalla</span>
+                                    <strong>lo que dura</strong>
+                                </li>
+                            </ul>
                         </Tarjeta>
                     </div>
                 </Seccion>
 
-                {/* ======================== 2. CAMBIAR LA PUBLICIDAD ======================= */}
-                <Seccion
-                    titulo="Cambiar la publicidad"
-                    lectura={
-                        <>
-                            La nueva reemplaza a la actual <strong>al instante</strong>.
-                        </>
-                    }
-                >
-                    <div className={`est-fila ${hay ? "est-fila--2-1" : ""}`}>
-                        <Tarjeta titulo={hay ? "Reemplazar el archivo" : "Subir un archivo"}>
+                {/* =================== 2. PUBLICIDADES EN EL CARRUSEL =================== */}
+                <Seccion titulo="Publicidades en el carrusel" lectura={<>Se muestran en este orden, una por cliente.</>}>
+                    {archivos.length > 0 && (
+                        <ol className="promo-lista">
+                            {archivos.map((a, i) => {
+                                const v = vistasDe(a.id);
+                                return (
+                                    <li key={a.id} className={`promo-item ${a.activo ? "" : "promo-item--pausada"}`}>
+                                        <span className="promo-item-num">{i + 1}</span>
+                                        <div className="promo-item-mini">
+                                            <Medio a={a} clase="promo-item-media" />
+                                        </div>
+                                        <div className="promo-item-info">
+                                            <p className="promo-item-titulo">
+                                                {nombreTipo(a.tipo)}
+                                                {a.id === carrusel.siguienteId && enElAire && (
+                                                    <span className="promo-item-marca">Siguiente</span>
+                                                )}
+                                                {!a.activo && <span className="promo-item-marca promo-item-marca--pausa">Pausada</span>}
+                                            </p>
+                                            <PesoPromo o={a.optimizacion} />
+                                            <p className="conf-campo-ayuda">
+                                                {v ? `${num(v.mostradas)} vistas en 7 días · ${num(v.completas)} completas` : "Sin vistas en 7 días"}
+                                                {" · "}
+                                                {fechaHora(a.actualizadoEn)}
+                                            </p>
+                                        </div>
+                                        <div className="promo-item-acciones">
+                                            <button
+                                                type="button"
+                                                className="btn-mini"
+                                                aria-label="Subir en el orden"
+                                                title="Subir"
+                                                onClick={() => mover(i, -1)}
+                                                disabled={ocupado || i === 0}
+                                            >
+                                                ↑
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn-mini"
+                                                aria-label="Bajar en el orden"
+                                                title="Bajar"
+                                                onClick={() => mover(i, 1)}
+                                                disabled={ocupado || i === archivos.length - 1}
+                                            >
+                                                ↓
+                                            </button>
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                aria-checked={a.activo}
+                                                aria-label={a.activo ? "Pausar esta publicidad" : "Volver a encender esta publicidad"}
+                                                title={a.activo ? "Pausar" : "Encender"}
+                                                className={`toggle-switch ${a.activo ? "activo" : ""}`}
+                                                onClick={() => void hacer(() => api.setPromoArchivoActivo(a.id, !a.activo))}
+                                                disabled={ocupado}
+                                            >
+                                                <span className="toggle-switch-perilla" />
+                                            </button>
+                                            {a.optimizacion.hayOriginal && (
+                                                <button
+                                                    type="button"
+                                                    className="btn-mini"
+                                                    title="Sin optimizar."
+                                                    onClick={() => void hacer(() => api.usarPromoOriginal(a.id), "Se volvió al original.")}
+                                                    disabled={ocupado}
+                                                >
+                                                    Usar la original
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                className="btn-mini btn-mini--peligro"
+                                                onClick={() => setPorQuitar(a)}
+                                                disabled={ocupado}
+                                            >
+                                                Quitar
+                                            </button>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
+
+                    <div className="est-fila">
+                        <Tarjeta titulo={archivos.length === 0 ? "Subir una publicidad" : "Agregar otra"}>
                             <input
                                 ref={inputRef}
                                 type="file"
@@ -437,40 +425,46 @@ export function PromoPage() {
                                     if (archivo) void manejarArchivoSeleccionado(archivo);
                                 }}
                             />
-                            <div
-                                className={`promo-soltar ${arrastrando ? "promo-soltar--encima" : ""}`}
-                                role="button"
-                                tabIndex={0}
-                                aria-disabled={subiendo || pendiente !== null}
-                                onClick={() => !subiendo && !pendiente && inputRef.current?.click()}
-                                onKeyDown={(e) => {
-                                    if ((e.key === "Enter" || e.key === " ") && !subiendo && !pendiente) {
-                                        e.preventDefault();
-                                        inputRef.current?.click();
-                                    }
-                                }}
-                                onDragOver={(e) => {
-                                    e.preventDefault();
-                                    setArrastrando(true);
-                                }}
-                                onDragLeave={() => setArrastrando(false)}
-                                onDrop={soltar}
-                            >
-                                <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                                    <path
-                                        d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="1.8"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
-                                <p className="promo-soltar-titulo">
-                                    {arrastrando ? "Soltalo acá" : "Arrastrá el archivo acá, o tocá para elegirlo"}
+                            {lleno ? (
+                                <p className="est-nota">
+                                    Ya hay {carrusel.maximo}, el máximo. Quitá una para agregar otra.
                                 </p>
-                                <p className="promo-soltar-ayuda">Mejor en vertical.</p>
-                            </div>
+                            ) : (
+                                <div
+                                    className={`promo-soltar ${arrastrando ? "promo-soltar--encima" : ""}`}
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-disabled={!puedeAgregar}
+                                    onClick={() => puedeAgregar && inputRef.current?.click()}
+                                    onKeyDown={(e) => {
+                                        if ((e.key === "Enter" || e.key === " ") && puedeAgregar) {
+                                            e.preventDefault();
+                                            inputRef.current?.click();
+                                        }
+                                    }}
+                                    onDragOver={(e) => {
+                                        e.preventDefault();
+                                        setArrastrando(true);
+                                    }}
+                                    onDragLeave={() => setArrastrando(false)}
+                                    onDrop={soltar}
+                                >
+                                    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                                        <path
+                                            d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.8"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                    <p className="promo-soltar-titulo">
+                                        {arrastrando ? "Soltalo acá" : "Arrastrá el archivo acá, o tocá para elegirlo"}
+                                    </p>
+                                    <p className="promo-soltar-ayuda">Se agrega al final. Mejor en vertical.</p>
+                                </div>
+                            )}
                             <ul className="promo-requisitos" aria-label="Requisitos">
                                 <li>Video MP4, WebM o MOV</li>
                                 <li>Imagen JPG, PNG o WebP</li>
@@ -479,25 +473,6 @@ export function PromoPage() {
                                 <li className="promo-requisitos--no">Sin GIF</li>
                             </ul>
                         </Tarjeta>
-
-                        {hay && (
-                            <Tarjeta
-                                tono="riesgo"
-                                titulo="Quitar la publicidad"
-                                bajada="Para pausarla, alcanza con apagarla."
-                            >
-                                <div>
-                                    <button
-                                        type="button"
-                                        className="portal-btn portal-btn-peligro"
-                                        onClick={() => setConfirmBorrado(true)}
-                                        disabled={borrando}
-                                    >
-                                        {borrando ? "Quitando…" : "Quitar"}
-                                    </button>
-                                </div>
-                            </Tarjeta>
-                        )}
                     </div>
                 </Seccion>
 
@@ -561,12 +536,22 @@ export function PromoPage() {
             <Toast mensaje={mensaje} onCerrar={() => setMensaje(null)} />
 
             <ConfirmDialog
-                abierto={confirmBorrado}
-                titulo="Se va a quitar la publicidad cargada."
-                cambios={[{ etiqueta: "Publicidad", antes: "Cargada", despues: "Quitada" }]}
+                abierto={porQuitar !== null}
+                titulo="Se va a quitar esta publicidad del carrusel."
+                cambios={[
+                    {
+                        etiqueta: porQuitar ? `Publicidad ${archivos.findIndex((a) => a.id === porQuitar.id) + 1}` : "Publicidad",
+                        antes: "En el carrusel",
+                        despues: "Quitada",
+                    },
+                ]}
                 textoConfirmar="Sí, quitar"
-                onConfirmar={() => void borrarPromo()}
-                onCancelar={() => setConfirmBorrado(false)}
+                onConfirmar={() => {
+                    const a = porQuitar;
+                    setPorQuitar(null);
+                    if (a) void hacer(() => api.deletePromo(a.id), "Publicidad quitada.");
+                }}
+                onCancelar={() => setPorQuitar(null)}
             />
 
             {pendiente && (
@@ -598,7 +583,7 @@ export function PromoPage() {
                                 Cancelar
                             </button>
                             <button className="portal-btn" type="button" onClick={() => void confirmarPendiente()} disabled={subiendo}>
-                                {subiendo ? "Subiendo…" : "Confirmar y guardar"}
+                                {subiendo ? "Subiendo…" : "Agregar al carrusel"}
                             </button>
                         </div>
                     </div>
@@ -609,7 +594,7 @@ export function PromoPage() {
 }
 
 // Qué pasó con la compresión automática, en una línea.
-function PesoPromo({ o }: { o: NonNullable<PromoResponse["optimizacion"]> }) {
+function PesoPromo({ o }: { o: OptimizacionPromo }) {
     const antes = o.bytesOriginal;
     const despues = o.bytesFinal;
     switch (o.estado) {

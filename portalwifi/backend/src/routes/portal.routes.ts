@@ -19,25 +19,32 @@ import {
 } from "../services/clientControlService";
 import { broadcastSessionStats } from "../services/wsServer";
 import { validateRateLimiter } from "../middleware/rateLimiter";
-import { obtenerPromo, rutaArchivo, urlPromoPublica } from "../services/promoService";
+import { listarArchivos, obtenerArchivo, publicidadQueToca, rutaArchivo, siguienteTurno, urlArchivo, type PromoArchivoRow } from "../services/promoService";
 import { moverIndiceAlPrincipio } from "../services/videoInicioRapido";
 import { logger } from "../config/logger";
 import { pool } from "../db/pool";
 
 export const portalRouter = Router();
 
+// Lo que el portal necesita de una publicidad del carrusel.
+function paraElPortal(a: PromoArchivoRow) {
+    // bucle: un GIF convertido a video se repite durante toda la publicidad.
+    return { activo: true, id: a.id, tipo: a.tipo, url: urlArchivo(a), bucle: a.bucle };
+}
+
 // GET /api/portal/promo — el portal cautivo lo consulta al cargar la página
-// (en paralelo con /check) para saber si tiene que mostrar la pantalla de
-// promoción en vez del mensaje "Conectado" apenas termine el registro.
+// (en paralelo con /check). Devuelve la publicidad que TOCA AHORA en el
+// carrusel, sin gastar el turno (1.35.0): el portal la va bajando mientras la
+// persona llena el formulario, y el turno se gasta en /promo/vista, cuando de
+// verdad se muestra.
 portalRouter.get("/promo", async (_req, res, next) => {
     try {
-        const promo = await obtenerPromo();
-        if (!promo?.activo) {
+        const toca = await publicidadQueToca();
+        if (!toca) {
             res.json({ activo: false, tipo: null, url: null });
             return;
         }
-        // bucle: un GIF convertido a video se repite durante toda la publicidad.
-        res.json({ activo: true, tipo: promo.tipo, url: urlPromoPublica(promo), bucle: promo.bucle });
+        res.json(paraElPortal(toca));
     } catch (err) {
         next(err);
     }
@@ -54,7 +61,8 @@ portalRouter.get("/promo", async (_req, res, next) => {
 // y dentro de la hora, y los segundos se recortan a un rango posible. Les
 // alcanza el límite general de pedidos: un teléfono hace dos por registro.
 const MAC_VALIDA = /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i;
-const vistaNuevaSchema = z.object({ mac: z.string().regex(MAC_VALIDA) });
+// esperado: la que el portal precargó (solo para saber si coincide).
+const vistaNuevaSchema = z.object({ mac: z.string().regex(MAC_VALIDA), esperado: z.string().uuid().optional() });
 const vistaFinSchema = z.object({
     completa: z.boolean(),
     segundos: z.number().min(0).max(3600),
@@ -67,16 +75,20 @@ portalRouter.post("/promo/vista", async (req, res, next) => {
             res.status(400).json({ error: "Datos inválidos" });
             return;
         }
-        const promo = await obtenerPromo();
-        if (!promo?.activo || !promo.archivo) {
-            res.json({ id: null });
+        // Acá se gasta el turno del carrusel: la que toca la decide el
+        // servidor. Casi siempre es la que el portal ya precargó; si otro
+        // teléfono se cruzó en el mismo segundo, es la siguiente, y el portal
+        // muestra esa.
+        const promo = await siguienteTurno();
+        if (!promo) {
+            res.json({ id: null, archivo: null });
             return;
         }
         const { rows } = await pool.query<{ id: string }>(
-            `INSERT INTO promo_vistas (mac_address, archivo, tipo) VALUES ($1, $2, $3) RETURNING id`,
-            [parsed.data.mac.toLowerCase(), promo.archivo, promo.tipo]
+            `INSERT INTO promo_vistas (mac_address, archivo, tipo, promo_archivo_id) VALUES ($1, $2, $3, $4) RETURNING id`,
+            [parsed.data.mac.toLowerCase(), promo.archivo, promo.tipo, promo.id]
         );
-        res.json({ id: rows[0]?.id ?? null });
+        res.json({ id: rows[0]?.id ?? null, archivo: paraElPortal(promo) });
     } catch (err) {
         next(err);
     }
@@ -102,7 +114,7 @@ portalRouter.post("/promo/vista/:id", async (req, res, next) => {
     }
 });
 
-// GET /api/portal/promo/archivo — el archivo en sí (imagen/GIF/video).
+// GET /api/portal/promo/archivo/:id — el archivo en sí (imagen/GIF/video).
 // Cada video se revisa una sola vez por proceso: el primer pedido le pasa el
 // índice al principio si hacía falta (ver videoInicioRapido.ts), y los que
 // llegan mientras tanto esperan esa misma promesa.
@@ -123,17 +135,17 @@ function prepararVideo(archivo: string): Promise<void> {
     return p;
 }
 
-portalRouter.get("/promo/archivo", async (_req, res, next) => {
+async function servirPublicidad(promo: PromoArchivoRow | null, res: import("express").Response, next: import("express").NextFunction) {
     try {
-        const promo = await obtenerPromo();
         if (!promo?.archivo) {
             res.status(404).end();
             return;
         }
         if (promo.tipo === "video") await prepararVideo(promo.archivo);
         res.setHeader("Content-Type", promo.mime_type);
-        // El nombre de archivo cambia en cada subida, así que cachear agresivo
-        // es seguro: una promoción nueva siempre pide una URL nueva (?v=...).
+        // La URL lleva el id y la fecha de la última modificación (?v=...),
+        // así que cachear agresivo es seguro: un archivo nuevo siempre se pide
+        // con otra URL.
         res.setHeader("Cache-Control", "public, max-age=86400, immutable");
         // sendFile y no un stream a mano: responde a los pedidos por tramos
         // (Range → 206) y manda Content-Length. El iPhone pide el video así, y
@@ -144,6 +156,22 @@ portalRouter.get("/promo/archivo", async (_req, res, next) => {
     } catch (err) {
         next(err);
     }
+}
+
+portalRouter.get("/promo/archivo/:id", async (req, res, next) => {
+    const id = z.string().uuid().safeParse(req.params.id);
+    if (!id.success) {
+        res.status(404).end();
+        return;
+    }
+    await servirPublicidad(await obtenerArchivo(id.data).catch(() => null), res, next);
+});
+
+// Sin id: la primera de la lista. Para un teléfono que tenga guardado el
+// portal de antes de la 1.35.0, que pedía esta dirección.
+portalRouter.get("/promo/archivo", async (_req, res, next) => {
+    const [primera] = await listarArchivos().catch(() => []);
+    await servirPublicidad(primera ?? null, res, next);
 });
 
 // La página a la que el cliente quería ir (la manda UniFi en el enlace del

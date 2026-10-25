@@ -1,21 +1,29 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
 import crypto from "crypto";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth";
 import { recordAudit } from "../services/auditService";
 import {
+    agregarArchivo,
+    carruselActivo,
     directorioSubidas,
-    eliminarPromo,
-    establecerActivo,
+    eliminarArchivo,
+    establecerActivoArchivo,
+    establecerCarruselActivo,
     extensionDesdeMime,
-    guardarPromo,
-    obtenerPromo,
+    listarArchivos,
+    MAXIMO_PUBLICIDADES,
+    PromoError,
+    publicidadQueToca,
+    reordenar,
     tipoDesdeMime,
-    urlPromoPublica,
+    urlArchivo,
+    type PromoArchivoRow,
 } from "../services/promoService";
 import { optimizarEnSegundoPlano, usarOriginal } from "../services/optimizarPromoService";
 
+// CARRUSEL DE PUBLICIDAD (1.35.0): una lista en orden; ver promoService.ts.
 export const promoRouter = Router();
 
 const upload = multer({
@@ -36,39 +44,72 @@ const upload = multer({
     },
 });
 
-function respuestaPromo(promo: Awaited<ReturnType<typeof obtenerPromo>>) {
+function vistaArchivo(a: PromoArchivoRow) {
     return {
-        activo: promo?.activo ?? false,
-        tipo: promo?.tipo ?? null,
-        url: urlPromoPublica(promo),
-        actualizadoEn: promo?.updated_at ?? null,
-        actualizadoPor: promo?.updated_by ?? null,
-        bucle: promo?.bucle ?? false,
+        id: a.id,
+        orden: a.orden,
+        activo: a.activo,
+        tipo: a.tipo,
+        url: urlArchivo(a),
+        actualizadoEn: a.updated_at,
+        actualizadoPor: a.updated_by,
+        bucle: a.bucle,
         // Compresión automática (1.16.0): el panel muestra "Optimizando…" y
         // después el peso antes y después.
-        optimizacion: promo
-            ? {
-                  estado: promo.optimizacion,
-                  detalle: promo.optimizacion_detalle,
-                  bytesOriginal: promo.bytes_original === null ? null : Number(promo.bytes_original),
-                  bytesFinal: promo.bytes_final === null ? null : Number(promo.bytes_final),
-                  hayOriginal: Boolean(promo.archivo_original),
-              }
-            : null,
+        optimizacion: {
+            estado: a.optimizacion,
+            detalle: a.optimizacion_detalle,
+            bytesOriginal: a.bytes_original === null ? null : Number(a.bytes_original),
+            bytesFinal: a.bytes_final === null ? null : Number(a.bytes_final),
+            hayOriginal: Boolean(a.archivo_original),
+        },
     };
 }
 
-// GET /api/promo — estado actual para el dashboard.
+async function respuestaCarrusel() {
+    const [activo, archivos, toca] = await Promise.all([carruselActivo(), listarArchivos(), publicidadQueToca()]);
+    return {
+        activo,
+        maximo: MAXIMO_PUBLICIDADES,
+        // La que le va a tocar al próximo que se conecte (null si está apagado
+        // o no hay ninguna encendida).
+        siguienteId: toca?.id ?? null,
+        archivos: archivos.map(vistaArchivo),
+    };
+}
+
+function auditar(req: Request, action: string, metadata?: Record<string, unknown>) {
+    return recordAudit({
+        action,
+        actor: req.user?.username,
+        actorId: req.user?.id ?? null,
+        ipAddress: req.ip ?? null,
+        metadata,
+    });
+}
+
+// Los errores esperables (tope de 10, una publicidad que ya no existe) van al
+// panel con su mensaje; el resto, al manejador general.
+function responderError(err: unknown, res: Response, next: NextFunction): void {
+    if (err instanceof PromoError || (err instanceof Error && err.message === "No hay un original guardado")) {
+        res.status(400).json({ error: err.message });
+        return;
+    }
+    next(err);
+}
+
+const idSchema = z.string().uuid();
+
+// GET /api/promo — el carrusel completo para el panel.
 promoRouter.get("/", requireAuth, async (_req, res, next) => {
     try {
-        res.json(respuestaPromo(await obtenerPromo()));
+        res.json(await respuestaCarrusel());
     } catch (err) {
         next(err);
     }
 });
 
-// POST /api/promo — sube (o reemplaza) el archivo de la promoción. No cambia
-// el estado activo/inactivo, salvo que sea la primera vez (arranca inactiva).
+// POST /api/promo — agrega una publicidad al final de la lista.
 promoRouter.post("/", requireAuth, (req, res, next) => {
     upload.single("archivo")(req, res, async (err) => {
         if (err) {
@@ -79,58 +120,26 @@ promoRouter.post("/", requireAuth, (req, res, next) => {
             res.status(400).json({ error: "Falta el archivo" });
             return;
         }
-
         try {
             const tipo = tipoDesdeMime(req.file.mimetype);
             if (!tipo) {
-                // No debería pasar (ya lo filtró fileFilter), pero por si acaso.
                 res.status(400).json({ error: "Formato no admitido" });
                 return;
             }
-
-            const promo = await guardarPromo(req.file.filename, req.file.mimetype, tipo, req.user?.username ?? null);
+            const nueva = await agregarArchivo(req.file.filename, req.file.mimetype, tipo, req.user?.username ?? null);
             // Ya quedó publicada tal cual; la versión liviana llega sola.
-            optimizarEnSegundoPlano(promo.archivo);
-
-            await recordAudit({
-                action: "promo_subida",
-                actor: req.user?.username,
-                actorId: req.user?.id ?? null,
-                ipAddress: req.ip ?? null,
-                metadata: { tipo },
-            });
-
-            res.json(respuestaPromo(promo));
+            optimizarEnSegundoPlano(nueva.id, nueva.archivo);
+            await auditar(req, "promo_subida", { tipo, orden: nueva.orden });
+            res.json(await respuestaCarrusel());
         } catch (e) {
-            next(e);
+            responderError(e, res, next);
         }
     });
 });
 
-// POST /api/promo/original — vuelve al archivo tal como se subió, si la
-// versión optimizada no convence.
-promoRouter.post("/original", requireAuth, async (req, res, next) => {
-    try {
-        const promo = await usarOriginal();
-        await recordAudit({
-            action: "promo_original_restaurada",
-            actor: req.user?.username,
-            actorId: req.user?.id ?? null,
-            ipAddress: req.ip ?? null,
-        });
-        res.json(respuestaPromo(promo));
-    } catch (err) {
-        if (err instanceof Error && err.message === "No hay un original guardado") {
-            res.status(400).json({ error: err.message });
-            return;
-        }
-        next(err);
-    }
-});
-
 const activoSchema = z.object({ activo: z.boolean() });
 
-// PATCH /api/promo — enciende/apaga la promoción sin volver a subir nada.
+// PATCH /api/promo — interruptor general "Mostrar en el portal".
 promoRouter.patch("/", requireAuth, async (req, res, next) => {
     try {
         const parsed = activoSchema.safeParse(req.body);
@@ -138,40 +147,75 @@ promoRouter.patch("/", requireAuth, async (req, res, next) => {
             res.status(400).json({ error: "Datos inválidos" });
             return;
         }
-
-        const promo = await establecerActivo(parsed.data.activo, req.user?.username ?? null);
-
-        await recordAudit({
-            action: parsed.data.activo ? "promo_activada" : "promo_desactivada",
-            actor: req.user?.username,
-            actorId: req.user?.id ?? null,
-            ipAddress: req.ip ?? null,
-        });
-
-        res.json(respuestaPromo(promo));
+        await establecerCarruselActivo(parsed.data.activo, req.user?.id ?? null);
+        await auditar(req, parsed.data.activo ? "promo_activada" : "promo_desactivada");
+        res.json(await respuestaCarrusel());
     } catch (err) {
-        if (err instanceof Error && err.message === "Todavía no se cargó ninguna promoción") {
-            res.status(400).json({ error: err.message });
-            return;
-        }
         next(err);
     }
 });
 
-// DELETE /api/promo — quita la promoción por completo (archivo + registro).
-promoRouter.delete("/", requireAuth, async (req, res, next) => {
+// PUT /api/promo/orden — la lista completa de ids en el orden nuevo.
+promoRouter.put("/orden", requireAuth, async (req, res, next) => {
     try {
-        await eliminarPromo();
-
-        await recordAudit({
-            action: "promo_eliminada",
-            actor: req.user?.username,
-            actorId: req.user?.id ?? null,
-            ipAddress: req.ip ?? null,
-        });
-
-        res.json({ ok: true });
+        const parsed = z.object({ ids: z.array(idSchema).max(MAXIMO_PUBLICIDADES) }).safeParse(req.body);
+        if (!parsed.success) {
+            res.status(400).json({ error: "Datos inválidos" });
+            return;
+        }
+        await reordenar(parsed.data.ids);
+        await auditar(req, "promo_reordenada");
+        res.json(await respuestaCarrusel());
     } catch (err) {
-        next(err);
+        responderError(err, res, next);
+    }
+});
+
+// PATCH /api/promo/archivos/:id — pausa o vuelve a encender una sola.
+promoRouter.patch("/archivos/:id", requireAuth, async (req, res, next) => {
+    try {
+        const id = idSchema.safeParse(req.params.id);
+        const parsed = activoSchema.safeParse(req.body);
+        if (!id.success || !parsed.success) {
+            res.status(400).json({ error: "Datos inválidos" });
+            return;
+        }
+        const a = await establecerActivoArchivo(id.data, parsed.data.activo, req.user?.username ?? null);
+        await auditar(req, parsed.data.activo ? "promo_reanudada" : "promo_pausada", { orden: a.orden });
+        res.json(await respuestaCarrusel());
+    } catch (err) {
+        responderError(err, res, next);
+    }
+});
+
+// DELETE /api/promo/archivos/:id — la quita de la lista (archivo incluido).
+promoRouter.delete("/archivos/:id", requireAuth, async (req, res, next) => {
+    try {
+        const id = idSchema.safeParse(req.params.id);
+        if (!id.success) {
+            res.status(400).json({ error: "Datos inválidos" });
+            return;
+        }
+        const borrada = await eliminarArchivo(id.data);
+        await auditar(req, "promo_eliminada", { orden: borrada.orden, tipo: borrada.tipo });
+        res.json(await respuestaCarrusel());
+    } catch (err) {
+        responderError(err, res, next);
+    }
+});
+
+// POST /api/promo/archivos/:id/original — vuelve al archivo tal como se subió.
+promoRouter.post("/archivos/:id/original", requireAuth, async (req, res, next) => {
+    try {
+        const id = idSchema.safeParse(req.params.id);
+        if (!id.success) {
+            res.status(400).json({ error: "Datos inválidos" });
+            return;
+        }
+        const a = await usarOriginal(id.data);
+        await auditar(req, "promo_original_restaurada", { orden: a.orden });
+        res.json(await respuestaCarrusel());
+    } catch (err) {
+        responderError(err, res, next);
     }
 });
