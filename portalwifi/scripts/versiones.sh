@@ -136,6 +136,7 @@ cambiar_a() {
     # se toman de la versión en uso.
     [ -f "$ACTUAL/scripts/redireccion-portal.sh" ] && install -m 755 "$ACTUAL/scripts/redireccion-portal.sh" /usr/local/sbin/portalwifi-redireccion-portal
     [ -f "$ACTUAL/scripts/copia-registros.sh" ]    && install -m 755 "$ACTUAL/scripts/copia-registros.sh"    /usr/local/sbin/portalwifi-copia-registros
+    [ -f "$ACTUAL/scripts/monitoreo-errores.sh" ]  && install -m 755 "$ACTUAL/scripts/monitoreo-errores.sh"  /usr/local/sbin/portalwifi-monitoreo
     systemctl restart portalwifi-redireccion-portal 2>/dev/null || true
 }
 

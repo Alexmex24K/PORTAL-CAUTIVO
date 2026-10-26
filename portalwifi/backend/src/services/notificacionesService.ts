@@ -173,10 +173,10 @@ const CATEGORIA_SQL = `CASE
 // tipo proveedor_volvio.
 const NIVEL_SQL = `CASE
     WHEN gravedad = 'grave' THEN 'grave'
-    WHEN tipo IN ('proveedor_parpadeo', 'promo_no_optimizada', 'inform_host_corregido')
+    WHEN tipo IN ('proveedor_parpadeo', 'promo_no_optimizada', 'inform_host_corregido', 'monitoreo_errores')
       OR titulo LIKE 'El enlace del proveedor parpade%'
       OR (tipo = 'ap_reinicio_nocturno' AND titulo LIKE '%no se reinici%') THEN 'atencion'
-    WHEN tipo IN ('proveedor_volvio', 'ap_volvio', 'ap_sumado', 'ap_reinicio_nocturno') THEN 'bien'
+    WHEN tipo IN ('proveedor_volvio', 'ap_volvio', 'ap_sumado', 'ap_reinicio_nocturno', 'monitoreo_sin_errores') THEN 'bien'
     ELSE 'rutina' END`;
 
 const COLUMNAS_DETALLE = `id, tipo, titulo, mensaje, gravedad, created_at, vista_at, resuelta_at, resuelta_como,
