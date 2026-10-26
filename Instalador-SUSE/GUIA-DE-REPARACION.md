@@ -347,7 +347,7 @@ Conviene además que la contraseña del panel sea fuerte y distinta del usuario.
 | Nombre del portal (si se usa) | `wifi.portal` → 192.168.88.254 (DNS estático del MikroTik) |
 | QR del WiFi | Panel → *Configuración → Red WiFi → QR para conectarse* |
 | Guía para la oficina | `QUE HACER SI FALLA EL WIFI.txt` |
-| MikroTik | `http://192.168.88.1` (usuario y contraseña en el `.env`: `MIKROTIK_*`) |
+| MikroTik | `http://192.168.88.1` o Winbox, **solo por cable en ether3-5** o desde el servidor (usuario y contraseña en el `.env`: `MIKROTIK_*`). Con el endurecimiento de `Instalacion/mikrotik-hex-s.rsc` (auditoría A3), el WiFi de invitados no llega. |
 | AP principal | El que va por cable al MikroTik (se ve en *Configuración → Puntos de acceso*) |
 | Historial de versiones | `documentacion/CHANGELOG.md` |
 

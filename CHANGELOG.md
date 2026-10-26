@@ -20,6 +20,23 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.35.0 — 2026-10-26
+
+**Endurecimiento del MikroTik (auditoría A3 y B13)**, lo mismo que la
+instalación original en su 1.37.0. Los comandos están al final de
+`Instalacion/mikrotik-hex-s.rsc`.
+
+- IPv6 apagado: no tenía filtro, y por ahí se llegaba a la administración
+  desde la VLAN de invitados.
+- MAC-Winbox, MAC-Telnet y el descubrimiento de vecinos solo en la lista
+  `ADMIN-LAN` (la LAN por cable).
+- `www` (la API REST que usa el sistema), `ssh` y `winbox` solo desde
+  `192.168.88.0/24`. Apagados: telnet, ftp, api, api-ssl, reverse-proxy y
+  bandwidth-server.
+- NTP con `pool.ntp.org`.
+- `docs/mikrotik-setup.md` y la GUIA explican cómo se entra al router y cómo
+  volver atrás.
+
 ## 1.34.0 — 2026-10-25
 
 **El panel queda cerrado para el WiFi de invitados también en el servidor**
