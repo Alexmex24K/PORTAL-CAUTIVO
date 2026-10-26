@@ -162,6 +162,32 @@ no.** Queda así por dos motivos:
    80, 8880 y 8843 hacia la IP **específica** del servidor; los bloqueos de
    redes privadas descartan todo lo demás.
 
+3. **Endurecimiento (auditoría A3).** Además del firewall de
+   IPv4:
+   - **IPv6 apagado** (`/ipv6 settings set disable-ipv6=yes`). No tenía
+     filtro, y el router tenía direcciones IPv6 en la VLAN de invitados y en
+     `ether1`: por ahí se llegaba a la administración sin pasar por el
+     firewall. Nada del sistema usa IPv6.
+   - **MAC-Winbox, MAC-Telnet y el descubrimiento de vecinos** solo en la
+     lista `ADMIN-LAN` (el bridge de la LAN). Desde el WiFi ya no se ve el
+     router en Winbox ni se entra por MAC.
+   - **Servicios:** `www` (la API REST que usa PORTALWIFI), `ssh` y `winbox`
+     solo desde `192.168.88.0/24`. Apagados: telnet, ftp, api, api-ssl,
+     www-ssl, reverse-proxy y bandwidth-server.
+   - **NTP** encendido con `pool.ntp.org` (auditoría B13).
+   - La contraseña de `admin`: conviene que sea fuerte.
+
+   Los comandos están al final de `Instalacion/mikrotik-hex-s.rsc`.
+
+**Cómo se entra al router desde ahora:** por cable en ether3, ether4 o
+ether5, con Winbox (por IP `192.168.88.1` o por MAC, pestaña *Neighbors*), o
+desde el servidor. Desde el WiFi de invitados, desde `ether1` o desde la red
+de la oficina, no.
+
+**Para volver atrás:** antes de aplicar, guardar un respaldo en el router
+(`/system backup save name=antes-a3 dont-encrypt=yes`); se restaura en *Files →
+Restore*, desde una PC por cable.
+
 **Para confirmarlo en la práctica**, desde un teléfono en la red de invitados:
 `https://192.168.88.1`, `https://192.168.88.254` y
 `https://192.168.88.254:8443` tienen que fallar. Desde una PC cableada, las

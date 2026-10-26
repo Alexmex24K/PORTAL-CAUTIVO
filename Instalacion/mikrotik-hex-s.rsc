@@ -441,3 +441,54 @@
 # Verificado funcionando el 04-09-2026: 14 comprobaciones de configuracion en
 # verde, orden de firewall correcto en las dos cadenas, PC con 192.168.88.254,
 # AP adoptado, portal redirigiendo y colas de velocidad repuestas solas.
+
+# =====================================================================
+# ENDURECIMIENTO (auditoria A3 y B13, desde PORTALWIFI 1.35.0)
+# =====================================================================
+# El firewall de IPv4 ya dejaba afuera a los invitados y a internet. Faltaba:
+#   - IPv6: no tenia ningun filtro y el router tenia direcciones IPv6 en la
+#     VLAN de invitados y en ether1. Por ahi se llegaba a Winbox, SSH, telnet,
+#     FTP y la API sin pasar por ningun firewall. Nada usa IPv6: se apaga.
+#   - MAC-Winbox y el descubrimiento de vecinos estaban abiertos en TODAS las
+#     interfaces: desde un telefono del WiFi se veia el router en Winbox y se
+#     podia entrar por MAC.
+#   - Servicios que nadie usa encendidos (telnet, ftp, api, api-ssl,
+#     reverse-proxy, bandwidth-server) y la hora sin NTP.
+#
+# QUE NO SE TOCA
+#   - PORTALWIFI habla con el router por la API REST (servicio www, puerto 80)
+#     desde el servidor 192.168.88.254: www queda abierto solo para la LAN.
+#   - El rescate: Winbox por MAC desde un cable en ether3-5 sigue funcionando
+#     (la LAN es la lista ADMIN-LAN).
+#   - La contrasena de admin: conviene que sea fuerte (se cambia aparte).
+#
+# Se aplica con el router ya armado (despues de todo lo de arriba). Supone un
+# solo bridge (en este router, bridgeLocal).
+
+/interface list add name=ADMIN-LAN comment="A3: desde donde se administra el router (solo la LAN por cable)"
+/interface list member add list=ADMIN-LAN interface=[/interface bridge get [find] name]
+
+/tool mac-server set allowed-interface-list=ADMIN-LAN
+/tool mac-server mac-winbox set allowed-interface-list=ADMIN-LAN
+/tool mac-server ping set enabled=no
+/ip neighbor discovery-settings set discover-interface-list=ADMIN-LAN
+
+/ip service set www available-from=192.168.88.0/24
+/ip service set ssh available-from=192.168.88.0/24
+/ip service set winbox available-from=192.168.88.0/24
+/ip service set telnet,ftp,api,api-ssl,www-ssl disabled=yes
+/ip service set reverse-proxy disabled=yes
+
+/ipv6 settings set disable-ipv6=yes
+/tool bandwidth-server set enabled=no
+
+# B13: la hora por internet (la zona horaria ya es America/Caracas)
+/system ntp client set enabled=yes
+/system ntp client servers add address=0.pool.ntp.org
+/system ntp client servers add address=1.pool.ntp.org
+/system ntp client servers add address=2.pool.ntp.org
+
+# El DDNS de MikroTik (/ip cloud) en RouterOS 7.24 solo admite yes/auto: queda
+# en auto. Antes de aplicar esto conviene un respaldo:
+#   /system backup save name=antes-a3 dont-encrypt=yes
+#   /export file=antes-a3
