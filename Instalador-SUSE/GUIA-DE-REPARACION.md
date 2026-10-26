@@ -303,6 +303,14 @@ Si el servidor **no se encendió solo** después del corte, es el BIOS: la opci�
 - **Si tampoco abre por cable:** punto 1.
 - No abrir el 443 a la red de invitados para "arreglarlo": dejaría el panel al alcance de cualquiera en el WiFi.
 
+**Tres capas desde la 1.34.0**. Aunque se toque el router, el panel sigue cerrado al WiFi:
+
+1. El MikroTik (lo de arriba).
+2. El firewall del servidor: el servicio `portalwifi-redireccion-portal` pone dos reglas `portalwifi-panel` (en `INPUT` y en `DOCKER-USER`) que descartan lo que llega al 443 desde `10.99.0.0/21`. Se ven con `portalwifi-redireccion-portal estado`, que tiene que decir "Panel CERRADO para el WiFi". Un `firewall-cmd --reload` las borra: después de uno, correr `systemctl restart portalwifi-redireccion-portal`.
+3. nginx: `deny 10.99.0.0/21` en la parte HTTPS. Si se cambia la red de invitados, hay que cambiarla también ahí (`nginx/conf.d/wifi-portal.conf`).
+
+Conviene además que la contraseña del panel sea fuerte y distinta del usuario.
+
 ---
 
 ## 14. La API de cédulas no anda (los nombres no se completan)

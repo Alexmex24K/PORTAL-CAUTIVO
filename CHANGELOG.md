@@ -20,6 +20,21 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.34.0 — 2026-10-25
+
+**El panel queda cerrado para el WiFi de invitados también en el servidor**
+(lo mismo que la instalación original en su 1.36.0). Hasta ahora lo cortaba solo
+el router.
+
+- **Firewall** (`scripts/redireccion-portal.sh`): reglas `portalwifi-panel` en
+  `INPUT` y en `DOCKER-USER` que descartan lo que llega al 443 desde la red de
+  invitados. En `DOCKER-USER` van solo para lo que Docker redirige
+  (`--ctstate DNAT`), para no cortar otro tráfico HTTPS. Las aplica el
+  servicio en cada arranque y en cada actualización.
+- **nginx:** `deny 10.99.0.0/21` en la parte HTTPS (el panel).
+- **Instalador:** el servicio se instala siempre y comprueba que el panel
+  quede cerrado.
+
 ## 1.33.0 — 2026-10-25
 
 **Carrusel de publicidad** (lo mismo que la instalación original en su 1.35.0).
