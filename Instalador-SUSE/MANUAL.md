@@ -2,7 +2,7 @@
 
 **Instalación en un servidor Linux, de dos formas: vacía (empresa nueva) o mudando una instalación existente con sus datos.**
 
-Versión del sistema: 1.35.0. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
+Versión del sistema: 1.36.0. Para una empresa nueva, la guía corta es [CLIENTE-NUEVO.md](../CLIENTE-NUEVO.md); este manual tiene el detalle.
 
 | Sistema | ¿Funciona? |
 |---|---|

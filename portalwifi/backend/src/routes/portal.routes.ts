@@ -151,6 +151,9 @@ async function servirPublicidad(promo: PromoArchivoRow | null, res: import("expr
         // (Range → 206) y manda Content-Length. El iPhone pide el video así, y
         // sin eso tenía que bajarlo entero antes de reproducir (05-10-2026).
         res.sendFile(rutaArchivo(promo.archivo), { cacheControl: false }, (err) => {
+            // El teléfono cortó la descarga (cerró el portal, pasó a otra red):
+            // no es una falla del sistema y no se registra como error.
+            if (err && (err as NodeJS.ErrnoException).code === "ECONNABORTED") return;
             if (err && !res.headersSent) next(err);
         });
     } catch (err) {

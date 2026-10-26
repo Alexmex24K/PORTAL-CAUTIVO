@@ -20,6 +20,17 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.36.0 — 2026-10-26
+
+Lo mismo que la instalación original en su 1.38.0:
+
+- **Sin 502 al registrarse.** nginx reutiliza las conexiones hacia el backend
+  hasta 60 s y Node las cerraba a los 5. Si nginx usaba una justo cuando se
+  cerraba, el pedido salía con 502. Ahora el backend las mantiene 65 s
+  (`keepAliveTimeout`, y `headersTimeout` en 66 s).
+- **Una descarga de publicidad cortada por el teléfono** (`ECONNABORTED`) ya no
+  se registra como error.
+
 ## 1.35.0 — 2026-10-26
 
 **Endurecimiento del MikroTik (auditoría A3 y B13)**, lo mismo que la
