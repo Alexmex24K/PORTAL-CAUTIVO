@@ -1321,13 +1321,17 @@ fi
 # La regla la pone un servicio del sistema, que la vuelve a poner en cada
 # arranque (las reglas de iptables se pierden al reiniciar). Arranca después
 # de Docker, que al iniciar arma sus propias reglas.
+#
+# Desde la 1.36.0 el mismo servicio cierra el panel (443) para la red del
+# WiFi (auditoría C1): por eso se instala SIEMPRE, también cuando PORTALWIFI
+# tiene el puerto 80 y no hace falta redirigir.
 REDIRECCION_PORTAL=0
 SCRIPT_REDIRECCION="$PROYECTO_DIR/scripts/redireccion-portal.sh"
-if [ "$PUERTO_HTTP" != "80" ] && [ -f "$SCRIPT_REDIRECCION" ]; then
+if [ -f "$SCRIPT_REDIRECCION" ]; then
     sudo install -m 755 "$SCRIPT_REDIRECCION" /usr/local/sbin/portalwifi-redireccion-portal >>"$REGISTRO" 2>&1
     sudo tee /etc/systemd/system/portalwifi-redireccion-portal.service >/dev/null <<UNIDAD
 [Unit]
-Description=PORTALWIFI - manda al portal los telefonos del WiFi que llegan al puerto 80
+Description=PORTALWIFI - portal en el puerto 80 y panel cerrado para el WiFi
 After=docker.service network-online.target
 Wants=network-online.target
 
@@ -1351,7 +1355,14 @@ UNIDAD
     # script que escribe recibe SIGPIPE, y la línea entera cuenta como fallida
     # aunque la regla esté puesta (pasó en una instalación real).
     ESTADO_REDIRECCION="$(sudo /usr/local/sbin/portalwifi-redireccion-portal estado 2>/dev/null || true)"
-    if [[ "$ESTADO_REDIRECCION" == *PUESTA* ]]; then
+    if [[ "$ESTADO_REDIRECCION" == *"Panel CERRADO"* ]]; then
+        detalle_verde "Panel cerrado para el WiFi de invitados (segunda capa, además del router)."
+    else
+        detalle_amarillo "No se pudo cerrar el panel para el WiFi. Revisá: portalwifi-redireccion-portal estado"
+    fi
+    if [ "$PUERTO_HTTP" = "80" ]; then
+        :
+    elif [[ "$ESTADO_REDIRECCION" == *"Redirección PUESTA"* ]]; then
         REDIRECCION_PORTAL=1
         RED_WIFI="$(grep -m1 '^MIKROTIK_RED_INVITADOS=' .env | cut -d= -f2-)"
         detalle_verde "Portal cautivo: lo que llega al 80 desde ${RED_WIFI:-10.99.0.0/21} va a PORTALWIFI (${PUERTO_HTTP})."
@@ -1363,10 +1374,6 @@ UNIDAD
     else
         detalle_amarillo "No se pudo poner la redirección del portal. Ver MANUAL.md, punto 9."
     fi
-elif [ "$PUERTO_HTTP" = "80" ] && [ -f /etc/systemd/system/portalwifi-redireccion-portal.service ]; then
-    # PORTALWIFI recuperó el 80: la redirección ya no hace falta.
-    sudo systemctl disable --now portalwifi-redireccion-portal.service >>"$REGISTRO" 2>&1 || true
-    detalle "PORTALWIFI tiene el puerto 80: se quitó la redirección del portal."
 fi
 
 # --- La red entre el servidor y el WiFi ---

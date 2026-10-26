@@ -33,11 +33,20 @@
 #
 # Las reglas se identifican con el comentario "portalwifi-portal": quitar
 # borra solo esas, nunca las de Docker ni otras.
+#
+# EL PANEL, CERRADO PARA EL WIFI (1.36.0, auditoría C1)
+# El panel de administración (HTTPS, puerto 443) no se atiende desde la red
+# del WiFi de invitados. El router ya lo corta; esto es la segunda capa, por si
+# un día alguien toca mal el router. Dos reglas con el comentario
+# "portalwifi-panel": en INPUT y en DOCKER-USER (el 443 de Docker no pasa por
+# INPUT sino por FORWARD, y DOCKER-USER es donde Docker deja filtrar). El
+# portal no se toca: va por el 80. Se aplica siempre, use PORTALWIFI el 80 o no.
 
 set -uo pipefail
 
 ENV_PORTALWIFI="${ENV_PORTALWIFI:-/opt/PORTALWIFI/sistema/.env}"
 ETIQUETA="portalwifi-portal"
+ETIQUETA_PANEL="portalwifi-panel"
 
 leer_env() {
     grep -m1 "^$1=" "$ENV_PORTALWIFI" 2>/dev/null | cut -d= -f2- | tr -d '\r'
@@ -47,6 +56,38 @@ RED="$(leer_env MIKROTIK_RED_INVITADOS)"
 RED="${RED:-10.99.0.0/21}"
 PUERTO="$(leer_env HTTP_PORT)"
 PUERTO="${PUERTO:-80}"
+PUERTO_HTTPS="$(leer_env HTTPS_PORT)"
+PUERTO_HTTPS="${PUERTO_HTTPS:-443}"
+
+# Borra de una cadena (tabla filter) todas las reglas con ese comentario.
+quitar_de() {
+    local cadena="$1" etiqueta="$2" regla
+    iptables -S "$cadena" >/dev/null 2>&1 || return 0
+    while regla="$(iptables -S "$cadena" | grep -m1 -- "--comment $etiqueta")" && [ -n "$regla" ]; do
+        eval "iptables -D ${regla#-A }" || return 1
+    done
+}
+
+quitar_panel() {
+    quitar_de INPUT "$ETIQUETA_PANEL" && quitar_de DOCKER-USER "$ETIQUETA_PANEL"
+}
+
+aplicar_panel() {
+    quitar_panel || return 1
+    iptables -I INPUT 1 -s "$RED" -p tcp --dport "$PUERTO_HTTPS" \
+        -m comment --comment "$ETIQUETA_PANEL" -j DROP || return 1
+    # DOCKER-USER la crea Docker al arrancar; el servicio corre después.
+    # --ctstate DNAT: solo lo que Docker redirigió desde SU puerto publicado.
+    # DOCKER-USER ve todo lo que atraviesa el servidor; sin esto, si el
+    # internet de los invitados pasara por acá, se cortaría todo su HTTPS.
+    if iptables -S DOCKER-USER >/dev/null 2>&1; then
+        iptables -I DOCKER-USER 1 -s "$RED" -p tcp -m conntrack --ctstate DNAT --ctorigdstport "$PUERTO_HTTPS" \
+            -m comment --comment "$ETIQUETA_PANEL" -j DROP || return 1
+    else
+        echo "AVISO: no existe la cadena DOCKER-USER (¿Docker no arrancó?); queda solo la regla de INPUT."
+    fi
+    echo "Panel cerrado para el WiFi: $RED no llega al puerto $PUERTO_HTTPS."
+}
 
 quitar() {
     # Se borran una por una, releyendo la lista cada vez: al borrar una, las
@@ -59,6 +100,7 @@ quitar() {
 }
 
 aplicar() {
+    aplicar_panel || return 1
     if [ "$PUERTO" = "80" ]; then
         # PORTALWIFI ya tiene el 80: la redirección no hace falta y, si
         # quedara puesta, no molesta, pero se saca para no confundir.
@@ -90,6 +132,13 @@ estado() {
     else
         echo "Redirección NO puesta."
     fi
+    reglas="$( (iptables -S INPUT; iptables -S DOCKER-USER 2>/dev/null) | grep -- "--comment $ETIQUETA_PANEL")"
+    if [ -n "$reglas" ]; then
+        echo "Panel CERRADO para el WiFi:"
+        echo "$reglas" | sed 's/^/  /'
+    else
+        echo "Panel NO cerrado para el WiFi."
+    fi
 }
 
 if [ "$(id -u)" != "0" ]; then
@@ -99,7 +148,7 @@ fi
 
 case "${1:-estado}" in
     aplicar) aplicar ;;
-    quitar)  quitar && echo "Redirección quitada." ;;
+    quitar)  quitar && quitar_panel && echo "Redirección y cierre del panel quitados." ;;
     estado)  estado ;;
     *) echo "Uso: $0 aplicar|quitar|estado"; exit 1 ;;
 esac
