@@ -32,6 +32,13 @@ async function main(): Promise<void> {
 
     const app = createApp();
     const httpServer = http.createServer(app);
+    // nginx reutiliza las conexiones hacia el backend hasta 60 s (keepalive del
+    // upstream); Node las cerraba a los 5 s. Si nginx usaba una justo cuando
+    // Node la cerraba, el pedido salía con 502 ("Connection reset by peer"):
+    // ~10 por día, uno de ellos un registro real (26-10-2026). Node tiene que
+    // esperar MÁS que nginx; headersTimeout, un poco más que keepAliveTimeout.
+    httpServer.keepAliveTimeout = 65_000;
+    httpServer.headersTimeout = 66_000;
 
     initWebSocketServer(httpServer);
     startSessionExpiryScheduler();
