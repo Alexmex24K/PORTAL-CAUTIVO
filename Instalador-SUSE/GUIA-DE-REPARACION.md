@@ -351,4 +351,6 @@ Conviene además que la contraseña del panel sea fuerte y distinta del usuario.
 | AP principal | El que va por cable al MikroTik (se ve en *Configuración → Puntos de acceso*) |
 | Historial de versiones | `documentacion/CHANGELOG.md` |
 
-**Comandos del sistema:** `portalwifi` (versiones), `portalwifi-red-wifi`, `portalwifi-unifi-reparar`, `portalwifi-redireccion-portal`, `portalwifi-copia-registros`, `portalwifi-copia-externa`. Todos se pueden correr cuando haga falta: revisan antes de tocar, y lo que está bien no lo cambian.
+**Monitoreo temporal de errores** (desde la 1.37.0): `portalwifi-monitoreo instalar 7` vigila durante 7 días los errores que ven los clientes (5xx de nginx, conexiones cortadas o rechazadas, errores graves del backend). Anota solo hora, tipo, ruta y cantidad, sin datos personales, y no cuenta el minuto de cada reinicio. Al terminar se borra solo y avisa en la campanita. Si hubo errores, deja un resumen en `/var/lib/portalwifi/monitoreo/resumen-*.md`. Mientras corre, `portalwifi-monitoreo estado` dice cómo va.
+
+**Comandos del sistema:** `portalwifi` (versiones), `portalwifi-red-wifi`, `portalwifi-monitoreo`, `portalwifi-unifi-reparar`, `portalwifi-redireccion-portal`, `portalwifi-copia-registros`, `portalwifi-copia-externa`. Todos se pueden correr cuando haga falta: revisan antes de tocar, y lo que está bien no lo cambian.

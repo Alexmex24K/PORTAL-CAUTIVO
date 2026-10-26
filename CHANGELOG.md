@@ -20,6 +20,23 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.37.0 — 2026-10-26
+
+**Monitoreo temporal de errores** (lo mismo que la instalación original en su
+1.39.0).
+
+- **`portalwifi-monitoreo instalar [DIAS]`:** durante el plazo, cada hora anota
+  los errores (5xx de nginx, conexiones cortadas o rechazadas, errores graves
+  del backend) con hora, tipo, ruta y cantidad.
+  - Sin datos personales.
+  - No cuenta el minuto siguiente a cada reinicio.
+- **Al terminar se borra solo:**
+  - **sin errores:** avisa en verde en la campanita;
+  - **con errores:** deja un resumen en `/var/lib/portalwifi/monitoreo/` y
+    avisa en naranja.
+- `portalwifi actualizar` instala el script. Hay colores nuevos para los dos
+  avisos y la GUIA explica cómo se usa.
+
 ## 1.36.0 — 2026-10-26
 
 Lo mismo que la instalación original en su 1.38.0:
