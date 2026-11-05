@@ -74,7 +74,7 @@ async function sinRomperSiUnifiFalla<T>(descripcion: string, fn: () => Promise<T
 // Sale de la ficha (wifi_client_macs), no del historial de sesiones: si a
 // alguien le quitaron ese equipo desde "Clientes Registrados", el equipo ya no
 // es suyo y no puede quedar estampado con su cédula al bloquearlo. Ver la nota
-// larga en identidadesPorMac (control.routes).
+// larga en identidadesPorMac (más abajo).
 async function datosDesdeMac(mac: string): Promise<{ cedula: string | null; nombre: string | null }> {
     const { rows } = await pool.query<{ cedula: string; nombre_completo: string | null }>(
         `SELECT c.cedula, c.nombre_completo
@@ -917,26 +917,71 @@ export async function obtenerHistorialConectados(): Promise<ClienteHistorial[]> 
                     s.expires_at, s.sin_vencimiento, s.minutos_asignados
              FROM wifi_sessions s
              ORDER BY s.client_id, s.started_at DESC
+         ),
+         -- Teléfonos y equipos agrupados una sola vez para todos (1.42.0): antes
+         -- eran dos subconsultas por cliente, 18.000 búsquedas con 9.000 clientes.
+         -- El segundo criterio de orden desempata registros del mismo instante.
+         telefonos AS (
+             SELECT t.client_id, array_agg(t.telefono ORDER BY t.created_at, t.telefono) AS telefonos
+             FROM wifi_client_telefonos t
+             GROUP BY t.client_id
+         ),
+         macs AS (
+             SELECT m.client_id,
+                    jsonb_agg(jsonb_build_object('mac', m.mac_address, 'dispositivo', m.dispositivo)
+                              ORDER BY m.visto_at DESC, m.mac_address) AS macs
+             FROM wifi_client_macs m
+             GROUP BY m.client_id
          )
          SELECT u.mac_address,
                 c.cedula, c.nombre_completo, c.nombre_por_cliente, c.telefono,
-                COALESCE(
-                    (SELECT array_agg(t.telefono ORDER BY t.created_at)
-                     FROM wifi_client_telefonos t WHERE t.client_id = c.id),
-                    ARRAY[]::varchar[]
-                ) AS telefonos,
-                COALESCE(
-                    (SELECT jsonb_agg(
-                                jsonb_build_object('mac', m.mac_address, 'dispositivo', m.dispositivo)
-                                ORDER BY m.visto_at DESC)
-                     FROM wifi_client_macs m WHERE m.client_id = c.id),
-                    '[]'::jsonb
-                ) AS macs,
+                COALESCE(t.telefonos, ARRAY[]::varchar[]) AS telefonos,
+                COALESCE(m.macs, '[]'::jsonb) AS macs,
                 u.started_at AS ultima_conexion, u.status AS estado, u.expires_at,
                 u.sin_vencimiento, u.minutos_asignados
          FROM wifi_clients c
          LEFT JOIN ultima_por_cliente u ON u.client_id = c.id
+         LEFT JOIN telefonos t ON t.client_id = c.id
+         LEFT JOIN macs m ON m.client_id = c.id
          ORDER BY u.started_at DESC NULLS LAST, c.cedula`
     );
     return rows;
+}
+
+// Identidad (cédula + nombre) de cada MAC conectada, para mostrarla junto al
+// dispositivo.
+//
+// Sale de wifi_client_macs —la lista de equipos de la ficha— y NO del historial
+// de sesiones. La diferencia importa cuando un administrador le quita un equipo
+// a alguien desde "Clientes Registrados": eso borra la fila de la ficha y las
+// sesiones de HOY, pero las de días anteriores quedan a propósito, porque son
+// el historial de consumo. Resolviendo por sesiones, esa sesión vieja seguía
+// poniéndole el nombre del ex dueño al equipo acá, así que el equipo quitado
+// seguía apareciendo como suyo. La ficha es la única fuente que el
+// administrador edita, y por lo tanto la única que debe mandar.
+export async function identidadesPorMac(
+    macs: string[]
+): Promise<Map<string, { cedula: string; nombre: string | null; nombrePorCliente: boolean }>> {
+    if (macs.length === 0) return new Map();
+
+    const { rows } = await pool.query<{
+        mac_address: string;
+        cedula: string;
+        nombre_completo: string | null;
+        nombre_por_cliente: boolean;
+    }>(
+        `SELECT DISTINCT ON (m.mac_address) m.mac_address, c.cedula, c.nombre_completo, c.nombre_por_cliente
+         FROM wifi_client_macs m
+         JOIN wifi_clients c ON c.id = m.client_id
+         WHERE m.mac_address = ANY($1::text[])
+         ORDER BY m.mac_address, m.visto_at DESC`,
+        [macs]
+    );
+
+    return new Map(
+        rows.map((r) => [
+            r.mac_address,
+            { cedula: r.cedula, nombre: r.nombre_completo, nombrePorCliente: r.nombre_por_cliente },
+        ])
+    );
 }

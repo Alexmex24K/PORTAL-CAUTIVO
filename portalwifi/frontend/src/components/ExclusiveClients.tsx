@@ -4,6 +4,7 @@ import type { ClienteExclusivo, ParametroPendiente } from "../api/types";
 import { BotonAccion } from "./BotonAccion";
 import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
 import { Tarjeta } from "./informe";
+import { TablaEsqueleto } from "./Esqueleto";
 
 // CLIENTES EXCLUSIVOS (rediseño 1.20.0, simplificado en la 1.20.1: el usuario
 // pidió menos texto; las pestañas ya llevan las cantidades)
@@ -20,6 +21,8 @@ import { Tarjeta } from "./informe";
 
 interface Props {
   exclusivos: ClienteExclusivo[];
+  // Primera carga del panel: todavía no se sabe si hay exclusivos.
+  cargando?: boolean;
   velocidadPredeterminada: { down: number; up: number };
   minutosPorDefecto: number;
   macsBloqueadas: Set<string>;
@@ -76,6 +79,7 @@ function detalleTiempo(e: ClienteExclusivo): string {
 
 export function ExclusiveClients({
   exclusivos,
+  cargando = false,
   velocidadPredeterminada,
   minutosPorDefecto,
   macsBloqueadas,
@@ -174,7 +178,11 @@ export function ExclusiveClients({
       </header>
 
       <div className="est-cuerpo cli-cuerpo">
-        {exclusivos.length === 0 ? (
+        {cargando && exclusivos.length === 0 ? (
+          <div className="cli-caja">
+            <TablaEsqueleto columnas={["cliente", "cliente", "corto", "corto", "corto", "acciones"]} etiqueta="Cargando exclusivos…" />
+          </div>
+        ) : exclusivos.length === 0 ? (
           <p className="est-vacio">
             Nadie tiene velocidad ni tiempo propios. Se asignan desde
             Dispositivos conectados o Clientes Registrados.

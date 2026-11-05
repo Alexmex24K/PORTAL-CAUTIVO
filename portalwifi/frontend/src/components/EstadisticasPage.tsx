@@ -3,6 +3,7 @@ import { api, ApiError } from "../api/client";
 import type { Estadisticas } from "../api/types";
 import { SelectorCalendario, type ValorCalendario } from "./SelectorCalendario";
 import { Medidor, Seccion, Tarjeta } from "./informe";
+import { InformeEsqueleto } from "./Esqueleto";
 
 // =====================================================================
 // ESTADÍSTICAS (rediseño de la versión 1.12.0)
@@ -452,7 +453,7 @@ export function EstadisticasPage() {
 
             <div className={`est-cuerpo ${cargando && datos ? "est-cuerpo--actualizando" : ""}`}>
                 {error && <p className="kpi-error">{error}</p>}
-                {!datos && !error && <p className="est-vacio">Calculando los indicadores…</p>}
+                {!datos && !error && <InformeEsqueleto etiqueta="Calculando los indicadores…" />}
                 {datos && <Contenido datos={datos} serie={serie} onSerie={setSerie} />}
             </div>
         </section>

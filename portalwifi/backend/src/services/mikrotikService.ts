@@ -58,15 +58,17 @@ function encabezados(): Record<string, string> {
     return { Authorization: `Basic ${credencial}`, "Content-Type": "application/json" };
 }
 
-interface RespuestaRouter {
+export interface RespuestaRouter {
     ok: boolean;
     status: number;
     body: any;
 }
 
-async function pedir(metodo: string, ruta: string, cuerpo?: unknown): Promise<RespuestaRouter> {
+// limiteMs: el test de velocidad y el tracert del módulo Red (1.40.0) tardan
+// más que los 6 s de todo lo demás.
+export async function pedir(metodo: string, ruta: string, cuerpo?: unknown, limiteMs = TIEMPO_LIMITE_MS): Promise<RespuestaRouter> {
     const control = new AbortController();
-    const reloj = setTimeout(() => control.abort(), TIEMPO_LIMITE_MS);
+    const reloj = setTimeout(() => control.abort(), limiteMs);
     try {
         const res = await fetch(`${env.mikrotikUrl}/rest/${ruta}`, {
             method: metodo,

@@ -3,6 +3,7 @@ import { Timer, LockOpen } from "lucide-react";
 import type { ClienteBloqueado } from "../api/types";
 import { BotonAccion } from "./BotonAccion";
 import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
+import { TablaEsqueleto } from "./Esqueleto";
 
 // BLOQUEADOS (rediseño 1.20.0, simplificado en la 1.20.1)
 //
@@ -12,6 +13,8 @@ import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
 
 interface Props {
   bloqueados: ClienteBloqueado[];
+  // Primera carga del panel: todavía no se sabe si hay bloqueados.
+  cargando?: boolean;
   onCambiarTiempo: (cliente: ClienteBloqueado) => void;
   onLiberar: (cliente: ClienteBloqueado) => void;
 }
@@ -41,6 +44,7 @@ function fechaCorta(iso: string): string {
 
 export function BlockedClients({
   bloqueados,
+  cargando = false,
   onCambiarTiempo,
   onLiberar,
 }: Props) {
@@ -112,7 +116,11 @@ export function BlockedClients({
       </header>
 
       <div className="est-cuerpo cli-cuerpo">
-        {bloqueados.length === 0 ? (
+        {cargando && bloqueados.length === 0 ? (
+          <div className="cli-caja">
+            <TablaEsqueleto columnas={["cliente", "cliente", "texto", "texto", "acciones"]} etiqueta="Cargando bloqueados…" />
+          </div>
+        ) : bloqueados.length === 0 ? (
           <p className="est-vacio">
             Nadie está bloqueado. Se bloquea desde Conectados o Clientes
             Registrados.

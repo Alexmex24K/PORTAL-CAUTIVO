@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import { Seccion, Tarjeta } from "./informe";
 import { Toast, type MensajeToast } from "./Toast";
 import { NOMBRE_CATEGORIA, NOMBRE_NIVEL, hora, luzDe, nombreDelDia, textoEstado } from "./notificacionesUi";
+import { ListaEsqueleto } from "./Esqueleto";
 
 // NOTIFICACIONES (1.18.0)
 //
@@ -289,7 +290,7 @@ export function NotificacionesPage({ onCambio }: Props) {
 
                     <Tarjeta titulo={estado === "todas" ? "Todas" : ESTADOS.find((e) => e.id === estado)!.etiqueta}>
                         {cargando && lista.length === 0 ? (
-                            <p className="est-vacio">Leyendo…</p>
+                            <ListaEsqueleto etiqueta="Leyendo las notificaciones…" />
                         ) : lista.length === 0 ? (
                             <p className="est-vacio">No hay notificaciones con ese filtro.</p>
                         ) : (

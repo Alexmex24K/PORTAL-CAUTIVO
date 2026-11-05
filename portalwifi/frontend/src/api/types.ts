@@ -606,3 +606,66 @@ export interface EstadoMalla {
         esclavosConSenalDebil: number;
     };
 }
+
+// ---- Módulo Red (1.40.0) ----
+export interface ConsumoCliente {
+    mac: string;
+    ip: string | null;
+    dispositivo: string;
+    cedula: string | null;
+    nombre: string | null;
+    nombrePorCliente: boolean;
+    ap: string | null;
+    señal: number | null;
+    bajadaKbps: number;
+    subidaKbps: number;
+    sesionMb: number;
+    minutosConectado: number;
+}
+
+export interface ConsumoRed {
+    clientes: ConsumoCliente[];
+    totales: { equipos: number; bajadaKbps: number; subidaKbps: number };
+}
+
+export interface ResumenRed {
+    internet: {
+        estado: "bien" | "dudoso" | "corte" | "sin_datos";
+        motivo: "enlace" | "sin_internet" | null;
+        desde: string | null;
+        interfaz: string | null;
+    };
+    cortes: Estadisticas["proveedor"];
+}
+
+export interface SaltoTracert {
+    n: number;
+    direccion: string | null;
+    perdida: number;
+    mejor: number | null;
+    promedio: number | null;
+    peor: number | null;
+    tono: "verde" | "naranja" | "rojo";
+}
+
+export interface ResultadoVelocidad {
+    bajadaMbps: number;
+    subidaMbps: number | null;
+    latenciaMs: number | null;
+    perdidaPct: number | null;
+    usoClientesMbps: number;
+    megasDescargados: number;
+}
+
+export interface PruebaRed {
+    id: string;
+    tipo: "velocidad" | "tracert";
+    estado: "en_curso" | "listo" | "fallo";
+    destino: string | null;
+    // Mientras está en curso, el test de velocidad guarda acá en qué paso va.
+    resultado: (ResultadoVelocidad & { saltos?: undefined }) | { saltos: SaltoTracert[] } | { fase: string } | null;
+    diagnostico: string[];
+    creadoPor: string | null;
+    creadoEn: string;
+    terminadoEn: string | null;
+}

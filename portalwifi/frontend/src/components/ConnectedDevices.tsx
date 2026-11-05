@@ -7,6 +7,7 @@ import { BotonAccion } from "./BotonAccion";
 import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
 import type { VistaRed } from "./TarjetaRed";
 import { NombreCliente, LeyendaNombreCliente } from "./NombreCliente";
+import { FilasEsqueleto } from "./Esqueleto";
 
 interface Props {
   clientes: ClienteConectado[];
@@ -186,6 +187,9 @@ export function ConnectedDevices({
                 </tr>
               </thead>
               <tbody>
+                {cargando && clientes.length === 0 && (
+                  <FilasEsqueleto columnas={["cliente", "cliente", "texto", "corto", "corto", "acciones"]} />
+                )}
                 {filas.map((c) => {
                   const id = identificador(c);
                   // Siempre en números: si no tiene velocidad propia, se muestra
@@ -281,7 +285,7 @@ export function ConnectedDevices({
                     </tr>
                   );
                 })}
-                {filtrados.length === 0 && (
+                {filtrados.length === 0 && !(cargando && clientes.length === 0) && (
                   <tr>
                     <td colSpan={6} className="empty-row">
                       {clientes.length === 0

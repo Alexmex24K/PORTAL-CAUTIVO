@@ -19,6 +19,9 @@ import type {
     AltaAp,
     ParametroPendiente,
     PersonaRegistrada,
+    ConsumoRed,
+    ResumenRed,
+    PruebaRed,
     CarruselResponse,
     ResumenCliente,
     RespaldoGenerado,
@@ -555,4 +558,12 @@ export const api = {
     ignorarAp: (mac: string, ignorar: boolean) =>
         request<{ ok: boolean }>(`/aps/${encodeURIComponent(mac)}/ignorar`, { method: "POST", body: JSON.stringify({ ignorar }) }),
     activarMalla: () => request<{ ok: boolean; cambio: boolean }>("/aps/malla/activar", { method: "POST" }),
+
+    // ---- Módulo Red (1.40.0) ----
+    resumenRed: () => request<ResumenRed>("/monitor-red/resumen"),
+    consumoRed: () => request<ConsumoRed>("/monitor-red/consumo"),
+    pruebasRed: () => request<{ pruebas: PruebaRed[] }>("/monitor-red/pruebas"),
+    testVelocidad: () => request<PruebaRed>("/monitor-red/velocidad", { method: "POST" }),
+    tracert: (destino: string) =>
+        request<PruebaRed>("/monitor-red/tracert", { method: "POST", body: JSON.stringify({ destino }) }),
 };

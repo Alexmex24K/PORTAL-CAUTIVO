@@ -324,6 +324,11 @@ export interface ClienteConectadoUnifi {
     txBytes: number;
     uptime: number;
     usergroupId: string | null;
+    // Velocidad de este momento en bytes/s, vista desde el cliente (1.40.0).
+    // UniFi la da desde el AP: lo que el AP transmite es la bajada del cliente.
+    bajadaBps: number;
+    subidaBps: number;
+    ap: string | null;
 }
 
 function textoONull(valor: unknown): string | null {
@@ -486,6 +491,9 @@ async function listarClientesConectadosInterno(): Promise<ClienteConectadoUnifi[
             txBytes: Number(c.tx_bytes ?? 0),
             uptime: Number(c.uptime ?? 0),
             usergroupId: textoONull(c.usergroup_id),
+            bajadaBps: Number(c["tx_bytes-r"] ?? 0),
+            subidaBps: Number(c["rx_bytes-r"] ?? 0),
+            ap: textoONull(c.last_uplink_name) ?? textoONull(c.ap_mac),
         }));
     });
 }
