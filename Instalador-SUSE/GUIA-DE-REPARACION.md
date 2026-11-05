@@ -275,6 +275,18 @@ Si el servidor **no se encendió solo** después del corte, es el BIOS: la opci�
 
 **Comprobar:** la luz vuelve a verde sola (se revisa cada 15 segundos) y la campanita avisa *Volvió internet del proveedor*. Si la campanita dice *El enlace del proveedor parpadeó*, hubo un corte corto que ya pasó: si se repite seguido, avisar al proveedor. Detalle: MANUAL 12.4.
 
+**Para saber dónde está la falla (1.40.0):** *Monitoreo de red → Tracert*. Si el salto 1 (el equipo del proveedor) está en rojo, el problema está entre el MikroTik y el proveedor (cable, módem o el proveedor). Si el camino se corta más adelante, es del proveedor o de internet. Un salto en naranja en el medio, con los siguientes en verde, **no** es falla.
+
+### 11.1 "El router no permite descargas todavía" al medir velocidad
+
+El test de velocidad lo hace el MikroTik con `fetch`, que en el hEX S viene apagado (device-mode `home`). Se habilita **una sola vez**, con alguien al lado del router y en un horario sin clientes, porque el local se queda 1 o 2 minutos sin internet:
+
+1. En Winbox o por SSH al MikroTik, abrir la **Terminal** y escribir:
+   `/system/device-mode/update fetch=yes`
+2. Dentro de los **5 minutos** siguientes, **desenchufar el router de la corriente**, esperar 10 segundos y volver a enchufarlo. (Si pasan los 5 minutos, el cambio se descarta y hay que repetir el paso 1.)
+3. Cuando vuelva internet, comprobar en la Terminal: `/system/device-mode/print` tiene que decir `fetch: yes`.
+4. En el panel, *Monitoreo de red → Medir velocidad*.
+
 ---
 
 ## 12. No se puede entrar a UniFi, o dice "UniFi está teniendo problemas con esta dirección"

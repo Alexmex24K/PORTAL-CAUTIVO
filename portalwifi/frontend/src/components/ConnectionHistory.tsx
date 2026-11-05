@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Ban, Gauge, Timer, UserPen, X } from "lucide-react";
 import { api, ApiError, type FormatoDescarga } from "../api/client";
 import type {
@@ -13,6 +13,8 @@ import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
 import { useTablaCorrida } from "../hooks/useTablaCorrida";
 import { textoAnchoDeBanda } from "../utils/velocidad";
 import { SelectorEquipos } from "./SelectorEquipos";
+import { FilasEsqueleto } from "./Esqueleto";
+import { FILAS_POR_TANDA, PieTandas } from "./PieTandas";
 import { NombreCliente, LeyendaNombreCliente } from "./NombreCliente";
 
 interface Props {
@@ -265,6 +267,7 @@ export function ConnectionHistory({
   onRecargar,
 }: Props) {
   const [busqueda, setBusqueda] = useState("");
+  const [mostrar, setMostrar] = useState(FILAS_POR_TANDA);
   const [descargando, setDescargando] = useState<FormatoDescarga | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editorAbierto, setEditorAbierto] = useState(false);
@@ -316,6 +319,13 @@ export function ConnectionHistory({
   //
   // Esto es el orden NATURAL de la tabla: si el administrador toca el título
   // de una columna, manda el suyo, y al soltarlo (tercer toque) vuelve acá.
+  // Cada fecha se convierte una vez, no en cada comparación del orden (1.42.0).
+  const fechaDe = new Map(
+    filtrados.map((c) => [
+      c,
+      c.ultimaConexion ? new Date(c.ultimaConexion).getTime() : null,
+    ]),
+  );
   const porConectadoYFecha = [...filtrados].sort((a, b) => {
     const conectadoA = estaConectado(a, macsConectadas);
     const conectadoB = estaConectado(b, macsConectadas);
@@ -323,12 +333,8 @@ export function ConnectionHistory({
 
     // Quien nunca se conectó no tiene fecha: va al final, no adelante como
     // si fuera la conexión más vieja.
-    const fechaA = a.ultimaConexion
-      ? new Date(a.ultimaConexion).getTime()
-      : null;
-    const fechaB = b.ultimaConexion
-      ? new Date(b.ultimaConexion).getTime()
-      : null;
+    const fechaA = fechaDe.get(a) ?? null;
+    const fechaB = fechaDe.get(b) ?? null;
     if (fechaA === null && fechaB === null) return 0;
     if (fechaA === null) return 1;
     if (fechaB === null) return -1;
@@ -356,10 +362,25 @@ export function ConnectionHistory({
   });
 
   // Una persona puede tener varios dispositivos y aparecer en varias filas;
-  // para editar interesa una vez cada cédula.
-  const cedulasUnicas = Array.from(
-    new Set(clientes.map((c) => c.cedula)),
-  ).sort();
+  // para editar interesa una vez cada cédula, con los datos de su primera
+  // fila. Se arma en un solo recorrido y sólo cuando cambia la lista (1.42.0):
+  // antes buscaba cada cédula entre todas las filas en cada refresco, unas
+  // 40 millones de comparaciones cada 2 s con 9.000 registrados.
+  const personasParaEditar = useMemo(() => {
+    const primera = new Map<string, ClienteHistorial>();
+    for (const c of clientes) if (!primera.has(c.cedula)) primera.set(c.cedula, c);
+    return Array.from(primera.keys())
+      .sort()
+      .map((ced) => {
+        const fila = primera.get(ced)!;
+        return {
+          cedula: ced,
+          nombre: fila.nombre ?? null,
+          nombrePorCliente: fila.nombrePorCliente ?? false,
+          telefonos: fila.telefonos ?? [],
+        };
+      });
+  }, [clientes]);
 
   const conectadosAhora = clientes.filter((c) =>
     estaConectado(c, macsConectadas),
@@ -401,7 +422,7 @@ export function ConnectionHistory({
           type="button"
           className="btn-secondary btn-editar-cliente reg-editar"
           onClick={() => setEditorAbierto(true)}
-          disabled={cedulasUnicas.length === 0}
+          disabled={personasParaEditar.length === 0}
         >
           <UserPen size={16} />
           Editar cliente registrado
@@ -415,7 +436,10 @@ export function ConnectionHistory({
             type="search"
             placeholder="Buscar por nombre, cédula, teléfono o equipo"
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(e) => {
+              setBusqueda(e.target.value);
+              setMostrar(FILAS_POR_TANDA);
+            }}
           />
           <div className="logs-descargas">
             <MenuDescarga
@@ -489,7 +513,12 @@ export function ConnectionHistory({
                 </tr>
               </thead>
               <tbody>
-                {filas.map((c) => {
+                {cargando && clientes.length === 0 && (
+                  <FilasEsqueleto
+                    columnas={["cliente", "texto", "cliente", "cliente", "corto", "corto", "acciones"]}
+                  />
+                )}
+                {filas.slice(0, mostrar).map((c) => {
                   const down =
                     c.anchoDeBanda?.down ?? velocidadPredeterminada.down;
                   const up = c.anchoDeBanda?.up ?? velocidadPredeterminada.up;
@@ -654,7 +683,7 @@ export function ConnectionHistory({
                     </tr>
                   );
                 })}
-                {filtrados.length === 0 && (
+                {filtrados.length === 0 && !(cargando && clientes.length === 0) && (
                   <tr>
                     <td colSpan={7} className="empty-row">
                       {clientes.length === 0
@@ -666,20 +695,17 @@ export function ConnectionHistory({
               </tbody>
             </table>
           </div>
+          <PieTandas
+            mostrando={mostrar}
+            total={filas.length}
+            onMas={() => setMostrar((m) => m + FILAS_POR_TANDA)}
+          />
         </div>
       </div>
 
       <EditarClienteDialog
         abierto={editorAbierto}
-        personas={cedulasUnicas.map((ced) => {
-          const fila = clientes.find((c) => c.cedula === ced);
-          return {
-            cedula: ced,
-            nombre: fila?.nombre ?? null,
-            nombrePorCliente: fila?.nombrePorCliente ?? false,
-            telefonos: fila?.telefonos ?? [],
-          };
-        })}
+        personas={personasParaEditar}
         onCerrar={() => setEditorAbierto(false)}
         onCambio={onRecargar}
       />

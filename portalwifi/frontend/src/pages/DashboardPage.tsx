@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { api, ApiError } from "../api/client";
@@ -24,6 +24,7 @@ import { ExclusiveClients } from "../components/ExclusiveClients";
 import { ConfiguracionPage } from "../components/ConfiguracionPage";
 import { LogsPage } from "../components/LogsPage";
 import { EstadisticasPage } from "../components/EstadisticasPage";
+import { RedPage } from "../components/RedPage";
 import { PromoPage } from "../components/PromoPage";
 import { NotificacionesPage } from "../components/NotificacionesPage";
 import { RegisteredClients } from "../components/RegisteredClients";
@@ -34,6 +35,12 @@ import { textoAnchoDeBanda } from "../utils/velocidad";
 import { Toast, type MensajeToast } from "../components/Toast";
 
 const REFRESH_INTERVAL_MS = 2_000;
+// El historial pesa (todos los registrados, ~660 KB con 9.000 clientes) y su
+// consulta es la más cara: sólo se pide con su pantalla abierta (la vista
+// "historial" es la que el menú llama Clientes Registrados), cada 15 s, y
+// además al instante cuando se conecta o desconecta alguien (1.42.0). Antes
+// viajaba cada 2 s desde cada panel abierto, en cualquier pantalla.
+const HISTORIAL_CADA_MS = 15_000;
 
 // Estado de la ventana emergente que esté abierta en cada momento. "mac" +
 // "etiqueta" alcanzan para bloquear/ancho de banda sin importar si el
@@ -134,21 +141,34 @@ export function DashboardPage() {
         }
     };
     const [historial, setHistorial] = useState<ClienteHistorial[]>([]);
+    // El historial ya no llega con la primera carga del panel sino al entrar a
+    // Clientes Registrados: hasta entonces su pantalla muestra el esqueleto.
+    const [historialListo, setHistorialListo] = useState(false);
     const [bloqueados, setBloqueados] = useState<ClienteBloqueado[]>([]);
     const [exclusivos, setExclusivos] = useState<ClienteExclusivo[]>([]);
     const [pendientes, setPendientes] = useState<Map<string, ParametroPendiente>>(new Map());
     const [campana, setCampana] = useState<CampanaDatos | null>(null);
     const [cargando, setCargando] = useState(true);
 
+    // La pantalla actual, leída desde refresh sin recrearlo en cada cambio.
+    const vistaRef = useRef(vista);
+    vistaRef.current = vista;
+    const historialPedidoEn = useRef(0);
+
     // allSettled y no all: si una sola consulta falla (por ejemplo UniFi caído),
     // el resto de la pantalla tiene que seguir mostrando datos en vez de
-    // quedarse vacía.
-    const refresh = useCallback(async (ahora = false): Promise<void> => {
+    // quedarse vacía. `forzar` trae el historial ya (acciones, conexiones,
+    // Actualizar, entrar a su pantalla) en vez de esperar sus 15 s.
+    const refresh = useCallback(async (ahora = false, forzar = false): Promise<void> => {
+        const conHistorial =
+            vistaRef.current === "historial" &&
+            (forzar || Date.now() - historialPedidoEn.current >= HISTORIAL_CADA_MS);
+        if (conHistorial) historialPedidoEn.current = Date.now();
         const [statusRes, conectadosRes, historialRes, bloqueadosRes, exclusivosRes, pendientesRes] =
             await Promise.allSettled([
                 api.status(ahora),
                 api.connected(),
-                api.history(),
+                conHistorial ? api.history() : Promise.resolve(null),
                 api.blocked(),
                 api.exclusive(),
                 api.pending(),
@@ -156,7 +176,12 @@ export function DashboardPage() {
 
         if (statusRes.status === "fulfilled") setStatus(statusRes.value);
         if (conectadosRes.status === "fulfilled") setConectados(conectadosRes.value.clientes);
-        if (historialRes.status === "fulfilled") setHistorial(historialRes.value.clientes);
+        if (historialRes.status === "fulfilled" && historialRes.value) {
+            setHistorial(historialRes.value.clientes);
+            setHistorialListo(true);
+        }
+        // Si falló, se reintenta en el próximo tic en vez de esperar 15 s.
+        if (historialRes.status === "rejected") historialPedidoEn.current = 0;
         if (bloqueadosRes.status === "fulfilled") setBloqueados(bloqueadosRes.value.bloqueados);
         if (exclusivosRes.status === "fulfilled") setExclusivos(exclusivosRes.value.exclusivos);
         if (pendientesRes.status === "fulfilled") {
@@ -185,7 +210,7 @@ export function DashboardPage() {
         setActualizando(true);
         try {
             await Promise.all([
-                refresh(true),
+                refresh(true, true),
                 api.notifications()
                     .then(setCampana)
                     .catch(() => undefined),
@@ -213,15 +238,32 @@ export function DashboardPage() {
         return () => clearInterval(interval);
     }, [cargarNotificaciones]);
 
+    // Con la pestaña oculta (otra pestaña, ventana minimizada) no se pide nada;
+    // al volver se pone al día enseguida.
     useEffect(() => {
         api.getSettings().then(setSettings).catch(() => setSettings(null));
         void refresh();
-        const interval = setInterval(() => void refresh(), REFRESH_INTERVAL_MS);
-        return () => clearInterval(interval);
+        const interval = setInterval(() => {
+            if (document.visibilityState === "visible") void refresh();
+        }, REFRESH_INTERVAL_MS);
+        const alVolver = (): void => {
+            if (document.visibilityState === "visible") void refresh();
+        };
+        document.addEventListener("visibilitychange", alVolver);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener("visibilitychange", alVolver);
+        };
     }, [refresh]);
 
+    // Al entrar a Clientes Registrados se pide en el momento si la copia tiene
+    // más de 15 s (sin esperar al próximo tic).
     useEffect(() => {
-        if (socket.activeSessions !== null) void refresh();
+        if (vista === "historial") void refresh();
+    }, [vista, refresh]);
+
+    useEffect(() => {
+        if (socket.activeSessions !== null) void refresh(false, true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [socket.activeSessions]);
 
@@ -230,7 +272,7 @@ export function DashboardPage() {
         setMensaje(null);
         try {
             setMensaje({ texto: await accion(), tipo: "ok" });
-            await refresh();
+            await refresh(false, true);
         } catch (err) {
             setMensaje({ texto: err instanceof ApiError ? err.message : "La acción falló", tipo: "error" });
         }
@@ -470,7 +512,7 @@ export function DashboardPage() {
                     {vista === "historial" && (
                         <ConnectionHistory
                             clientes={historial}
-                            cargando={cargando}
+                            cargando={!historialListo}
                             velocidadPredeterminada={velocidadPredeterminada}
                             minutosPorDefecto={minutosPorDefecto}
                             macsConectadas={macsConectadas}
@@ -538,7 +580,8 @@ export function DashboardPage() {
                                     return "Se quitó el tiempo pendiente.";
                                 })
                             }
-                            onRecargar={() => void refresh()}
+                            // Tras editar un cliente, la lista se trae ya (no a los 15 s).
+                            onRecargar={() => void refresh(false, true)}
                         />
                     )}
 
@@ -547,6 +590,7 @@ export function DashboardPage() {
                     {vista === "bloqueados" && (
                         <BlockedClients
                             bloqueados={bloqueados}
+                            cargando={cargando}
                             onCambiarTiempo={(b) =>
                                 setDialogo({
                                     tipo: "bloquear",
@@ -568,6 +612,7 @@ export function DashboardPage() {
                     {vista === "exclusivos" && (
                         <ExclusiveClients
                             exclusivos={exclusivos}
+                            cargando={cargando}
                             velocidadPredeterminada={velocidadPredeterminada}
                             minutosPorDefecto={minutosPorDefecto}
                             macsBloqueadas={macsBloqueadas}
@@ -579,6 +624,7 @@ export function DashboardPage() {
                     )}
 
                     {vista === "estadisticas" && <EstadisticasPage />}
+                    {vista === "red" && <RedPage />}
 
                     {vista === "logs" && <LogsPage />}
 

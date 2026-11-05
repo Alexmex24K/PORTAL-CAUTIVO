@@ -20,6 +20,7 @@ import { promoRouter } from "./routes/promo.routes";
 import { notificacionesRouter } from "./routes/notificaciones.routes";
 import { estadisticasRouter } from "./routes/estadisticas.routes";
 import { cedulaApiRouter } from "./routes/cedulaApi.routes";
+import { redRouter } from "./routes/red.routes";
 
 export function createApp(): Express {
     const app = express();
@@ -85,6 +86,7 @@ export function createApp(): Express {
     app.use("/api/notifications", notificacionesRouter);
     app.use("/api/estadisticas", estadisticasRouter);
     app.use("/api/cedula-api", cedulaApiRouter);
+    app.use("/api/monitor-red", redRouter);
     app.use("/api", healthRouter);
 
     app.use(notFoundHandler);

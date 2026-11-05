@@ -6,6 +6,7 @@ import { MenuDescarga } from "./MenuDescarga";
 import { HistoricoAntiguo } from "./HistoricoAntiguo";
 import { SelectorCalendario, textoDelValor, type ValorCalendario } from "./SelectorCalendario";
 import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
+import { FilasEsqueleto } from "./Esqueleto";
 
 const PESTAÑAS: Array<{ id: TipoLog; etiqueta: string }> = [
     { id: "admin", etiqueta: "Administración" },
@@ -46,7 +47,8 @@ export function LogsPage() {
         responsable: (l) => l.actor,
         detalle: (l) => l.detalle,
     });
-    const [cargando, setCargando] = useState(false);
+    // Arranca en true: si no, antes de la primera consulta se veía "Sin registros".
+    const [cargando, setCargando] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [descargando, setDescargando] = useState<FormatoDescarga | null>(null);
     const [historicoAbierto, setHistoricoAbierto] = useState(false);
@@ -190,6 +192,9 @@ export function LogsPage() {
                                 </tr>
                             </thead>
                             <tbody>
+                                {cargando && logs.length === 0 && (
+                                    <FilasEsqueleto columnas={["cliente", "texto", "texto", "texto"]} />
+                                )}
                                 {filas.map((l) => {
                                     const d = new Date(l.fecha);
                                     return (

@@ -48,6 +48,8 @@ const ACCIONES_LEGIBLES: Record<string, string> = {
     ap_reiniciado_uno: "Reinició un punto de acceso",
     ap_quitado: "Quitó un punto de acceso",
     ap_canal_fijado: "Fijó el canal de 5 GHz de un punto de acceso",
+    red_test_velocidad: "Corrió un test de velocidad",
+    red_tracert: "Hizo un tracert",
     ap_ignorado: "Ignoró un equipo para no sumarlo",
     ap_dejado_de_ignorar: "Dejó de ignorar un equipo",
     malla_activada: "Activó la malla inalámbrica",

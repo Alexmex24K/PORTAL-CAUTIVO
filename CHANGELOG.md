@@ -20,6 +20,38 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.38.0 — 2026-11-05
+
+**Módulo "Monitoreo de red" y panel más rápido** (lo mismo que la instalación
+original en sus 1.40.0 a 1.42.1).
+
+- **Monitoreo de red** (menú Red), mismo diseño que Estadísticas:
+  - **Consumo de cada cliente en vivo** (bajada, subida, punto de acceso,
+    señal, consumo de la sesión), en un cuadro de 10 filas con scroll propio.
+    Sólo se consulta con la pantalla abierta.
+  - **Test de velocidad desde el MikroTik** (latencia, pérdida y bajada contra
+    los archivos públicos de prueba de proof.ovh.net, descontando el costo
+    fijo de cada descarga). La subida no se mide: la API del router no envía
+    más de ~50 KB por pedido. **Necesita "fetch" habilitado en el device-mode
+    del router** (GUIA, punto 11.1: un comando y desenchufar el router).
+  - **Tracert desde el MikroTik** con análisis de dónde está la falla.
+  - Análisis en frases cortas, historial de las últimas 30 pruebas y espera
+    animada con los pasos reales del test.
+  - Rutas en `/api/monitor-red` (`/api/red` es el semáforo del lanzador).
+- **Panel más rápido** (medido en la instalación original con 9.000 clientes,
+  Firefox sin GPU):
+  - Los puntos que latían sin parar (`box-shadow` infinito) gastaban más de dos
+    núcleos: ahora laten 3 veces y quedan quietos.
+  - Clientes Registrados e Histórico De Conexiones van de a 200 con *Mostrar
+    200 más* (antes congelaban el panel: 18,8 s en abrir, 21 s en hacer caso a
+    otro clic). Buscar, ordenar y descargar siguen sobre todos.
+  - El historial completo se pide sólo en su pantalla y nada con la pestaña
+    oculta; su consulta pasó de 300 a 135 ms con el mismo resultado.
+  - Migración 039: sin JIT en Postgres.
+  - La página no salta en Firefox cuando se reordena la lista de red.
+- **Esqueletos de carga**: mientras una sección espera sus datos se ve la
+  silueta de lo que viene, en vez de "no hay nada".
+
 ## 1.37.0 — 2026-10-26
 
 **Monitoreo temporal de errores** (lo mismo que la instalación original en su

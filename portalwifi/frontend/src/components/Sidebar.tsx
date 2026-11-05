@@ -9,6 +9,7 @@ import {
     Users,
     BarChart3,
     Bell,
+    Activity,
     Wifi as WifiMarca,
     type LucideIcon,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import {
 export type VistaId =
     | "conectados"
     | "estadisticas"
+    | "red"
     | "historial"
     | "clientes"
     | "bloqueados"
@@ -50,6 +52,8 @@ const SECCIONES: SeccionMenu[] = [
             // arriba: la misma red, pero mirada a lo largo de dos semanas en vez
             // de en este instante.
             { id: "estadisticas", etiqueta: "Estadísticas", Icono: BarChart3 },
+            // 1.40.0: consumo por cliente, test de velocidad y tracert.
+            { id: "red", etiqueta: "Monitoreo de red", Icono: Activity },
         ],
     },
     {

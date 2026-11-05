@@ -145,7 +145,18 @@ Los ajustes de antes, uno por uno:
 
 **Clientes registrados**: cédula, nombre (si se pudo completar
 automáticamente, ver más abajo), teléfono, MAC del dispositivo, estado de la
-conexión (activa / expirada / expulsado) y cuándo se conectó.
+conexión (activa / expirada / expulsado) y cuándo se conectó. Se ven de a
+200 (botón *Mostrar 200 más* al pie); el buscador, el orden por columna y
+*Descargar* trabajan sobre todos. Esta lista se actualiza cada 15 segundos y
+al instante cuando alguien se conecta o desconecta.
+
+**El panel no consulta nada con la pestaña oculta** (1.42.0): si queda abierto
+en otra pestaña o minimizado, no carga al servidor; al volver se pone al día
+solo. Mientras una sección carga se ve su silueta en gris (el "esqueleto"):
+no es un error, son los datos llegando.
+
+**Histórico De Conexiones**: también de a 200 personas con *Mostrar 200 más*
+(1.42.1); buscar, ordenar, el período y *Descargar* son sobre todas.
 
 **Logs**: registro de toda actividad relevante — logins de administración,
 registros y reconexiones de clientes, fin de sesiones, cambios de
@@ -218,6 +229,28 @@ Las cifras de arriba (del período elegido):
   cuántas se vieron hasta el final (y en cuántos equipos). Se mide desde la
   versión 1.11.0.
 - *Copias de seguridad*: días del período que quedaron respaldados.
+
+**Monitoreo de red** (1.40.0), en el menú Red:
+- *¿Cómo está la conexión?*: el proveedor ahora, los cortes de las últimas
+  24 h y la última velocidad medida.
+- *¿Quién está usando la red?*: cada cliente con lo que baja y sube **en este
+  momento**, su punto de acceso, la señal y lo que lleva consumido en la
+  sesión. Arriba quedan los que más usan. Se actualiza cada 5 segundos, solo
+  mientras la pantalla está abierta. La lista va en su propio cuadro con 10 a
+  la vista: el resto se ve desplazándose dentro del cuadro (todos se
+  actualizan igual).
+- *Medir velocidad*: la mide el MikroTik, por la misma salida que los
+  clientes. Dura unos 25 segundos y mientras tanto el WiFi puede andar más
+  lento: mejor hacerla con poca gente. Mientras corre se ve en qué paso va
+  (latencia, muestra, descarga) y cuántos segundos lleva. Debajo sale un
+  análisis en frases cortas (por ejemplo, si está más lento que las pruebas
+  anteriores). La subida no se mide: el router sólo puede enviar unos 50 KB
+  por pedido, demasiado poco para un número confiable.
+- *Tracert*: el recorrido hasta 8.8.8.8 (o hasta el sitio que se escriba).
+  El salto 1 es el equipo del proveedor. Verde es bien; naranja, un equipo que
+  no contesta o tarda pero el camino sigue (no es falla); rojo, ahí se corta.
+  El análisis de abajo dice en qué tramo está el problema.
+- Se guardan las últimas 30 pruebas (*Pruebas anteriores*).
 
 **Bloqueados** (1.20.1): la lista de los que no pueden conectarse, con
 pestañas Todos / Por tiempo / De por vida y buscador. Rojo es de por vida,

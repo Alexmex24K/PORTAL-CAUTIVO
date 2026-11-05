@@ -5,6 +5,8 @@ import { MenuDescarga } from "./MenuDescarga";
 import { SelectorCalendario, textoDelValor, type ValorCalendario } from "./SelectorCalendario";
 import { useOrdenTabla, TituloOrdenable } from "../hooks/useOrdenTabla";
 import { NombreCliente, LeyendaNombreCliente } from "./NombreCliente";
+import { FilasEsqueleto } from "./Esqueleto";
+import { FILAS_POR_TANDA, PieTandas } from "./PieTandas";
 
 interface Props {
     // MAC que UniFi ve conectadas ahora, para marcar "Conectado" en vez de la fecha.
@@ -65,6 +67,7 @@ export function RegisteredClients({ macsConectadas }: Props) {
     // período es uno solo: cambiar de pestaña descarta lo anterior.
     const [valor, setValor] = useState<ValorCalendario | null>(null);
     const [busqueda, setBusqueda] = useState("");
+    const [mostrar, setMostrar] = useState(FILAS_POR_TANDA);
     // La pestaña que tiene el calendario abierto, o null si está cerrado: el
     // panel se ubica debajo de ella y necesita su posición.
     const [anclaCalendario, setAnclaCalendario] = useState<HTMLElement | null>(null);
@@ -82,6 +85,7 @@ export function RegisteredClients({ macsConectadas }: Props) {
             const limites = limitesDelPeriodo(modo, valor);
             const res = await api.registeredClients(limites.desde, limites.hasta);
             setClientes(res.clientes);
+            setMostrar(FILAS_POR_TANDA);
         } catch (err) {
             setError(err instanceof ApiError ? err.message : "No se pudieron cargar los clientes");
         } finally {
@@ -131,13 +135,21 @@ export function RegisteredClients({ macsConectadas }: Props) {
     // Registrados): primero quien está conectado ahora, y después de la
     // conexión más reciente a la más antigua; los que nunca se conectaron, al
     // final. Tocar un título ordena por esa columna.
+    // Conectado y fecha se calculan una vez por persona, no en cada comparación (1.42.1).
+    const claveDe = new Map(
+        filtrados.map((c) => [
+            c,
+            {
+                conectado: c.macs.some((m) => macsConectadas.has(m)),
+                fecha: c.ultima_conexion ? new Date(c.ultima_conexion).getTime() : -Infinity,
+            },
+        ])
+    );
     const porConectadoYFecha = [...filtrados].sort((a, b) => {
-        const conA = a.macs.some((m) => macsConectadas.has(m));
-        const conB = b.macs.some((m) => macsConectadas.has(m));
-        if (conA !== conB) return conA ? -1 : 1;
-        const fa = a.ultima_conexion ? new Date(a.ultima_conexion).getTime() : -Infinity;
-        const fb = b.ultima_conexion ? new Date(b.ultima_conexion).getTime() : -Infinity;
-        return fb - fa;
+        const ka = claveDe.get(a)!;
+        const kb = claveDe.get(b)!;
+        if (ka.conectado !== kb.conectado) return ka.conectado ? -1 : 1;
+        return kb.fecha - ka.fecha;
     });
 
     // El orden va DESPUÉS del filtro: si fuera antes, buscar reordenaría la
@@ -233,7 +245,10 @@ export function RegisteredClients({ macsConectadas }: Props) {
                         type="search"
                         placeholder="Buscar por nombre, cédula o teléfono"
                         value={busqueda}
-                        onChange={(e) => setBusqueda(e.target.value)}
+                        onChange={(e) => {
+                            setBusqueda(e.target.value);
+                            setMostrar(FILAS_POR_TANDA);
+                        }}
                     />
                     <div className="logs-descargas">
                         <MenuDescarga onDescargar={(f) => void descargar(f)} descargando={descargando} />
@@ -265,7 +280,10 @@ export function RegisteredClients({ macsConectadas }: Props) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filas.map((c) => {
+                                {cargando && clientes.length === 0 && (
+                                    <FilasEsqueleto columnas={["cliente", "texto", "cliente", "corto", "corto"]} />
+                                )}
+                                {filas.slice(0, mostrar).map((c) => {
                                     const conectado = c.macs.some((m) => macsConectadas.has(m));
                                     const fecha = c.ultima_conexion ? new Date(c.ultima_conexion) : null;
                                     return (
@@ -323,6 +341,11 @@ export function RegisteredClients({ macsConectadas }: Props) {
                             </tbody>
                         </table>
                     </div>
+                    <PieTandas
+                        mostrando={mostrar}
+                        total={filas.length}
+                        onMas={() => setMostrar((m) => m + FILAS_POR_TANDA)}
+                    />
                 </div>
             </div>
         </section>
