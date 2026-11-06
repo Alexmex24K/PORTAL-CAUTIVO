@@ -237,11 +237,6 @@ export function RedPage() {
                                 return (
                                     <div className="est-cifras red-cifras">
                                         <Cifra etiqueta="Bajada" valor={`${num(r.bajadaMbps, 1)} Mbps`} contexto={`${num(r.megasDescargados)} MB descargados`} />
-                                        <Cifra
-                                            etiqueta="Subida"
-                                            valor={r.subidaMbps != null ? `${num(r.subidaMbps, 1)} Mbps` : "—"}
-                                            contexto={r.subidaMbps != null ? "Aproximada" : "No disponible"}
-                                        />
                                         <Cifra etiqueta="Latencia" valor={r.latenciaMs != null ? `${num(r.latenciaMs)} ms` : "—"} contexto="Ping a 1.1.1.1" />
                                         <Cifra etiqueta="Pérdida" valor={r.perdidaPct != null ? `${num(r.perdidaPct)} %` : "—"} contexto="De 10 paquetes" />
                                     </div>

@@ -244,8 +244,7 @@ Las cifras de arriba (del período elegido):
   lento: mejor hacerla con poca gente. Mientras corre se ve en qué paso va
   (latencia, muestra, descarga) y cuántos segundos lleva. Debajo sale un
   análisis en frases cortas (por ejemplo, si está más lento que las pruebas
-  anteriores). La subida no se mide: el router sólo puede enviar unos 50 KB
-  por pedido, demasiado poco para un número confiable.
+  anteriores). Mide la bajada, la latencia y la pérdida.
 - *Tracert*: el recorrido hasta 8.8.8.8 (o hasta el sitio que se escriba).
   El salto 1 es el equipo del proveedor. Verde es bien; naranja, un equipo que
   no contesta o tarda pero el camino sigue (no es falla); rojo, ahí se corta.

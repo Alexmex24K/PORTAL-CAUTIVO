@@ -94,7 +94,6 @@ export async function resumenRed() {
 
 export interface MedicionVelocidad {
     bajadaMbps: number;
-    subidaMbps: number | null;
     latenciaMs: number | null;
     perdidaPct: number | null;
     usoClientesMbps: number;
@@ -144,10 +143,6 @@ export function analizarVelocidad(
         problemas++;
         frases.push("La vigilancia del proveedor marca problemas en este momento: ver los cortes de arriba.");
     }
-    if (m.subidaMbps === null) {
-        frases.push("La subida no se mide: el router sólo puede enviar unos 50 KB por pedido, muy poco para medirla bien.");
-    }
-
     if (problemas === 0) frases.push("La conexión está sana.");
     return frases;
 }
@@ -427,11 +422,8 @@ async function correrVelocidad(id: string): Promise<void> {
     const bytes = bloques * BLOQUE.bytes;
     const bajadaMbps = (bloques * (BLOQUE.bytes - MUESTRA.bytes) * 8) / segundosNetos / 1e6;
 
-    // shortcut: sin subida; la API REST del router no envía más de ~50 KB por pedido (probado: así da ruido)
-    // y ya no hay servidores públicos de bandwidth-test. Medirla si aparece un servidor propio de btest.
     const medicion: MedicionVelocidad = {
         bajadaMbps: redondear(bajadaMbps, 1),
-        subidaMbps: null,
         latenciaMs: latenciaMs === null ? null : redondear(latenciaMs, 1),
         perdidaPct,
         usoClientesMbps: redondear(usoClientesMbps, 1),
