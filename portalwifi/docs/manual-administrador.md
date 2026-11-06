@@ -248,7 +248,11 @@ Las cifras de arriba (del período elegido):
 - *Tracert*: el recorrido hasta 8.8.8.8 (o hasta el sitio que se escriba).
   El salto 1 es el equipo del proveedor. Verde es bien; naranja, un equipo que
   no contesta o tarda pero el camino sigue (no es falla); rojo, ahí se corta.
-  El análisis de abajo dice en qué tramo está el problema.
+  El análisis de abajo dice en qué tramo está el problema. Al lado de cada IP
+  dice de quién es el equipo (la empresa y el país; en el salto 1, el
+  proveedor) y, si tiene, su nombre debajo (`dns.google`). Las
+  IP internas del proveedor (192.168…, 10…) dicen "Red interna del proveedor".
+  Con el mouse sobre la empresa se ve su número de AS, que sirve para reclamar.
 - Se guardan las últimas 30 pruebas (*Pruebas anteriores*).
 
 **Bloqueados** (1.20.1): la lista de los que no pueden conectarse, con

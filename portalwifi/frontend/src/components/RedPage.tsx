@@ -421,6 +421,29 @@ function Historial(props: { pruebas: PruebaRed[]; columnas: [string, string]; ce
 
 const TEXTO_TONO: Record<SaltoTracert["tono"], string> = { verde: "Bien", naranja: "Atención", rojo: "Falla" };
 
+// Nombre del país en castellano a partir del código (VE → Venezuela).
+const nombreDePais = (() => {
+    try {
+        const d = new Intl.DisplayNames(["es"], { type: "region" });
+        return (codigo: string): string => (codigo ? (d.of(codigo) ?? codigo) : "");
+    } catch {
+        return (codigo: string): string => codigo;
+    }
+})();
+
+// Quién es el equipo de un salto, para ponerlo al lado de su IP.
+function DuenoDelSalto({ salto }: { salto: SaltoTracert }) {
+    if (salto.privada) return <span className="red-salto-dueno">Red interna del proveedor</span>;
+    if (!salto.dueno) return null;
+    const pais = nombreDePais(salto.dueno.pais);
+    return (
+        <span className="red-salto-dueno" title={`AS${salto.dueno.asn}`}>
+            {salto.dueno.empresa}
+            {pais && ` · ${pais}`}
+        </span>
+    );
+}
+
 function TablaSaltos({ saltos }: { saltos: SaltoTracert[] }) {
     const ms = (v: number | null): string => (v === null ? "—" : `${num(v, 1)} ms`);
     return (
@@ -442,7 +465,13 @@ function TablaSaltos({ saltos }: { saltos: SaltoTracert[] }) {
                                 <span className={`red-tono red-tono--${s.tono}`} title={TEXTO_TONO[s.tono]} aria-label={TEXTO_TONO[s.tono]} />
                                 {s.n}
                             </td>
-                            <td className="mono">{s.direccion ?? "no responde"}</td>
+                            <td>
+                                <div className="red-salto-equipo">
+                                    <span className="mono">{s.direccion ?? "no responde"}</span>
+                                    <DuenoDelSalto salto={s} />
+                                </div>
+                                {s.nombre && <div className="celda-secundaria mono">{s.nombre}</div>}
+                            </td>
                             <td>{num(s.perdida)} %</td>
                             <td>{ms(s.promedio)}</td>
                             <td>

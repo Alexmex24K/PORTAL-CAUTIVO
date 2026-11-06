@@ -1,3 +1,4 @@
+import { promises as dns } from "dns";
 import { pool } from "../db/pool";
 import { logger } from "../config/logger";
 import { listarClientesConectadosUnifi } from "./unifiService";
@@ -156,6 +157,22 @@ export interface Salto {
     peor: number | null;
     // verde = bien; naranja = pierde o tarda pero el camino sigue; rojo = ahí se corta.
     tono: "verde" | "naranja" | "rojo";
+    // Quién es cada equipo (1.43.0). Opcionales: los tracert viejos no los tienen.
+    privada?: boolean; // IP interna del proveedor: no tiene nombre ni dueño público
+    nombre?: string | null; // DNS reverso (dns.google, …)
+    dueno?: DuenoIp | null;
+}
+
+export interface DuenoIp {
+    asn: number;
+    empresa: string;
+    pais: string; // código de dos letras (VE, CO, US)
+}
+
+// Cómo se nombra al dueño de un salto dentro de una frase del análisis.
+function deQuien(s: Salto): string {
+    if (s.privada) return ", red interna del proveedor";
+    return s.dueno ? `, ${s.dueno.empresa}` : "";
 }
 
 const responde = (s: Pick<Salto, "direccion" | "perdida">): boolean => Boolean(s.direccion) && s.perdida < 100;
@@ -177,18 +194,18 @@ export function analizarTracert(saltos: Salto[], destino: string): string[] {
 
     if (!responde(saltos[0])) {
         frases.push(
-            "El primer salto (el equipo del proveedor) no responde: el problema está entre el router y el proveedor. Revisar su cable o equipo, o llamarlo."
+            `El primer salto (el equipo del proveedor${deQuien(saltos[0])}) no responde: el problema está entre el router y el proveedor. Revisar su cable o equipo, o llamarlo.`
         );
     } else if ((saltos[0].promedio ?? 0) > 20) {
         frases.push(
-            `El primer salto, el del proveedor, ya tarda ${redondear(saltos[0].promedio ?? 0)} ms (lo normal es menos de 10): el enlace con el proveedor está cargado o con problemas.`
+            `El primer salto, el del proveedor${deQuien(saltos[0])}, ya tarda ${redondear(saltos[0].promedio ?? 0)} ms (lo normal es menos de 10): el enlace con el proveedor está cargado o con problemas.`
         );
     }
 
     if (!llego && ultimoQueResponde >= 0) {
         const s = saltos[ultimoQueResponde];
         frases.push(
-            `El recorrido se corta después del salto ${s.n} (${s.direccion}): de ahí en adelante nadie responde. Es una falla del proveedor o de internet, no del local.`
+            `El recorrido se corta después del salto ${s.n} (${s.direccion}${deQuien(s)}): de ahí en adelante nadie responde. Es una falla del proveedor o de internet, no del local.`
         );
         if (destino !== "8.8.8.8") {
             frases.push("Algunos sitios no contestan el tracert: probar con 8.8.8.8 para confirmar.");
@@ -205,7 +222,7 @@ export function analizarTracert(saltos: Salto[], destino: string): string[] {
         desdePerdida = i;
         for (let k = i; k < saltos.length; k++) saltos[k].tono = "rojo";
         frases.push(
-            `Hay ${redondear(saltos[saltos.length - 1].perdida)} % de pérdida hasta el destino, a partir del salto ${saltos[i].n} (${saltos[i].direccion}).`
+            `Hay ${redondear(saltos[saltos.length - 1].perdida)} % de pérdida hasta el destino, a partir del salto ${saltos[i].n} (${saltos[i].direccion}${deQuien(saltos[i])}).`
         );
     }
     const soloEnElMedio = ignorables.filter((n) => desdePerdida === null || n < saltos[desdePerdida].n);
@@ -225,7 +242,7 @@ export function analizarTracert(saltos: Salto[], destino: string): string[] {
         if (ahora - antes > 80 && siguientes.every((p) => p >= ahora - 20)) {
             if (conTiempo[i].tono === "verde") conTiempo[i].tono = "naranja";
             frases.push(
-                `Entre el salto ${conTiempo[i - 1].n} y el ${conTiempo[i].n} la latencia sube de ${redondear(antes)} a ${redondear(ahora)} ms: congestión o un enlace muy largo en ese tramo.`
+                `Entre el salto ${conTiempo[i - 1].n} y el ${conTiempo[i].n}${conTiempo[i].dueno ? ` (entrando a ${conTiempo[i].dueno!.empresa})` : ""} la latencia sube de ${redondear(antes)} a ${redondear(ahora)} ms: congestión o un enlace muy largo en ese tramo.`
             );
             break;
         }
@@ -449,6 +466,85 @@ export function destinoValido(destino: string): boolean {
     return IPV4.test(destino) || DOMINIO.test(destino);
 }
 
+// ---------------------------------------------------------------------------
+// Quién es cada salto (1.43.0): DNS reverso y dueño de la IP. El dueño sale de
+// Team Cymru por DNS (gratis, sin clave): <ip al revés>.origin.asn.cymru.com da
+// "AS | prefijo | país | …" y AS<n>.asn.cymru.com el nombre de la empresa.
+// Lo consulta el servidor (sólo es buscar a quién pertenece la IP, no mide
+// nada), con caché de un día y un tope por consulta para no demorar el tracert.
+// ---------------------------------------------------------------------------
+
+export function esIpPrivada(ip: string): boolean {
+    const p = ip.split(".").map(Number);
+    if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+    return (
+        p[0] === 10 ||
+        p[0] === 127 ||
+        (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+        (p[0] === 192 && p[1] === 168) ||
+        (p[0] === 169 && p[1] === 254) ||
+        (p[0] === 100 && p[1] >= 64 && p[1] <= 127) // CGNAT del proveedor
+    );
+}
+
+// "15169 | 8.8.8.0/24 | US | arin | 2023-12-28" (puede haber varios: gana el
+// prefijo más específico) + "… | GOOGLE - Google LLC, US".
+export function duenoDeCymru(origen: string[], descripcionAs: string): DuenoIp | null {
+    const filas = origen
+        .map((t) => t.split("|").map((x) => x.trim()))
+        .filter((f) => f.length >= 3 && /^\d+/.test(f[0]))
+        .sort((a, b) => Number(b[1].split("/")[1] ?? 0) - Number(a[1].split("/")[1] ?? 0));
+    if (filas.length === 0) return null;
+    const asn = Number(filas[0][0].split(" ")[0]);
+    const pais = (filas[0][2] || "").toUpperCase();
+    const crudo = descripcionAs.split("|").pop()?.trim() ?? "";
+    const empresa = (crudo.includes(" - ") ? crudo.slice(crudo.indexOf(" - ") + 3) : crudo).replace(/,\s*[A-Z]{2}$/, "").trim();
+    return { asn, empresa: empresa || `AS${asn}`, pais };
+}
+
+const DIA_MS = 24 * 3600_000;
+const cacheIps = new Map<string, { hasta: number; nombre: string | null; dueno: DuenoIp | null }>();
+
+function conTope<T>(p: Promise<T>, ms: number, siNo: T): Promise<T> {
+    return Promise.race([p.catch(() => siNo), new Promise<T>((r) => setTimeout(() => r(siNo), ms))]);
+}
+
+async function identificarIp(ip: string): Promise<{ nombre: string | null; dueno: DuenoIp | null }> {
+    const guardado = cacheIps.get(ip);
+    if (guardado && guardado.hasta > Date.now()) return guardado;
+    const alReves = ip.split(".").reverse().join(".");
+    const [nombres, origen] = await Promise.all([
+        conTope(dns.reverse(ip), 2500, [] as string[]),
+        conTope(dns.resolveTxt(`${alReves}.origin.asn.cymru.com`), 2500, [] as string[][]),
+    ]);
+    let dueno: DuenoIp | null = null;
+    const origenPlano = origen.map((t) => t.join(""));
+    const asn = origenPlano[0]?.split("|")[0]?.trim().split(" ")[0];
+    if (asn && /^\d+$/.test(asn)) {
+        const desc = await conTope(dns.resolveTxt(`AS${asn}.asn.cymru.com`), 2500, [] as string[][]);
+        dueno = duenoDeCymru(origenPlano, desc[0]?.join("") ?? "");
+    }
+    const r = { hasta: Date.now() + DIA_MS, nombre: nombres[0] ?? null, dueno };
+    if (cacheIps.size > 500) cacheIps.clear();
+    cacheIps.set(ip, r);
+    return r;
+}
+
+export async function identificarSaltos(saltos: Salto[]): Promise<void> {
+    await Promise.all(
+        saltos.map(async (s) => {
+            if (!s.direccion) return;
+            if (esIpPrivada(s.direccion)) {
+                s.privada = true;
+                return;
+            }
+            const { nombre, dueno } = await identificarIp(s.direccion);
+            s.nombre = nombre;
+            s.dueno = dueno;
+        })
+    );
+}
+
 export function iniciarTracert(destino: string, usuario: string | null): Promise<PruebaRed> {
     if (!destinoValido(destino)) throw new ErrorRed("Destino inválido: escribí una IP (8.8.8.8) o un nombre (google.com).");
     return empezar("tracert", destino, usuario, async (id) => {
@@ -464,6 +560,7 @@ export function iniciarTracert(destino: string, usuario: string | null): Promise
             );
         }
         const saltos = saltosDeRouter(Array.isArray(res.body) ? res.body : []);
+        await identificarSaltos(saltos);
         const diagnostico = analizarTracert(saltos, destino);
         await terminar(id, "listo", { saltos }, diagnostico);
     });

@@ -8003,6 +8003,30 @@ tbody tr:nth-child(n + 10), .notif-lista > li:nth-child(n + 10) { animation-dela
 .red-saltos + .red-diagnostico {
     margin-top: 16px;
 }
+/* La IP y, al lado, de quién es el equipo (1.43.0). Si no entra, el dueño
+   baja a la línea siguiente en vez de empujar las otras columnas. */
+.red-salto-equipo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+}
+.red-salto-dueno {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+}
+/* En el teléfono no hay lugar al lado: siempre debajo, igual en todas las
+   filas, y los nombres largos (GlobeNet Cabos Submarinos…) se parten. */
+@media (max-width: 700px) {
+    .red-salto-equipo {
+        flex-direction: column;
+        gap: 2px;
+    }
+    .red-salto-dueno {
+        white-space: normal;
+        min-width: 150px;
+    }
+}
 .red-tono {
     display: inline-block;
     width: 9px;

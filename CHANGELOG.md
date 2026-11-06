@@ -20,6 +20,22 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.39.0 — 2026-11-05
+
+**El tracert dice de quién es cada salto** (lo mismo que la instalación
+original en su 1.43.0).
+
+- Al lado de cada IP, en gris: la empresa dueña y el país (por ejemplo
+  "Google LLC · Estados Unidos"); debajo, el nombre inverso si tiene
+  (`dns.google`). El número de AS aparece al pasar el mouse. En el teléfono
+  el dueño va debajo de la IP.
+- Las IP internas (192.168, 10, 172.16-31, 100.64-127…) dicen "Red interna
+  del proveedor".
+- El análisis nombra a la empresa donde está la falla.
+- Lo consulta el servidor por DNS (reverso + Team Cymru, gratis y sin clave),
+  con caché de un día y 2,5 s de tope por consulta: sin DNS, el tracert sale
+  igual, sin dueños.
+
 ## 1.38.1 — 2026-11-05
 
 **El test de velocidad ya no habla de subida** (lo mismo que la instalación
