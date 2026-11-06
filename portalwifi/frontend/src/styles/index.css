@@ -4671,6 +4671,11 @@ nav button {
     .est-cifras {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    /* Con una cantidad impar la última quedaba sola con media fila vacía
+       (el test de velocidad sin subida quedó con tres, 1.42.2): ocupa el ancho. */
+    .est-cifra:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
     .est-resumen {
         grid-template-columns: 1fr;
     }

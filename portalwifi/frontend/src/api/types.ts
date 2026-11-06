@@ -650,7 +650,6 @@ export interface SaltoTracert {
 
 export interface ResultadoVelocidad {
     bajadaMbps: number;
-    subidaMbps: number | null;
     latenciaMs: number | null;
     perdidaPct: number | null;
     usoClientesMbps: number;

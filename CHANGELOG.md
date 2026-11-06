@@ -20,6 +20,17 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.38.1 — 2026-11-05
+
+**El test de velocidad ya no habla de subida** (lo mismo que la instalación
+original en su 1.42.2).
+
+- Se quitó la cifra "Subida", el campo `subidaMbps` y la frase del análisis:
+  desde el router no hay forma confiable de medirla (la API no envía más de
+  ~50 KB, no hay servidores públicos de bandwidth-test y la subida por FTP no
+  tiene un destino público serio). El test mide bajada, latencia y pérdida.
+- En el teléfono, la última cifra de un bloque impar ocupa el ancho de la fila.
+
 ## 1.38.0 — 2026-11-05
 
 **Módulo "Monitoreo de red" y panel más rápido** (lo mismo que la instalación
