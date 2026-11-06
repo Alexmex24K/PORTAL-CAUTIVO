@@ -646,6 +646,10 @@ export interface SaltoTracert {
     promedio: number | null;
     peor: number | null;
     tono: "verde" | "naranja" | "rojo";
+    // 1.43.0: quién es el equipo. Los tracert anteriores no lo traen.
+    privada?: boolean;
+    nombre?: string | null;
+    dueno?: { asn: number; empresa: string; pais: string } | null;
 }
 
 export interface ResultadoVelocidad {
