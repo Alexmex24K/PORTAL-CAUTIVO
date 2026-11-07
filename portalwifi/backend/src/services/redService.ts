@@ -20,14 +20,18 @@ import { pedir, mikrotikConfigurado } from "./mikrotikService";
 // un mensaje que lo dice, en vez de un número inventado.
 
 const MAXIMO_GUARDADAS = 30;
-// Archivos públicos de prueba de OVH, de tamaño fijo. Cloudflare (speed.cloudflare.com)
-// le contesta 403 al router, por eso no se usa (1.40.1).
-const URL_ARCHIVOS = "https://proof.ovh.net/files/";
-const MUESTRA = { archivo: "1Mb.dat", bytes: 1_048_576 };
-const BLOQUE = { archivo: "10Mb.dat", bytes: 10_485_760 };
-// Se repite el bloque hasta pasar ~9 s de descarga.
-const SEGUNDOS_OBJETIVO = 9;
-const BLOQUES_MAXIMO = 10;
+// Cómo se mide la bajada (1.44.0): como speedtest, varias conexiones a la vez a un
+// servidor cercano, sin cifrar. Calibrado el 06-11 contra speedtest.net por cable
+// (242 Mbps, Miami): 1 conexión HTTPS a Francia daba 22-56; 1 HTTP a Hetzner
+// Virginia, 138; 4 a la vez, 179 (CPU del router 23 %: no es el límite; lo era la
+// distancia y la conexión única). Cloudflare le da 403 al router (1.40.1) y Vultr
+// Miami entregó 25. Si el primero falla se usa el siguiente.
+const FUENTES_DE_BAJADA = ["http://ash-speed.hetzner.com/100MB.bin", "http://proof.ovh.net/files/100Mb.dat"];
+const CONEXIONES = 4;
+// Las pruebas sólo se comparan con las hechas igual: las de antes (una conexión a
+// Francia) daban la cuarta parte y harían parecer "más rápido que lo normal" cualquier
+// resultado nuevo.
+const METODO_DE_BAJADA = "4-conexiones-http-v1";
 
 export class ErrorRed extends Error {
     constructor(
@@ -383,11 +387,9 @@ async function empezar(tipo: PruebaRed["tipo"], destino: string | null, usuario:
     }
 }
 
-// Descarga el archivo con el router y devuelve cuánto tardó, en segundos.
-async function descargar(archivo: string): Promise<number> {
-    const inicio = Date.now();
-    const res = await pedir("POST", "tool/fetch", { url: URL_ARCHIVOS + archivo, output: "none" }, 45_000);
-    const segundos = (Date.now() - inicio) / 1000;
+// Una descarga del router (sin guardar el archivo); devuelve los bytes que bajó.
+async function descargar(url: string): Promise<number> {
+    const res = await pedir("POST", "tool/fetch", { url, output: "none" }, 60_000);
     if (!res.ok) {
         const motivo = motivoDelRouter(res.body);
         if (/device-mode/i.test(motivo)) {
@@ -399,11 +401,30 @@ async function descargar(archivo: string): Promise<number> {
     }
     const final = Array.isArray(res.body) ? res.body[res.body.length - 1] : res.body;
     if (final?.status && final.status !== "finished") throw new ErrorRed(`La descarga no terminó (${final.status}).`);
-    return segundos;
+    return Number(final?.downloaded ?? 0) * 1024; // el router lo informa en KiB
+}
+
+// CONEXIONES descargas a la vez de la primera fuente que responda; devuelve Mbps y bytes.
+async function bajadaEnParalelo(): Promise<{ mbps: number; bytes: number }> {
+    let ultimoError: unknown = null;
+    for (const url of FUENTES_DE_BAJADA) {
+        try {
+            const inicio = Date.now();
+            const bajados = await Promise.all(Array.from({ length: CONEXIONES }, () => descargar(url)));
+            const segundos = (Date.now() - inicio) / 1000;
+            const bytes = bajados.reduce((t, b) => t + b, 0);
+            if (bytes > 0) return { mbps: (bytes * 8) / segundos / 1e6, bytes };
+        } catch (err) {
+            // Sin "fetch" en el router no tiene sentido probar otra fuente.
+            if (err instanceof ErrorRed && /device-mode/.test(err.message)) throw err;
+            ultimoError = err;
+        }
+    }
+    throw ultimoError instanceof ErrorRed ? ultimoError : new ErrorRed("No respondió ningún servidor de prueba.");
 }
 
 // Anota en qué paso va el test, para que el panel lo muestre mientras espera.
-function fase(id: string, nombre: "latencia" | "muestra" | "descarga"): Promise<unknown> {
+function fase(id: string, nombre: "latencia" | "descarga"): Promise<unknown> {
     return pool
         .query(`UPDATE pruebas_red SET resultado = jsonb_build_object('fase', $2::text) WHERE id = $1 AND estado = 'en_curso'`, [id, nombre])
         .catch(() => undefined);
@@ -421,23 +442,8 @@ async function correrVelocidad(id: string): Promise<void> {
     const latenciaMs = msDeRouter(finPing?.["avg-rtt"]);
     const perdidaPct = finPing ? Number(finPing["packet-loss"] ?? 0) : null;
 
-    // Cada descarga paga un costo fijo (DNS, TLS, la llamada REST) que en el router real
-    // es casi toda la muestra de 1 MB (~2 s). Se resta: cada bloque cuenta sólo lo que
-    // tardó de más que la muestra, por los bytes de más que bajó.
-    await fase(id, "muestra");
-    const sMuestra = await descargar(MUESTRA.archivo);
     await fase(id, "descarga");
-    let bloques = 0;
-    let segundosTotales = 0;
-    let segundosNetos = 0;
-    while (bloques < BLOQUES_MAXIMO && segundosTotales < SEGUNDOS_OBJETIVO) {
-        const s = await descargar(BLOQUE.archivo);
-        bloques++;
-        segundosTotales += s;
-        segundosNetos += Math.max(s - sMuestra, 0.05);
-    }
-    const bytes = bloques * BLOQUE.bytes;
-    const bajadaMbps = (bloques * (BLOQUE.bytes - MUESTRA.bytes) * 8) / segundosNetos / 1e6;
+    const { mbps: bajadaMbps, bytes } = await bajadaEnParalelo();
 
     const medicion: MedicionVelocidad = {
         bajadaMbps: redondear(bajadaMbps, 1),
@@ -447,12 +453,12 @@ async function correrVelocidad(id: string): Promise<void> {
     };
     const { rows } = await pool.query(
         `SELECT (resultado->>'bajadaMbps')::float AS bajada FROM pruebas_red
-          WHERE tipo = 'velocidad' AND estado = 'listo' AND id <> $1
+          WHERE tipo = 'velocidad' AND estado = 'listo' AND id <> $1 AND resultado->>'metodo' = $2
           ORDER BY created_at DESC LIMIT 5`,
-        [id]
+        [id, METODO_DE_BAJADA]
     );
     const diagnostico = analizarVelocidad(medicion, rows.map((r) => Number(r.bajada)), estadoInternet().estado);
-    await terminar(id, "listo", { ...medicion, megasDescargados: redondear(bytes / 1e6) }, diagnostico);
+    await terminar(id, "listo", { ...medicion, megasDescargados: redondear(bytes / 1e6), metodo: METODO_DE_BAJADA }, diagnostico);
 }
 
 export function iniciarTestVelocidad(usuario: string | null): Promise<PruebaRed> {
