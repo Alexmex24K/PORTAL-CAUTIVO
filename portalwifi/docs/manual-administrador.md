@@ -240,9 +240,10 @@ Las cifras de arriba (del período elegido):
   la vista: el resto se ve desplazándose dentro del cuadro (todos se
   actualizan igual).
 - *Medir velocidad*: la mide el MikroTik, por la misma salida que los
-  clientes. Dura unos 25 segundos y mientras tanto el WiFi puede andar más
-  lento: mejor hacerla con poca gente. Mientras corre se ve en qué paso va
-  (latencia, muestra, descarga) y cuántos segundos lleva. Debajo sale un
+  clientes, con 4 descargas a la vez de un servidor cercano (como speedtest).
+  Dura unos 30 segundos, descarga unos 400 MB y mientras tanto el WiFi anda
+  más lento: mejor hacerla con poca gente. Mientras corre se ve en qué paso va
+  (latencia, descarga) y cuántos segundos lleva. Debajo sale un
   análisis en frases cortas (por ejemplo, si está más lento que las pruebas
   anteriores). Mide la bajada, la latencia y la pérdida.
 - *Tracert*: el recorrido hasta 8.8.8.8 (o hasta el sitio que se escriba).

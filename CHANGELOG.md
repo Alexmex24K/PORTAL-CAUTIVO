@@ -20,6 +20,17 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.40.0 — 2026-11-06
+
+**El test de velocidad mide como speedtest** (lo mismo que la instalación
+original en su 1.44.0).
+
+- 4 descargas simultáneas de 100 MB por HTTP a un servidor cercano (Hetzner,
+  Virginia; respaldo OVH Francia). En la calibración contra speedtest.net el
+  método anterior (una conexión HTTPS a Francia) daba la cuarta parte.
+- Cada test baja ~400 MB y dura ~30 s; el panel lo avisa.
+- El análisis sólo compara con pruebas hechas con el mismo método.
+
 ## 1.39.0 — 2026-11-05
 
 **El tracert dice de quién es cada salto** (lo mismo que la instalación

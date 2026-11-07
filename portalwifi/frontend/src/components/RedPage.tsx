@@ -212,7 +212,7 @@ export function RedPage() {
                 >
                     <Tarjeta
                         titulo="Test de velocidad"
-                        bajada="Dura unos 25 segundos; mientras tanto los clientes pueden notar el internet más lento."
+                        bajada="Dura unos 30 segundos y descarga unos 400 MB; mientras tanto los clientes notan el internet más lento."
                         accion={
                             <button
                                 type="button"
@@ -330,8 +330,7 @@ function ResultadoPrueba(props: { prueba: PruebaRed | undefined; children: (p: P
 
 const FASES_VELOCIDAD = [
     ["latencia", "Latencia"],
-    ["muestra", "Muestra de 1 MB"],
-    ["descarga", "Descarga de prueba"],
+    ["descarga", "Descarga (4 conexiones)"],
 ] as const;
 
 // Espera de una prueba: los pasos reales del test de velocidad (el backend anota
@@ -379,7 +378,7 @@ function EnCurso({ prueba }: { prueba: PruebaRed }) {
             )}
             <p className="est-nota">
                 {velocidad
-                    ? "Suele tardar unos 25 segundos. Podés seguir usando el panel."
+                    ? "Suele tardar unos 30 segundos. Podés seguir usando el panel."
                     : "Suele tardar unos segundos; los saltos aparecen todos juntos al terminar."}
             </p>
         </div>
