@@ -20,6 +20,18 @@ Cada cambio al sistema lleva número de versión y se anota acá, arriba de todo
 
 ---
 
+## 1.40.1 — 2026-11-06
+
+**El test de velocidad baja la mitad de datos con el mismo resultado** (lo mismo
+que la instalación original en su 1.44.1).
+
+- Servidor en Miami (Leaseweb) con 2 conexiones; respaldo Hetzner Virginia y OVH
+  Francia. Medido: igual resultado que 4 conexiones a Virginia, con ~200 MB por
+  test en vez de 400 y ~20 s. El techo lo pone la herramienta de descarga del
+  router, no el servidor.
+- Si un servidor entrega menos de la mitad de lo esperado, se descarta y se usa
+  el siguiente; si ninguno sirve, el test lo dice en vez de dar un número falso.
+
 ## 1.40.0 — 2026-11-06
 
 **El test de velocidad mide como speedtest** (lo mismo que la instalación
