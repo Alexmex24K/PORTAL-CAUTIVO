@@ -240,8 +240,8 @@ Las cifras de arriba (del período elegido):
   la vista: el resto se ve desplazándose dentro del cuadro (todos se
   actualizan igual).
 - *Medir velocidad*: la mide el MikroTik, por la misma salida que los
-  clientes, con 4 descargas a la vez de un servidor cercano (como speedtest).
-  Dura unos 30 segundos, descarga unos 400 MB y mientras tanto el WiFi anda
+  clientes, con 2 descargas a la vez de un servidor en Miami (como speedtest).
+  Dura unos 20 segundos, descarga unos 200 MB y mientras tanto el WiFi anda
   más lento: mejor hacerla con poca gente. Mientras corre se ve en qué paso va
   (latencia, descarga) y cuántos segundos lleva. Debajo sale un
   análisis en frases cortas (por ejemplo, si está más lento que las pruebas

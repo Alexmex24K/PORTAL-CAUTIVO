@@ -26,11 +26,18 @@ const MAXIMO_GUARDADAS = 30;
 // Virginia, 138; 4 a la vez, 179 (CPU del router 23 %: no es el límite; lo era la
 // distancia y la conexión única). Cloudflare le da 403 al router (1.40.1) y Vultr
 // Miami entregó 25. Si el primero falla se usa el siguiente.
-const FUENTES_DE_BAJADA = ["http://ash-speed.hetzner.com/100MB.bin", "http://proof.ovh.net/files/100Mb.dat"];
-const CONEXIONES = 4;
+// 1.44.1: Leaseweb Miami (33 ms, como el speedtest) con 2 conexiones da lo mismo que
+// Hetzner con 4 (167 vs 166 Mbps, medidos uno tras otro) con la mitad de datos. Más
+// conexiones no suben: el techo es el fetch del router (~150-185 Mbps, un solo núcleo).
+const FUENTES_DE_BAJADA = [
+    "http://speedtest.mia11.us.leaseweb.net/100mb.bin",
+    "http://ash-speed.hetzner.com/100MB.bin",
+    "http://proof.ovh.net/files/100Mb.dat",
+];
+const CONEXIONES = 2;
 // Las pruebas sólo se comparan con las hechas igual: las de antes (una conexión a
 // Francia) daban la cuarta parte y harían parecer "más rápido que lo normal" cualquier
-// resultado nuevo.
+// resultado nuevo. (1.44.1 mide igual que 1.44.0, por eso sigue el mismo nombre.)
 const METODO_DE_BAJADA = "4-conexiones-http-v1";
 
 export class ErrorRed extends Error {
@@ -413,7 +420,10 @@ async function bajadaEnParalelo(): Promise<{ mbps: number; bytes: number }> {
             const bajados = await Promise.all(Array.from({ length: CONEXIONES }, () => descargar(url)));
             const segundos = (Date.now() - inicio) / 1000;
             const bytes = bajados.reduce((t, b) => t + b, 0);
-            if (bytes > 0) return { mbps: (bytes * 8) / segundos / 1e6, bytes };
+            // Cada archivo es de 100 MB: si bajó mucho menos (página de error, archivo
+            // cambiado), el número no sirve y se prueba con la siguiente fuente.
+            if (bytes >= CONEXIONES * 50e6) return { mbps: (bytes * 8) / segundos / 1e6, bytes };
+            ultimoError = new ErrorRed(`El servidor de prueba entregó sólo ${redondear(bytes / 1e6)} MB.`);
         } catch (err) {
             // Sin "fetch" en el router no tiene sentido probar otra fuente.
             if (err instanceof ErrorRed && /device-mode/.test(err.message)) throw err;
