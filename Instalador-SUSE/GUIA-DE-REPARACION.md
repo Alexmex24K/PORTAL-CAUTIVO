@@ -126,11 +126,11 @@ UniFi manda a los teléfonos a `http://wifi.portal/...`. Ese nombre solo existe 
 
 ### 2.9 La ventana tarda unos 25 segundos en salir (problema conocido, pendiente de mejorar)
 
-**Problema conocido, anotado para mejorar más adelante** (ver `PENDIENTES.md`, punto 1). No es una caída: el portal funciona, pero se nota. Medido el 17-10-2026 con unos 190 teléfonos: entre que el teléfono se conecta (el router le da IP) y que sale la ventana del portal pasan **unos 25 segundos** (mediana 26; casi ninguno menos de 21). Igual en iPhone y Android, y en los dos AP. Por ahora no se tocó UniFi.
+**Problema conocido, anotado para mejorar más adelante** (registrado en *GitHub Issues*). No es una caída: el portal funciona, pero se nota. Medido el 17-10-2026 con unos 190 teléfonos: entre que el teléfono se conecta (el router le da IP) y que sale la ventana del portal pasan **unos 25 segundos** (mediana 26; casi ninguno menos de 21). Igual en iPhone y Android, y en los dos AP. Por ahora no se tocó UniFi.
 
 - **Qué es:** el AP recién manda al teléfono al portal cuando el controlador UniFi registra la conexión, y eso pasa unos 25 s después de que el teléfono recibe IP (mediana 25). Lo más probable: el teléfono se vuelve a conectar a los pocos segundos (a la otra antena o de 2,4 a 5 GHz; la red tiene la *transición BSS* encendida y hay dos U7 Pro desde el 05-10). Sin confirmar.
 - **Descartado con pruebas en producción:** el servidor (contesta en milisegundos), el nombre `wifi.portal` (8 minutos con la IP: igual), el DNS en la pre-autorización de UniFi (8 minutos: igual) y la comunicación AP↔controlador (cada ~1 s, respuesta en 1 ms).
-- **Para mejorarlo (pendiente):** probar apagando la *transición BSS* de la red WiFi-Invitados unos minutos y medir igual. El plan está en `PENDIENTES.md`.
+- **Para mejorarlo (pendiente):** probar apagando la *transición BSS* de la red WiFi-Invitados unos minutos y medir igual. Seguimiento disponible en *GitHub Issues*.
 - **Cómo medirlo:** el AP pone la hora de la intercepción en la dirección (`/guest/s/default/?...&id=MAC&t=HORA`). Se cruza con `dhcp-guest assigned ... for MAC` del log del MikroTik (hora local) y con el log de nginx (UTC). Mientras siga en unos 25 s es este problema conocido; si pasa claramente de 30-40 s, es otra cosa: seguir el resto del punto 2.
 
 **Comprobar:** un minuto después, el contador de la redirección sube y aparecen sesiones nuevas:

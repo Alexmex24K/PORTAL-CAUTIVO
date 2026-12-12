@@ -1,7 +1,44 @@
-# PORTALWIFI
+# PORTALWIFI — Portal Cautivo WiFi Marca Blanca
+
+[![CI](https://github.com/Alexmex24K/PORTAL-CAUTIVO/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexmex24K/PORTAL-CAUTIVO/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
+## Arquitectura General
+
+```mermaid
+flowchart LR
+    Guest["Cliente WiFi (Móvil / Laptop)"] --> AP["Ubiquiti UniFi APs"]
+    AP --> Router["MikroTik RouterOS<br/>(Hotspot + Colas + ACLs)"]
+    Router --> Nginx["Nginx Reverse Proxy"]
+    Nginx --> Portal["Portal Cautivo"]
+    Nginx --> Dash["Panel Admin (React + Vite)"]
+    Nginx --> API["Backend API (Node.js + Express + TS + WS)"]
+    API --> PG[("PostgreSQL")]
+    API --> Redis[("Redis")]
+    API --> Router
+```
+
+## Vistas del Sistema *(datos de demostración)*
+
+| Panel de Clientes Registrados | Estadísticas en Tiempo Real |
+|---|---|
+| ![Clientes Registrados](capturas/04-clientes-registrados.png) | ![Estadísticas](capturas/03-estadisticas.png) |
+
+| Tema Oscuro | Portal Cautivo Móvil |
+|---|---|
+| ![Tema Oscuro](capturas/14-tema-oscuro.png) | <img src="capturas/16-portal-del-cliente.png" width="240" alt="Portal del cliente" /> |
+
+---
+
 
 Sistema de registro de invitados por WiFi, sin marca: listo para instalar en
-cualquier empresa. Versión actual: **1.31.0** (ver [CHANGELOG.md](CHANGELOG.md)).
+cualquier empresa. Versión actual: **1.40.1** (ver [CHANGELOG.md](CHANGELOG.md)).
 
 El cliente se conecta a la red, le aparece un portal cautivo en el celular,
 escribe su cédula y su teléfono, y sale a navegar. El nombre lo completa solo
@@ -150,7 +187,7 @@ En `Instalador-SUSE/` (lo de producción):
 | `MANUAL.md` | El manual del servidor: instalación, red, UniFi, AP, copias |
 | `OPERACION-DOCKER.md` | El día a día: encender, apagar, registros |
 
-Problemas conocidos anotados para mejorar más adelante: [`PENDIENTES.md`](PENDIENTES.md).
+Seguimiento de mejoras e incidencias: [**GitHub Issues**](https://github.com/Alexmex24K/PORTAL-CAUTIVO/issues).
 
 
 | Archivo | Para qué |
